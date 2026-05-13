@@ -153,7 +153,7 @@
     margin-top: 4px;
 }
 
-.cw-banner:hover .cw-title .cw-ep {
+.cw-banner:hover .cw-title, .cw-banner:hover .cw-ep {
     color: #ff75a0;
     transition: 0.3s;
 }
@@ -283,7 +283,7 @@
     font-weight: 600; transition: 0.3s;
 }
 
-.page-btn:hover:not(:disabled) {background: transparent; color: #ff75a0; box-shadow: 0 0 15px #fbcbdf80; }
+.page-btn:hover:not(:disabled) {background: transparent; color: #ff75a0; box-shadow: 0 0 15px #fbcbdf80; border-color: #ff75a0; }
 .page-btn.active { background: #ff75a0; color: #fbcbdf; border-color: #fbcbdf; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 

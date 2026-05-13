@@ -96,14 +96,14 @@
     justify-content: center; 
     margin-bottom: 30px; 
     flex-wrap: wrap; 
-    background: rgba(13, 13, 18, 0.6); 
+    background: transparent; 
     padding: 15px; 
     border-radius: 20px; 
     border: 1px solid #fbcbdf80;
 }
 
 .control-btn { 
-    background: #fbcbdf80; 
+    background: transparent; 
     border: 1px solid #fbcbdf; 
     color: #fbcbdf; 
     padding: 10px 20px; 
@@ -118,9 +118,10 @@
 }
 
 .control-btn:hover:not(:disabled) { 
-    background: #fbcbdf; 
-    color: #111; 
+    background: transparent; 
+    color: #ff75a0; 
     box-shadow: 0 0 15px #fbcbdf80; 
+    border-color: #ff75a0;
 }
 
 .control-btn:disabled { 
@@ -155,7 +156,7 @@
 }
 
 .ep-btn { 
-    background: #fbcbdf80; 
+    background: transparent; 
     border: 1px solid #fbcbdf; 
     color: #fbcbdf;
     padding: 10px; 
@@ -169,9 +170,9 @@
 }
 
 .ep-btn:hover { 
-    background: #fbcbdf; 
-    color: #111; 
-    border-color: #fbcbdf;
+    background: transparent; 
+    color: #ff75a0; 
+    border-color: #ff75a0;
     box-shadow: 0 0 15px #fbcbdf80;
 }
 
