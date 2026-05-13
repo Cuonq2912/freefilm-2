@@ -320,7 +320,9 @@ async function fetchDetail() {
                             let end = Math.min(i + 50, currentEpList.length);
                             let btnRange = document.createElement('button');
                             btnRange.className = 'ep-btn';
-                            btnRange.innerText = `${i + 1} - ${end}`;
+                            let firstEpName = currentEpList[i].name || (i + 1);
+                            let lastEpName = currentEpList[end - 1].name || end;
+                            btnRange.innerText = `${firstEpName} - ${lastEpName}`;
 
                             btnRange.onclick = () => {
                                 rangeDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));

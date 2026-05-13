@@ -11,7 +11,7 @@
     border-radius: 20px; 
     overflow: hidden; 
     box-shadow: 0 15px 40px rgba(0,0,0,0.5); 
-    border: 1px solid #fbcbdf; 
+    border: 1.5px solid #fbcbdf; 
     margin-bottom: 20px;
     position: relative;
 }
@@ -81,7 +81,7 @@
     font-weight: 700;
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
-    border: 1px solid rgba(251, 203, 223, 0.3);
+    border: 1.5px solid rgba(251, 203, 223, 0.3);
     pointer-events: none;
     transition: opacity 0.4s ease-in-out;
 }
@@ -99,12 +99,12 @@
     background: transparent; 
     padding: 15px; 
     border-radius: 20px; 
-    border: 1px solid #fbcbdf80;
+    border: 1.5px solid #fbcbdf80;
 }
 
 .control-btn { 
     background: #fbcbdf; 
-    border: 1px solid #ff75a0; 
+    border: 1.5px solid #ff75a0; 
     color: #000000; 
     padding: 10px 20px; 
     border-radius: 30px; 
@@ -166,7 +166,7 @@
 
 .ep-btn { 
     background: #fbcbdf; 
-    border: 1px solid #ff75a0; 
+    border: 1.5px solid #ff75a0; 
     color: #000000;
     padding: 10px; 
     border-radius: 12px; 
@@ -303,7 +303,7 @@
     border-radius: 16px; 
     position: relative; 
     box-shadow: 0 15px 50px rgba(0,0,0,0.8);
-    border: 1px solid #fbcbdf80;
+    border: 1.5px solid #fbcbdf80;
 }
 
 .trailer-content iframe { 
