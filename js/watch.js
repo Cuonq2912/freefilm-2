@@ -393,31 +393,20 @@ async function fetchDetail() {
             
             let imagesHtml = '';
 
-            let ophimBackdrops = resImages?.data?.backdrops || resImages?.backdrops || [];
-            
-            if (ophimBackdrops.length > 0) {
-                ophimBackdrops.forEach(img => {
-                    let imgUrl = img.file_path || img;
-                    if (imgUrl.startsWith('/')) imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
+            if (resImages && resImages.data && resImages.data.images) {
+                let backdrops = resImages.data.images.filter(img => img.type === 'backdrop');
+                
+                backdrops.forEach(img => {
+                    let imgUrl = img.file_path;
+                    
+                    if (imgUrl.startsWith('/')) {
+                        imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
+                    }
+                    
                     let fullImgUrl = imgUrl.replace('w500', 'original');
+                    
                     imagesHtml += `<img src="${imgUrl}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
                 });
-            } 
-            else if (movie.tmdb && movie.tmdb.id) {
-                const tmdbType = movie.tmdb.type === 'tv' ? 'tv' : 'movie';
-                const tmdbId = movie.tmdb.id;
-                const tmdbKey = 'e9e9d8da18ae29fc430845952232787c';
-                
-                try {
-                    const tmdbRes = await fetch(`https://api.themoviedb.org/3/${tmdbType}/${tmdbId}/images?api_key=${tmdbKey}`).then(r => r.json());
-                    let tmdbBackdrops = tmdbRes.backdrops || [];
-                    
-                    tmdbBackdrops.forEach(img => {
-                        let imgUrl = 'https://image.tmdb.org/t/p/w500' + img.file_path;
-                        let fullImgUrl = 'https://image.tmdb.org/t/p/original' + img.file_path;
-                        imagesHtml += `<img src="${imgUrl}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
-                    });
-                } catch (e) { console.log('Lỗi lấy ảnh TMDB'); }
             }
 
             if (imagesHtml === '') {
@@ -439,8 +428,29 @@ async function fetchDetail() {
             }
 
             if (imagesHtml !== '') {
-                imagesList.innerHTML = imagesHtml;
+                imagesList.innerHTML = `
+                    <div class="movie-images-container">
+                        <button id="imgPrevBtn" class="slider-nav-btn prev">❮</button>
+                        <div id="imgSliderTrack" class="movie-images-track">
+                            ${imagesHtml}
+                        </div>
+                        <button id="imgNextBtn" class="slider-nav-btn next">❯</button>
+                    </div>
+                `;
                 imagesPanel.style.display = 'block';
+
+                const track = document.getElementById('imgSliderTrack');
+                const prevBtn = document.getElementById('imgPrevBtn');
+                const nextBtn = document.getElementById('imgNextBtn');
+
+                if (prevBtn && nextBtn && track) {
+                    prevBtn.onclick = () => {
+                        track.scrollBy({ left: -300, behavior: 'smooth' });
+                    };
+                    nextBtn.onclick = () => {
+                        track.scrollBy({ left: 300, behavior: 'smooth' });
+                    };
+                }
             }
 
         } else {
