@@ -391,29 +391,56 @@ async function fetchDetail() {
             const imagesPanel = document.getElementById('movieImagesPanel');
             const imagesList = document.getElementById('movieImagesList');
             
-            if (resImages) {
-                let backdrops = resImages.data?.backdrops || resImages.backdrops || [];
+            let imagesHtml = '';
+
+            let ophimBackdrops = resImages?.data?.backdrops || resImages?.backdrops || [];
+            
+            if (ophimBackdrops.length > 0) {
+                ophimBackdrops.forEach(img => {
+                    let imgUrl = img.file_path || img;
+                    if (imgUrl.startsWith('/')) imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
+                    let fullImgUrl = imgUrl.replace('w500', 'original');
+                    imagesHtml += `<img src="${imgUrl}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
+                });
+            } 
+            else if (movie.tmdb && movie.tmdb.id) {
+                const tmdbType = movie.tmdb.type === 'tv' ? 'tv' : 'movie';
+                const tmdbId = movie.tmdb.id;
+                const tmdbKey = 'e9e9d8da18ae29fc430845952232787c';
                 
-                if (backdrops.length > 0) {
-                    let imagesHtml = '';
+                try {
+                    const tmdbRes = await fetch(`https://api.themoviedb.org/3/${tmdbType}/${tmdbId}/images?api_key=${tmdbKey}`).then(r => r.json());
+                    let tmdbBackdrops = tmdbRes.backdrops || [];
                     
-                    backdrops.forEach(img => {
-                        let imgUrl = img.file_path || img;
-                        
-                        if (imgUrl.startsWith('/')) {
-                            imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
-                        }
-                        
-                        let fullImgUrl = imgUrl.replace('w500', 'original');
-                        
-                        imagesHtml += `<img src="${imgUrl}" class="movie-image-item" alt="Cảnh phim" onclick="window.open('${fullImgUrl}', '_blank')">`;
+                    tmdbBackdrops.forEach(img => {
+                        let imgUrl = 'https://image.tmdb.org/t/p/w500' + img.file_path;
+                        let fullImgUrl = 'https://image.tmdb.org/t/p/original' + img.file_path;
+                        imagesHtml += `<img src="${imgUrl}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
                     });
-                    
-                    if (imagesHtml) {
-                        imagesList.innerHTML = imagesHtml;
-                        imagesPanel.style.display = 'block';
-                    }
-                }
+                } catch (e) { console.log('Lỗi lấy ảnh TMDB'); }
+            }
+
+            if (imagesHtml === '') {
+                let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+                
+                const getFullImg = (path) => {
+                    if (!path) return '';
+                    if (path.startsWith('http')) return path;
+                    if (!path.includes('uploads/movies/')) path = '/uploads/movies/' + path.replace(/^\//, '');
+                    else if (!path.startsWith('/')) path = '/' + path;
+                    return imgDomain + path;
+                };
+
+                let thumbFallback = getFullImg(movie.thumb_url);
+                let posterFallback = getFullImg(movie.poster_url);
+
+                if (thumbFallback) imagesHtml += `<img src="${thumbFallback}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${thumbFallback}', '_blank')">`;
+                if (posterFallback) imagesHtml += `<img src="${posterFallback}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${posterFallback}', '_blank')">`;
+            }
+
+            if (imagesHtml !== '') {
+                imagesList.innerHTML = imagesHtml;
+                imagesPanel.style.display = 'block';
             }
 
         } else {
