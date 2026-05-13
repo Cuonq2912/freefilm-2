@@ -68,7 +68,7 @@
     width: 160px;
     aspect-ratio: 2/3;
     border-radius: 12px;
-    border: 1.5px solid #fbcbdf80;
+    border: 2px solid #fbcbdf80;
     overflow: hidden;
     flex-shrink: 0;
 }
@@ -122,7 +122,7 @@
 
 .thumb-wrapper { 
     overflow: hidden; border-radius: 16px; margin-bottom: 12px; 
-    aspect-ratio: 2/3; border: 1.5px solid #fbcbdf; transition: 0.4s;
+    aspect-ratio: 2/3; border: 2px solid #fbcbdf; transition: 0.4s;
 }
 
 .movie-thumb { width: 100%; height: 100%; object-fit: cover; transition: 0.4s; }
@@ -153,7 +153,7 @@
     display: none;
 }
 
-.genres-section { border-top: 1.5px solid #fbcbdf80; padding-top: 40px; margin: 40px 0; }
+.genres-section { border-top: 2px solid #fbcbdf80; padding-top: 40px; margin: 40px 0; }
 .genres-scroll { display: grid; grid-template-columns: repeat(11, 1fr); gap: 12px; width: 100%; }
 #countriesScroll {margin-bottom: 15px; }
 
@@ -206,7 +206,7 @@
     html body .movie-card .movie-title { font-size: 10px; margin-top: 2px; margin-bottom: 2px; }
     html body .controls-bar { flex-wrap: nowrap; gap: 6px; padding: 10px 5px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     html body .controls-bar .control-btn { padding: 6px 4px; font-size: 10px; white-space: nowrap; flex: 1; justify-content: center; }
-    html body section.genres-section { border-top: 1.5px solid #fbcbdf80; margin-top: 20px; margin-bottom: 20px; padding-top: 20px; }
+    html body section.genres-section { border-top: 2px solid #fbcbdf80; margin-top: 20px; margin-bottom: 20px; padding-top: 20px; }
     html body footer.main-footer { padding: 20px 0; margin-top: 30px; }
     html body footer.main-footer .footer-content p { font-size: 12px; }
     .ads-pc {display: none;}
