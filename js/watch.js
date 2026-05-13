@@ -230,7 +230,7 @@ async function fetchDetail() {
         const movie = dataObj.item || dataObj.movie;
 
         if (movie) {
-            document.title = `Đang xem: ${movie.name}`;
+            document.title = `FreeFilm - Đang xem: ${movie.name}`;
             document.getElementById('movieTitle').innerText = movie.name;
 
             let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
@@ -329,7 +329,7 @@ async function fetchDetail() {
                 actorsList.innerHTML = actorsHtml;
             } else { actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>'; }
         } else {
-            document.title = "Không tìm thấy phim";
+            document.title = "FreeFilm - Không tìm thấy phim";
             document.getElementById('movieTitle').innerText = "Phim không tồn tại hoặc đã bị xóa 🥲";
             document.getElementById('movieDesc').innerHTML = "Vui lòng quay lại trang chủ và chọn phim khác nhé!";
             document.getElementById('serverSection').style.display = 'none';
@@ -337,7 +337,7 @@ async function fetchDetail() {
         }
     } catch (error) {
         console.error(error); 
-        document.title = "Lỗi kết nối";
+        document.title = "FreeFilm - Lỗi kết nối";
         document.getElementById('movieTitle').innerText = "Oops! Lỗi tải dữ liệu 🥲";
         document.getElementById('movieDesc').innerHTML = "Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.";
     }

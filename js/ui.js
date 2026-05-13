@@ -57,14 +57,20 @@ export function renderMoviesGrid(movies, containerId) {
     });
 }
 
+let heroInterval = null;
+
 export function renderHero(movies, containerId) {
     const heroGrid = document.getElementById(containerId);
     if (!heroGrid) return;
     
+    if (heroInterval) {
+        clearInterval(heroInterval);
+    }
+    
     heroGrid.innerHTML = '';
     const heroSection = document.querySelector('.hero-section');
     
-    if (!movies || movies.length < 2) {
+    if (!movies || movies.length === 0) {
         if (heroSection) heroSection.style.display = 'none';
         return;
     }
@@ -72,23 +78,71 @@ export function renderHero(movies, containerId) {
     if (heroSection) heroSection.style.display = 'block';
 
     const shuffled = [...movies].sort(() => 0.5 - Math.random());
-    const top2 = shuffled.slice(0, 2);
+    const top5 = shuffled.slice(0, 5);
 
-    top2.forEach(movie => {
+    const sliderContainer = document.createElement('div');
+    sliderContainer.className = 'hero-slider';
+    
+    const dotsContainer = document.createElement('div');
+    dotsContainer.className = 'hero-dots';
+
+    top5.forEach((movie, index) => {
+        let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
+        let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
+
         const card = document.createElement('div');
-        card.className = 'hero-card';
+        card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
         card.onclick = () => window.location.href = `watch.html?slug=${movie.slug}`;
 
         card.innerHTML = `
             <img src="${movie.full_thumb}" class="hero-bg" alt="${movie.name}">
             <div class="hero-overlay"></div>
             <div class="hero-content">
+                <span class="hero-score">⭐ ${displayScore}</span>
                 <h2 class="hero-title">${movie.name}</h2>
                 <button class="btn-play">▶ Xem ngay</button>
             </div>
         `;
-        heroGrid.appendChild(card);
+        sliderContainer.appendChild(card);
+
+        const dot = document.createElement('div');
+        dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
+        dot.style.backgroundImage = `url(${movie.full_thumb})`;
+        
+        dot.onclick = () => goToSlide(index);
+        dotsContainer.appendChild(dot);
     });
+
+    heroGrid.appendChild(sliderContainer);
+    heroGrid.appendChild(dotsContainer);
+
+    let currentIndex = 0;
+    const slides = sliderContainer.querySelectorAll('.hero-slide');
+    const dots = dotsContainer.querySelectorAll('.hero-dot');
+
+    function goToSlide(index) {
+        slides[currentIndex].classList.remove('active');
+        dots[currentIndex].classList.remove('active');
+        
+        currentIndex = index;
+        
+        slides[currentIndex].classList.add('active');
+        dots[currentIndex].classList.add('active');
+        
+        resetInterval();
+    }
+
+    function nextSlide() {
+        let nextIndex = (currentIndex + 1) % top5.length;
+        goToSlide(nextIndex);
+    }
+
+    function resetInterval() {
+        clearInterval(heroInterval);
+        heroInterval = setInterval(nextSlide, 5000); 
+    }
+
+    resetInterval();
 }
 
 export function renderContinueWatching() {
