@@ -386,6 +386,36 @@ async function fetchDetail() {
                 });
                 actorsList.innerHTML = actorsHtml;
             } else { actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>'; }
+
+            const resImages = await fetch(`${API_BASE}/phim/${slug}/images`, fetchOptions).then(r => r.json()).catch(()=>null);
+            const imagesPanel = document.getElementById('movieImagesPanel');
+            const imagesList = document.getElementById('movieImagesList');
+            
+            if (resImages) {
+                let backdrops = resImages.data?.backdrops || resImages.backdrops || [];
+                
+                if (backdrops.length > 0) {
+                    let imagesHtml = '';
+                    
+                    backdrops.forEach(img => {
+                        let imgUrl = img.file_path || img;
+                        
+                        if (imgUrl.startsWith('/')) {
+                            imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
+                        }
+                        
+                        let fullImgUrl = imgUrl.replace('w500', 'original');
+                        
+                        imagesHtml += `<img src="${imgUrl}" class="movie-image-item" alt="Cảnh phim" onclick="window.open('${fullImgUrl}', '_blank')">`;
+                    });
+                    
+                    if (imagesHtml) {
+                        imagesList.innerHTML = imagesHtml;
+                        imagesPanel.style.display = 'block';
+                    }
+                }
+            }
+
         } else {
             document.title = "FreeFilm - Không tìm thấy phim";
             document.getElementById('movieTitle').innerText = "Phim không tồn tại hoặc đã bị xóa 🥲";

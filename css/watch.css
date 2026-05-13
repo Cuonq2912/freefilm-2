@@ -274,6 +274,30 @@
     text-shadow: none !important;
 }
 
+.movie-images-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 15px;
+}
+
+.movie-image-item {
+    width: 100%;
+    aspect-ratio: 16/9;
+    border-radius: 12px;
+    border: 2px solid #fbcbdf80;
+    object-fit: cover;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.movie-image-item:hover {
+    transform: scale(1.05);
+    border-color: #ff75a0;
+    box-shadow: 0 5px 15px rgba(255, 117, 160, 0.4);
+    z-index: 2;
+    position: relative;
+}
+
 .trailer-modal {
     position: fixed; 
     top: 0; 
@@ -369,5 +393,9 @@
     .movie-meta-info, .movie-desc {
         text-align: left;
     } 
+    .movie-images-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    }
     .related-grid { grid-template-columns: repeat(2, 1fr); } 
 }
