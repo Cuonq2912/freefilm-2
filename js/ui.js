@@ -94,8 +94,11 @@ export function renderHero(movies, containerId) {
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
         card.onclick = () => window.location.href = `watch.html?slug=${movie.slug}`;
 
+        const imgId = `hero-img-${movie.slug}-${index}`;
+        const dotId = `hero-dot-${movie.slug}-${index}`;
+
         card.innerHTML = `
-            <img src="${movie.full_thumb}" class="hero-bg" alt="${movie.name}">
+            <img id="${imgId}" src="${movie.full_thumb}" class="hero-bg" alt="${movie.name}">
             <div class="hero-overlay"></div>
             <div class="hero-content">
                 <span class="hero-score">⭐ ${displayScore}</span>
@@ -106,11 +109,43 @@ export function renderHero(movies, containerId) {
         sliderContainer.appendChild(card);
 
         const dot = document.createElement('div');
+        dot.id = dotId;
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
         dot.style.backgroundImage = `url(${movie.full_thumb})`;
-        
         dot.onclick = () => goToSlide(index);
         dotsContainer.appendChild(dot);
+
+        fetch(`https://ophim1.com/v1/api/phim/${movie.slug}/images`, {
+            method: 'GET', 
+            headers: { accept: 'application/json' }
+        })
+        .then(res => res.json())
+        .then(res => {
+            let heroImg = null;
+            let backdrops = res.data?.backdrops || res.backdrops || [];
+            
+            if (backdrops.length > 0) {
+                heroImg = backdrops[0].file_path || backdrops[0];
+            } else {
+                let posters = res.data?.posters || res.posters || [];
+                if (posters.length > 0) {
+                    heroImg = posters[0].file_path || posters[0];
+                }
+            }
+
+            if (heroImg) {
+                if (heroImg.startsWith('/')) {
+                    heroImg = 'https://image.tmdb.org/t/p/original' + heroImg;
+                }
+                
+                const imgEl = document.getElementById(imgId);
+                const dotEl = document.getElementById(dotId);
+                
+                if (imgEl) imgEl.src = heroImg;
+                if (dotEl) dotEl.style.backgroundImage = `url(${heroImg})`;
+            }
+        })
+        .catch(err => console.warn(`Không lấy được ảnh API cho ${movie.slug}, dùng ảnh thumb mặc định.`));
     });
 
     heroGrid.appendChild(sliderContainer);
@@ -121,6 +156,7 @@ export function renderHero(movies, containerId) {
     const dots = dotsContainer.querySelectorAll('.hero-dot');
 
     function goToSlide(index) {
+        if (!slides[currentIndex] || !dots[currentIndex]) return;
         slides[currentIndex].classList.remove('active');
         dots[currentIndex].classList.remove('active');
         
