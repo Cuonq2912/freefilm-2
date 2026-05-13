@@ -86,7 +86,6 @@ export function renderHero(movies, containerId) {
     const dotsContainer = document.createElement('div');
     dotsContainer.className = 'hero-dots';
 
-    // BƯỚC 1: VẼ GIAO DIỆN NGAY LẬP TỨC (GIỮ TỐC ĐỘ GỐC)
     top5.forEach((movie, index) => {
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
@@ -95,26 +94,31 @@ export function renderHero(movies, containerId) {
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
         card.onclick = () => window.location.href = `watch.html?slug=${movie.slug}`;
 
-        const imgId = `hero-img-${movie.slug}-${index}`;
-        const dotId = `hero-dot-${movie.slug}-${index}`;
-
         card.innerHTML = `
-            <img id="${imgId}" src="${movie.full_thumb}" class="hero-bg" alt="${movie.name}">
+            <img src="${movie.full_thumb}" class="hero-bg-blur" alt="">
             <div class="hero-overlay"></div>
-            <div class="hero-content">
-                <span class="hero-score">⭐ ${displayScore}</span>
+            
+            <div class="hero-poster">
+                <img src="${movie.full_thumb}" alt="Thumb">
+            </div>
+            
+            <div class="hero-details">
                 <h2 class="hero-title">${movie.name}</h2>
-                <button class="btn-play">▶ Xem ngay</button>
+                <span class="hero-score">⭐ ${displayScore}</span>
+                <div class="hero-actions">
+                    <button class="btn-play">Xem</button>
+                    </div>
             </div>
         `;
         sliderContainer.appendChild(card);
 
         const dot = document.createElement('div');
-        dot.id = dotId;
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
-        dot.style.backgroundImage = `url(${movie.full_thumb})`;
-        
-        dot.onclick = () => goToSlide(index);
+        dot.style.backgroundImage = `url(${movie.full_thumb})`;        
+        dot.onclick = (e) => {
+            e.stopPropagation();
+            goToSlide(index);
+        };
         dotsContainer.appendChild(dot);
     });
 
@@ -126,7 +130,6 @@ export function renderHero(movies, containerId) {
     const dots = dotsContainer.querySelectorAll('.hero-dot');
 
     function goToSlide(index) {
-        if(!slides[currentIndex] || !dots[currentIndex]) return;
         slides[currentIndex].classList.remove('active');
         dots[currentIndex].classList.remove('active');
         
@@ -149,52 +152,6 @@ export function renderHero(movies, containerId) {
     }
 
     resetInterval();
-
-    // =========================================================
-    // BƯỚC 2: CHẠY NGẦM VIỆC TÌM ẢNH NÉT ĐỂ KHÔNG LÀM CHẬM TRANG
-    // =========================================================
-    // Đợi 1.5 giây (1500ms) để toàn bộ phim bên dưới đã render và load xong
-    setTimeout(() => {
-        top5.forEach((movie, index) => {
-            fetch(`https://ophim1.com/v1/api/phim/${movie.slug}/images`, {
-                method: 'GET',
-                headers: { accept: 'application/json' }
-            })
-            .then(res => res.json())
-            .then(res => {
-                let heroImg = null;
-                let backdrops = res.data?.backdrops || res.backdrops || [];
-                
-                if (backdrops.length > 0) {
-                    heroImg = backdrops[0].file_path || backdrops[0];
-                } else {
-                    let posters = res.data?.posters || res.posters || [];
-                    if (posters.length > 0) {
-                        heroImg = posters[0].file_path || posters[0];
-                    }
-                }
-
-                if (heroImg) {
-                    if (heroImg.startsWith('/')) {
-                        heroImg = 'https://image.tmdb.org/t/p/original' + heroImg;
-                    }
-                    
-                    const imgEl = document.getElementById(`hero-img-${movie.slug}-${index}`);
-                    const dotEl = document.getElementById(`hero-dot-${movie.slug}-${index}`);
-                    
-                    // Tải ngầm bức ảnh chất lượng cao vào bộ nhớ đệm trước
-                    const tempImg = new Image();
-                    tempImg.onload = () => {
-                        // Chỉ tráo ảnh vào HTML khi nó đã được tải xong hoàn toàn
-                        if (imgEl) imgEl.src = heroImg;
-                        if (dotEl) dotEl.style.backgroundImage = `url(${heroImg})`;
-                    };
-                    tempImg.src = heroImg;
-                }
-            })
-            .catch(err => { /* Lỗi thì im lặng bỏ qua, vẫn dùng ảnh thumb cũ */ });
-        });
-    }, 1500);
 }
 
 export function renderContinueWatching() {

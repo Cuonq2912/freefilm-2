@@ -31,65 +31,94 @@
 .hero-section { margin-bottom: 30px; }
 
 .hero-grid { 
-    display: block; 
     position: relative; 
     width: 100%; 
+    display: block; 
 }
 
 .hero-slider {
-    position: relative;
+    display: grid;
     width: 100%;
-    aspect-ratio: 21/9;
-    border-radius: 24px;
+    border-radius: 20px;
+    border: 2px solid #fbcbdf80;
     overflow: hidden;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    background: #000;
 }
 
-.hero-card, .hero-slide {
-    position: absolute !important; 
-    top: 0; left: 0; width: 100%; height: 100%;
-    display: flex; align-items: flex-end; 
-    padding: 30px; cursor: pointer; 
-    opacity: 0; visibility: hidden;
-    transition: opacity 0.6s ease-in-out, visibility 0.6s ease-in-out;
+.hero-slide {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    padding: 30px;
+    gap: 30px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s ease-in-out;
+    cursor: pointer;
+    z-index: 1;
 }
 
-.hero-slide.active { opacity: 1; visibility: visible; }
+.hero-slide.active {
+    opacity: 1;
+    visibility: visible;
+    z-index: 2;
+}
 
-.hero-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.hero-bg-blur {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    object-fit: cover; filter: blur(30px); opacity: 0.4; z-index: -2;
+}
 .hero-overlay {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2;
-    background: linear-gradient(to right, rgba(20, 30, 48, 0.9) 0%, rgba(20, 30, 48, 0.4) 50%, transparent 100%);
-}
-.hero-content { position: relative; z-index: 3; width: 60%; }
-.hero-title { 
-    font-size: 28px; font-weight: 800; line-height: 1.2; 
-    margin-bottom: 15px; color: #fbcbdf;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); 
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.4); z-index: -1;
 }
 
-.hero-dots { display: flex; justify-content: center; gap: 12px; margin-top: 15px; }
-.hero-dot {
-    width: 45px; height: 45px; border-radius: 50%;
-    background-size: cover; background-position: center;
-    border: 2px solid transparent; cursor: pointer;
-    opacity: 0.4; transition: all 0.3s ease;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+.hero-poster {
+    width: 160px;
+    aspect-ratio: 2/3;
+    border-radius: 12px;
+    border: 1px solid #fbcbdf80;
+    overflow: hidden;
+    flex-shrink: 0;
 }
-.hero-dot:hover, .hero-dot.active { opacity: 1; border-color: #ff75a0; transform: scale(1.1); }
+.hero-poster img {
+    width: 100%; height: 100%; object-fit: cover;
+}
 
+.hero-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.hero-title {
+    font-size: 28px; color: #fbcbdf; margin-bottom: 10px; font-weight: 800;
+}
 .hero-score {
-    display: inline-block;
-    background: rgba(0, 0, 0, 0.6);
-    color: #ffcc36;
-    padding: 4px 12px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 800;
-    margin-bottom: 10px;
-    border: 1px solid rgba(255, 204, 54, 0.3);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    font-size: 16px; color: #ffcc36; font-weight: bold; margin-bottom: 25px;
+}
+
+.hero-dots {
+    position: absolute;
+    bottom: 35px; 
+    left: 330px; 
+    display: flex;
+    gap: 10px;
+    z-index: 10;
+    align-items: center;
+}
+
+.hero-dot {
+    width: 40px; height: 40px; border-radius: 50%;
+    background-size: cover; background-position: center;
+    border: 2px solid transparent;
+    cursor: pointer; transition: 0.3s;
+    opacity: 0.4;
+}
+
+.hero-dot.active, .hero-dot:hover {
+    opacity: 1; border-color: #ff75a0; transform: scale(1.1);
 }
 
 .movies-grid {
@@ -152,25 +181,32 @@
     html body nav.nav-links { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; gap: 5px; }
     html body nav.nav-links .nav-item { font-size: 11.5px; padding: 6px 10px; white-space: nowrap; }
     html body nav.nav-links::-webkit-scrollbar, html body .controls-bar::-webkit-scrollbar { display: none; }
-    html body .hero-section .hero-grid, html body .banner-container { 
+    html body .hero-section .hero-grid { 
         display: block; 
         padding: 0 10px; width: 100%; box-sizing: border-box; margin-top: 10px; 
     }
+    
     .hero-slider { aspect-ratio: 16/9; }
-    .hero-card, .hero-slide { padding: 15px; }
-    .hero-content { width: 100%; }
-    .hero-dot { width: 35px; height: 35px; }
-    html body .hero-card h2, html body .banner-item h2, html body .hero-title { 
-        font-size: 14px; margin-bottom: 5px; line-height: 1.2; 
+    .hero-slide { padding: 15px; gap: 15px; }
+    
+    .hero-poster { width: 90px; }
+    
+    .hero-details { justify-content: flex-start; }
+    .hero-title { font-size: 16px; margin-bottom: 5px; line-height: 1.2; }
+    .hero-score { font-size: 12px; margin-bottom: 10px; padding: 3px 8px; width: fit-content; }
+    
+    html body .hero-card button, html body .hero-card .btn-play { 
+        padding: 6px 14px; font-size: 11px; border-radius: 20px; width: fit-content;
     }
-    html body .hero-card button, html body .hero-card .btn-play, html body .watch-now { 
-        padding: 6px 14px; font-size: 10px; border-radius: 20px; 
+
+    .hero-dots {
+        left: 120px; 
+        bottom: 15px;
+        gap: 6px;
     }
-    html body .hero-card button svg, html body .hero-card button i { width: 10px; height: 10px; }
-    .hero-score {
-        font-size: 11px;
-        padding: 3px 8px;
-        margin-bottom: 6px;
+    
+    .hero-dot { 
+        width: 26px; height: 26px;
     }
     html body #genresScroll, html body #countriesScroll { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 10px; width: 100%; box-sizing: border-box; margin: 15px 0 25px 0; }
     html body .genres-scroll .genre-pill { flex: 0 0 auto; padding: 6px 10px; font-size: 9px; text-align: center; justify-content: center; border-radius: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
