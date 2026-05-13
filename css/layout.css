@@ -139,7 +139,7 @@
 }
 .movie-score { color: #ffcc36 !important; }
 .movie-title { margin-top: 8px; color: #fbcbdf !important; text-shadow: #000 0px 2px 4px; }
-.movie-card:hover .movie-title { color:  #ff75a0; transition: 0.3s; }
+.movie-card:hover .movie-title { text-shadow: 0 0 10px #ff75a0; transition: 0.3s; }
 
 .ads-responsive-container {
     width: 100%;
