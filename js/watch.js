@@ -160,6 +160,17 @@ function playVideo(index, buttonEl) {
         videoElement.style.display = 'block';
         iframePlayer.src = 'about:blank';
 
+        let epBadge = document.getElementById('plyrEpBadge');
+        if (!epBadge && plyrWrapper) {
+            epBadge = document.createElement('div');
+            epBadge.id = 'plyrEpBadge';
+            epBadge.className = 'plyr-ep-badge';
+            plyrWrapper.appendChild(epBadge);
+        }
+        if (epBadge) {
+            epBadge.innerText = `Đang phát: ${epData.name}`;
+        }
+
         if (Hls.isSupported()) {
             if (hls) hls.destroy();
             hls = new Hls();

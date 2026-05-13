@@ -42,7 +42,7 @@
     border-radius: 20px;
     border: 2px solid #fbcbdf80;
     overflow: hidden;
-    background: #000;
+    background: transparent;
 }
 
 .hero-slide {
@@ -62,15 +62,6 @@
     opacity: 1;
     visibility: visible;
     z-index: 2;
-}
-
-.hero-bg-blur {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    object-fit: cover; filter: blur(30px); opacity: 0.4; z-index: -2;
-}
-.hero-overlay {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0, 0, 0, 0.4); z-index: -1;
 }
 
 .hero-poster {

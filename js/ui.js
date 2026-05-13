@@ -95,9 +95,6 @@ export function renderHero(movies, containerId) {
         card.onclick = () => window.location.href = `watch.html?slug=${movie.slug}`;
 
         card.innerHTML = `
-            <img src="${movie.full_thumb}" class="hero-bg-blur" alt="">
-            <div class="hero-overlay"></div>
-            
             <div class="hero-poster">
                 <img src="${movie.full_thumb}" alt="Thumb">
             </div>
