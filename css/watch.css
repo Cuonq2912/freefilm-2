@@ -122,6 +122,8 @@
     color: #ff75a0; 
     box-shadow: 0 0 15px #fbcbdf80; 
     border-color: #ff75a0;
+    transform: scale(1.05);
+    transition: 0.3s;
 }
 
 .control-btn:disabled { 
@@ -174,6 +176,8 @@
     color: #ff75a0; 
     border-color: #ff75a0;
     box-shadow: 0 0 15px #fbcbdf80;
+    transform: scale(1.05);
+    transition: 0.3s;
 }
 
 .ep-btn.active { 
