@@ -178,7 +178,6 @@
 }
 
 .cw-banner:hover .cw-btn {
-    background: #ff75a0;
     transform: scale(1.05);
     transition: 0.3s;
 }
@@ -195,22 +194,22 @@
 .btn-play:hover { background: #fbcbdf; transform: scale(1.05); transition: 0.3s; box-shadow: 0 0 15px #fbcbdf80;}
 
 .genre-pill {
-    background: transparent;
-    border: 1px solid #fbcbdf;
+    background: #fbcbdf;
+    border: 1px solid #ff75a0;
     padding: 10px 5px;
     border-radius: 12px;
     font-size: 13px; font-weight: 600; 
     cursor: pointer; transition: 0.3s; 
-    white-space: nowrap; color: #fbcbdf;
+    white-space: nowrap; color: #000000;
     display: flex; justify-content: center;
     align-items: center; text-align: center;
 }
 
 .genre-pill:hover, .genre-pill.active, .genre-pill.selected { 
-    background: transparent; color: #ff75a0; border-color: #ff75a0;
+    background: #ff75a0; color: #fbcbdf; border-color: #fbcbdf;
 }
 
-.genre-pill:hover { transform: scale(1.05); transition: 0.3s; box-shadow: 0 0 15px #fbcbdf80;}
+.genre-pill:hover { box-shadow: 0 0 15px #fbcbdf80; }
 
 .filter-modal {
     position: fixed; top: 0; left: 0; 
@@ -279,13 +278,13 @@
 }
 
 .page-btn {
-    background: transparent; border: 1px solid #fbcbdf80;
-    color: #fbcbdf; padding: 10px 15px;
+    background: #fbcbdf; border: 1px solid #ff75a0;
+    color: #000000; padding: 10px 15px;
     border-radius: 12px; cursor: pointer; 
     font-weight: 600; transition: 0.3s;
 }
 
-.page-btn:hover:not(:disabled) {background: transparent; color: #ff75a0; box-shadow: 0 0 15px #fbcbdf80; border-color: #ff75a0; transform: scale(1.05); transition: 0.3s;}
+.page-btn:hover:not(:disabled) {background: #ff75a0; color: #fbcbdf; box-shadow: 0 0 15px #fbcbdf80; border-color: #fbcbdf; }
 .page-btn.active { background: #ff75a0; color: #fbcbdf; border-color: #fbcbdf; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 

@@ -103,9 +103,9 @@
 }
 
 .control-btn { 
-    background: transparent; 
-    border: 1px solid #fbcbdf; 
-    color: #fbcbdf; 
+    background: #fbcbdf; 
+    border: 1px solid #ff75a0; 
+    color: #000000; 
     padding: 10px 20px; 
     border-radius: 30px; 
     font-weight: 600; 
@@ -118,12 +118,10 @@
 }
 
 .control-btn:hover:not(:disabled) { 
-    background: transparent; 
-    color: #ff75a0; 
+    background: #ff75a0; 
+    color: #fbcbdf; 
     box-shadow: 0 0 15px #fbcbdf80; 
-    border-color: #ff75a0;
-    transform: scale(1.05);
-    transition: 0.3s;
+    border-color: #fbcbdf;
 }
 
 .control-btn:disabled { 
@@ -158,9 +156,9 @@
 }
 
 .ep-btn { 
-    background: transparent; 
-    border: 1px solid #fbcbdf; 
-    color: #fbcbdf;
+    background: #fbcbdf; 
+    border: 1px solid #ff75a0; 
+    color: #000000;
     padding: 10px; 
     border-radius: 12px; 
     cursor: pointer; 
@@ -172,12 +170,10 @@
 }
 
 .ep-btn:hover { 
-    background: transparent; 
-    color: #ff75a0; 
+    background: #ff75a0; 
+    color: #fbcbdf; 
     border-color: #ff75a0;
     box-shadow: 0 0 15px #fbcbdf80;
-    transform: scale(1.05);
-    transition: 0.3s;
 }
 
 .ep-btn.active { 
