@@ -89,23 +89,20 @@ if (closeTrailerBtn) {
 
 if (btnPrevEp) {
     btnPrevEp.onclick = () => { 
-        if(currentEpIndex > 0) playVideo(currentEpIndex - 1, episodeListDiv.children[currentEpIndex - 1]);
+        if(currentEpIndex > 0) playVideo(currentEpIndex - 1); 
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 }
 
 if (btnNextEp) {
     btnNextEp.onclick = () => { 
-        if(currentEpIndex < currentEpList.length - 1) playVideo(currentEpIndex + 1, episodeListDiv.children[currentEpIndex + 1]); 
+        if(currentEpIndex < currentEpList.length - 1) playVideo(currentEpIndex + 1); 
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 }
 
 if (btnReload) {
-    btnReload.onclick = () => { 
-        const targetBtn = episodeListDiv.children[currentEpIndex];
-        if (targetBtn) playVideo(currentEpIndex, targetBtn);
-    };
+    btnReload.onclick = () => { playVideo(currentEpIndex); };
 }
 
 const videoElement = document.getElementById('myPlayer');
@@ -147,11 +144,21 @@ function saveLastWatched() {
     localStorage.setItem('ff_last_watched', JSON.stringify(lastWatched));
 }
 
-function playVideo(index, buttonEl) {
+function playVideo(index) {
     currentEpIndex = index;
     const epData = currentEpList[index];
     const fallback = document.querySelector('.iframe-fallback');
     const plyrWrapper = document.querySelector('.plyr');
+
+    let chunkStart = Math.floor(index / 50) * 50;
+    const rangeDiv = document.getElementById('rangeSelector');
+    if (rangeDiv) {
+        let chunkIndex = Math.floor(index / 50);
+        let rangeBtn = rangeDiv.children[chunkIndex];
+        if (rangeBtn && !rangeBtn.classList.contains('active')) {
+            rangeBtn.click(); 
+        }
+    }
 
     if (epData.link_m3u8) {
         iframePlayer.style.display = 'none';
@@ -200,7 +207,9 @@ function playVideo(index, buttonEl) {
     saveLastWatched();
 
     episodeListDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
-    if(buttonEl) buttonEl.classList.add('active');
+    let buttonIndexInChunk = index - chunkStart;
+    let currentButtonEl = episodeListDiv.children[buttonIndexInChunk];
+    if (currentButtonEl) currentButtonEl.classList.add('active');
 
     document.getElementById('btnPrevEp').disabled = (index === 0);
     document.getElementById('btnNextEp').disabled = (index === currentEpList.length - 1);

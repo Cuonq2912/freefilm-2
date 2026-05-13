@@ -210,6 +210,7 @@ async function displayHomePage(page) {
         if (items.length > 0) {
             const heroSection = document.querySelector('.hero-section');
             const cwBlock = document.getElementById('continueWatchingBlock');
+            const wibuSection = document.querySelector('.wibu-section');
             if (page === 1) {
                 if (!isHeroRendered) {
                     renderHero(items, 'heroGrid'); 
@@ -217,9 +218,11 @@ async function displayHomePage(page) {
                 }
                 if (heroSection) heroSection.style.display = 'block';
                 if (cwBlock) cwBlock.style.display = 'block';
+                if (wibuSection) wibuSection.style.display = 'block';
             } else {
                 if (heroSection) heroSection.style.display = 'none';
                 if (cwBlock) cwBlock.style.display = 'none';
+                if (wibuSection) wibuSection.style.display = 'none';
             }
 
             renderMoviesGrid(items, 'movieGrid');
@@ -246,8 +249,10 @@ async function displayPage(page) {
 
     const heroSection = document.querySelector('.hero-section');
     const cwBlock = document.getElementById('continueWatchingBlock');
+    const wibuSection = document.querySelector('.wibu-section');
     if (heroSection) heroSection.style.display = 'none';
     if (cwBlock) cwBlock.style.display = 'none';
+    if (wibuSection) wibuSection.style.display = 'none';
 
     try {
         const ITEMS_PER_PAGE = 24;
@@ -355,15 +360,16 @@ async function loadWibuSection() {
     container.innerHTML = '<div class="loader-container"><div class="spinner"></div></div>';
 
     try {
+        const promises = [1, 2, 3].map(page => fetchMoviesFromApi('category', 'hoat-hinh', page));
+        const results = await Promise.all(promises);
+        
         let animeList = [];
-        for (let i = 1; i <= 3; i++) {
-            const { items } = await fetchMoviesFromApi('category', 'hoat-hinh', i);
-            
-            const filtered = items.filter(m => 
+        results.forEach(res => {
+            const filtered = res.items.filter(m => 
                 m.country && m.country.some(c => c.slug === 'nhat-ban')
             );
             animeList = animeList.concat(filtered);
-        }
+        });
 
         const finalItems = animeList.slice(0, 12);
 
