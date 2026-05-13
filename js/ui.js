@@ -106,7 +106,7 @@ export function renderHero(movies, containerId) {
                 <h2 class="hero-title">${movie.name}</h2>
                 <span class="hero-score">⭐ ${displayScore}</span>
                 <div class="hero-actions">
-                    <button class="btn-play">Xem</button>
+                    <button class="btn-play">▶ Xem ngay</button>
                     </div>
             </div>
         `;
