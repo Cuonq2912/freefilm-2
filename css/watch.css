@@ -155,6 +155,15 @@
     gap: 10px; 
 }
 
+#rangeSelector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+    border-bottom: 1px dashed rgba(251, 203, 223, 0.5);
+    padding-bottom: 15px;
+}
+
 .ep-btn { 
     background: #fbcbdf; 
     border: 1px solid #ff75a0; 

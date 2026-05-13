@@ -291,19 +291,55 @@ async function fetchDetail() {
                     currentEpList = episodesArray[serverIndex].server_data || [];
                     const savedEp = localStorage.getItem(`ff_history_${slug}`);
 
-                    currentEpList.forEach((tap, i) => {
-                        const btn = document.createElement('button');
-                        btn.className = 'ep-btn'; 
-                        btn.innerText = tap.name || `Tập ${i + 1}`;
-                        btn.onclick = () => { playVideo(i, btn); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-                        episodeListDiv.appendChild(btn);
-                    });
-                    
+                    let oldRangeDiv = document.getElementById('rangeSelector');
+                    if (oldRangeDiv) oldRangeDiv.remove();
+
                     let targetIndex = currentEpIndex >= currentEpList.length ? 0 : currentEpIndex;
                     let historyIndex = currentEpList.findIndex(tap => savedEp && (tap.link_embed === savedEp || tap.link_m3u8 === savedEp));
                     if (historyIndex !== -1) targetIndex = historyIndex;
-                    
-                    const targetBtn = episodeListDiv.children[targetIndex];
+
+                    function renderChunk(startIndex) {
+                        episodeListDiv.innerHTML = '';
+                        let endIndex = Math.min(startIndex + 50, currentEpList.length);
+                        
+                        for (let i = startIndex; i < endIndex; i++) {
+                            let tap = currentEpList[i];
+                            const btn = document.createElement('button');
+                            btn.className = 'ep-btn'; 
+                            btn.innerText = tap.name || `Tập ${i + 1}`;
+                            btn.onclick = () => { playVideo(i, btn); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+                            episodeListDiv.appendChild(btn);
+                        }
+                    }
+
+                    if (currentEpList.length > 50) {
+                        const rangeDiv = document.createElement('div');
+                        rangeDiv.id = 'rangeSelector';
+
+                        for (let i = 0; i < currentEpList.length; i += 50) {
+                            let end = Math.min(i + 50, currentEpList.length);
+                            let btnRange = document.createElement('button');
+                            btnRange.className = 'ep-btn';
+                            btnRange.innerText = `${i + 1} - ${end}`;
+
+                            btnRange.onclick = () => {
+                                rangeDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+                                btnRange.classList.add('active');
+                                renderChunk(i);
+                            };
+                            rangeDiv.appendChild(btnRange);
+
+                            if (targetIndex >= i && targetIndex < end) {
+                                btnRange.classList.add('active');
+                            }
+                        }
+                        document.getElementById('serverSection').appendChild(rangeDiv);
+                    }
+
+                    let initialStart = Math.floor(targetIndex / 50) * 50;
+                    renderChunk(initialStart);
+
+                    const targetBtn = episodeListDiv.children[targetIndex - initialStart];
                     if (targetBtn) playVideo(targetIndex, targetBtn);
                 }
 
