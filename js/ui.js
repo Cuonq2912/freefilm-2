@@ -24,7 +24,7 @@ export function renderMoviesGrid(movies, containerId) {
     movieGrid.innerHTML = '';
     
     if (!movies || movies.length === 0) {
-        movieGrid.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">oh noo, lỗi rồi 🤭</p>';
+        movieGrid.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Thử lại nha 🤭</p>';
         return;
     }
 

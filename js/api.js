@@ -5,27 +5,15 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
     let params = new URLSearchParams({ page: apiPageToFetch, limit: 24 });
 
     if (mode === 'filter') {
-        if (filters.type) {
-            apiUrl = `${API_BASE}/danh-sach/${filters.type}`;
-            if (filters.genre) params.append('category', filters.genre);
-            if (filters.country) params.append('country', filters.country);
-            if (filters.year) params.append('year', filters.year);
-            
-        } else if (filters.genre) {
-            apiUrl = `${API_BASE}/the-loai/${filters.genre}`;
-            if (filters.country) params.append('country', filters.country);
-            if (filters.year) params.append('year', filters.year);
-            
-        } else if (filters.country) {
-            apiUrl = `${API_BASE}/quoc-gia/${filters.country}`;
-            if (filters.year) params.append('year', filters.year);
-            
-        } else if (filters.year) {
-            apiUrl = `${API_BASE}/nam-phat-hanh/${filters.year}`;
-            
-        } else {
-            apiUrl = `${API_BASE}/danh-sach/phim-moi`;
-        }
+        let baseSlug = filters.type ? filters.type : 'phim-moi';
+        apiUrl = `${API_BASE}/danh-sach/${baseSlug}`;
+
+        if (filters.genre) params.append('category', filters.genre);
+        if (filters.country) params.append('country', filters.country);
+        if (filters.year) params.append('year', filters.year);
+        
+        params.append('sort_field', 'modified.time');
+        params.append('sort_type', 'desc');
     }
 
     else if (mode === 'new') {

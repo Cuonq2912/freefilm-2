@@ -118,9 +118,9 @@ function initFilterModal() {
     btnClose.onclick = () => modal.classList.remove('show');
     modal.onclick = (e) => { if(e.target === modal) modal.classList.remove('show'); }; 
 
-    window.selectedFilters = { type: null, genre: null, country: null };
+window.selectedFilters = { type: null, genre: [], country: [], year: [] };
 
-    function createPills(dataArray, containerId, filterKey) {
+    function createPills(dataArray, containerId, filterKey, isMulti = false) {
         const container = document.getElementById(containerId);
         if (!container) return;
         container.innerHTML = '';
@@ -131,27 +131,33 @@ function initFilterModal() {
             pill.innerText = item.name;
 
             pill.onclick = () => {
-                container.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('selected'));
-                
-                if (window.selectedFilters[filterKey] && window.selectedFilters[filterKey].slug === item.slug) {
-                    window.selectedFilters[filterKey] = null;
+                if (isMulti) {
+                    if (pill.classList.contains('selected')) {
+                        pill.classList.remove('selected');
+                        window.selectedFilters[filterKey] = window.selectedFilters[filterKey].filter(x => x.slug !== item.slug);
+                    } else {
+                        pill.classList.add('selected');
+                        window.selectedFilters[filterKey].push({ slug: item.slug, name: item.name.replace(/[^a-zA-ZÀ-ỹ0-9\s+]/g, '').trim() });
+                    }
                 } else {
-                    pill.classList.add('selected');
-                    window.selectedFilters[filterKey] = {
-                        slug: item.slug,
-                        mode: item.mode || (filterKey === 'genre' ? 'genre' : 'country'),
-                        name: item.name.replace(/[^a-zA-ZÀ-ỹ0-9\s+]/g, '').trim()
-                    };
+                    if (pill.classList.contains('selected')) {
+                        pill.classList.remove('selected');
+                        window.selectedFilters[filterKey] = null;
+                    } else {
+                        container.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('selected'));
+                        pill.classList.add('selected');
+                        window.selectedFilters[filterKey] = { slug: item.slug, name: item.name.replace(/[^a-zA-ZÀ-ỹ0-9\s+]/g, '').trim() };
+                    }
                 }
             };
             container.appendChild(pill);
         });
     }
 
-    createPills(TYPES, 'modalTypes', 'type');
-    createPills(GENRES, 'modalGenres', 'genre');
-    createPills(COUNTRIES, 'modalCountries', 'country');
-    createPills(YEARS, 'modalYears', 'year');
+    createPills(TYPES, 'modalTypes', 'type', false);
+    createPills(GENRES, 'modalGenres', 'genre', true);
+    createPills(COUNTRIES, 'modalCountries', 'country', true);
+    createPills(YEARS, 'modalYears', 'year', true);
 
     if(btnExecute) {
         btnExecute.onclick = () => {
@@ -159,9 +165,9 @@ function initFilterModal() {
             let titleParts = [];
 
             if(window.selectedFilters.type) titleParts.push(window.selectedFilters.type.name);
-            if(window.selectedFilters.genre) titleParts.push(window.selectedFilters.genre.name);
-            if(window.selectedFilters.country) titleParts.push(window.selectedFilters.country.name);
-            if(window.selectedFilters.year) titleParts.push(window.selectedFilters.year.name);
+            if(window.selectedFilters.genre && window.selectedFilters.genre.length > 0) titleParts.push(window.selectedFilters.genre.map(g => g.name).join(', '));
+            if(window.selectedFilters.country && window.selectedFilters.country.length > 0) titleParts.push(window.selectedFilters.country.map(c => c.name).join(', '));
+            if(window.selectedFilters.year && window.selectedFilters.year.length > 0) titleParts.push(window.selectedFilters.year.map(y => y.name).join(', '));
 
             if (titleParts.length === 0) {
                 setMode('new', '', 'Tớ vừa chôm về');
@@ -252,13 +258,12 @@ async function displayPage(page) {
         let apiFilters = {};
         if (currentMode === 'filter') {
             apiFilters = {
-                type: window.selectedFilters.type?.slug,
-                genre: window.selectedFilters.genre?.slug,
-                country: window.selectedFilters.country?.slug,
-                year: window.selectedFilters.year?.slug
+                type: window.selectedFilters.type?.slug || '',
+                genre: window.selectedFilters.genre.map(g => g.slug).join(','),
+                country: window.selectedFilters.country.map(c => c.slug).join(','),
+                year: window.selectedFilters.year.map(y => y.slug).join(','),
             };
         }
-
         const { items, totalPages } = await fetchMoviesFromApi(currentMode, currentQuery, page, apiFilters);
 
         if (items.length > 0) {
