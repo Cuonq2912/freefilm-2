@@ -149,6 +149,13 @@
     color: #fbcbdf;
 }
 
+#serverList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
 .episodes-grid { 
     display: grid; 
     grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); 
@@ -419,24 +426,55 @@
 
 @media (max-width: 480px) {
     .plyr-logo { width: 100px; }
+
     .plyr-ep-badge {
         top: 10px;
         left: 10px;
         font-size: 11px;
         padding: 4px 8px;
     }
+
+    #serverList {
+        gap: 8px;
+    }
+    
+    #serverList .ep-btn {
+        flex: 1 1 calc(50% - 8px);
+        padding: 8px 5px;
+        font-size: 12px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+
+    .episodes-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 8px;
+    }
+
+    .episodes-grid .ep-btn {
+        padding: 8px 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     .info-layout {
         flex-direction: column;
         align-items: center;
         text-align: center;
     }
+
     .info-poster {
         width: 200px;
         margin-bottom: 10px;
     }
+
     .movie-meta-info, .movie-desc {
         text-align: left;
     } 
+    
     .movie-image-item { width: 160px; }
     .slider-nav-btn { width: 32px; height: 32px; font-size: 14px; }
     .slider-nav-btn.prev { left: -10px; }
