@@ -2,7 +2,7 @@ import { GENRES, COUNTRIES, TYPES, YEARS } from './constants.js';
 import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching } from './ui.js';
 import { fetchMoviesFromApi } from './api.js';
 
-window.selectedFilters = { type: null, genre: null, country: null };
+window.selectedFilters = { type: null, genre: [], country: [], year: [] };
 
 document.addEventListener('DOMContentLoaded', () => {
     initSmartHeader();
@@ -183,7 +183,7 @@ window.selectedFilters = { type: null, genre: [], country: [], year: [] };
 function setMode(mode, query, title, isMultiFilter = false) {
     if (isLoading) return;
     if (!isMultiFilter) {
-        window.selectedFilters = { type: null, genre: null, country: null, year: null };
+        window.selectedFilters = { type: null, genre: [], country: [], year: [] };
     }
     currentMode = mode;
     currentQuery = query;

@@ -47,7 +47,7 @@ export function renderMoviesGrid(movies, containerId) {
 
         card.innerHTML = `
             <div class="thumb-wrapper">
-                <img src="${movie.full_thumb}" class="movie-thumb" alt="${movie.name}" loading="lazy">
+                ${episodeInfo} <img src="${movie.full_thumb}" class="movie-thumb" alt="${movie.name}" loading="lazy">
             </div>
             <h3 class="movie-title">${movie.name}</h3>
             <div class="movie-meta">
