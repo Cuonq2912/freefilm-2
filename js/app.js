@@ -2,7 +2,7 @@ import { GENRES, COUNTRIES, TYPES, YEARS } from './constants.js';
 import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching } from './ui.js';
 import { fetchMoviesFromApi } from './api.js';
 
-window.selectedFilters = { type: null, genre: [], country: [], year: [] };
+window.selectedFilters = { type: null, genre: [], country: [], year: null };
 
 document.addEventListener('DOMContentLoaded', () => {
     initSmartHeader();
@@ -118,7 +118,7 @@ function initFilterModal() {
     btnClose.onclick = () => modal.classList.remove('show');
     modal.onclick = (e) => { if(e.target === modal) modal.classList.remove('show'); }; 
 
-window.selectedFilters = { type: null, genre: [], country: [], year: [] };
+window.selectedFilters = { type: null, genre: [], country: [], year: null };
 
     function createPills(dataArray, containerId, filterKey, isMulti = false) {
         const container = document.getElementById(containerId);
@@ -157,7 +157,7 @@ window.selectedFilters = { type: null, genre: [], country: [], year: [] };
     createPills(TYPES, 'modalTypes', 'type', false);
     createPills(GENRES, 'modalGenres', 'genre', true);
     createPills(COUNTRIES, 'modalCountries', 'country', true);
-    createPills(YEARS, 'modalYears', 'year', true);
+    createPills(YEARS, 'modalYears', 'year', false);
 
     if(btnExecute) {
         btnExecute.onclick = () => {
@@ -167,7 +167,7 @@ window.selectedFilters = { type: null, genre: [], country: [], year: [] };
             if(window.selectedFilters.type) titleParts.push(window.selectedFilters.type.name);
             if(window.selectedFilters.genre && window.selectedFilters.genre.length > 0) titleParts.push(window.selectedFilters.genre.map(g => g.name).join(', '));
             if(window.selectedFilters.country && window.selectedFilters.country.length > 0) titleParts.push(window.selectedFilters.country.map(c => c.name).join(', '));
-            if(window.selectedFilters.year && window.selectedFilters.year.length > 0) titleParts.push(window.selectedFilters.year.map(y => y.name).join(', '));
+            if(window.selectedFilters.year) titleParts.push(window.selectedFilters.year.name);
 
             if (titleParts.length === 0) {
                 setMode('new', '', 'Tớ vừa chôm về');
@@ -175,7 +175,7 @@ window.selectedFilters = { type: null, genre: [], country: [], year: [] };
             }
 
             document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-            setMode('filter', '', `Phim lọc: ${titleParts.join(' - ')}`, true);
+            setMode('filter', '', `${titleParts.join(' - ')}`, true);
         };
     }
 }
@@ -183,7 +183,7 @@ window.selectedFilters = { type: null, genre: [], country: [], year: [] };
 function setMode(mode, query, title, isMultiFilter = false) {
     if (isLoading) return;
     if (!isMultiFilter) {
-        window.selectedFilters = { type: null, genre: [], country: [], year: [] };
+        window.selectedFilters = { type: null, genre: [], country: [], year: null };
     }
     currentMode = mode;
     currentQuery = query;
@@ -261,7 +261,7 @@ async function displayPage(page) {
                 type: window.selectedFilters.type?.slug || '',
                 genre: window.selectedFilters.genre.map(g => g.slug).join(','),
                 country: window.selectedFilters.country.map(c => c.slug).join(','),
-                year: window.selectedFilters.year.map(y => y.slug).join(','),
+                year: window.selectedFilters.year?.slug || ''
             };
         }
         const { items, totalPages } = await fetchMoviesFromApi(currentMode, currentQuery, page, apiFilters);
