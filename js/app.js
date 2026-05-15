@@ -175,7 +175,7 @@ window.selectedFilters = { type: null, genre: [], country: [], year: null };
             }
 
             document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-            setMode('filter', '', `${titleParts.join(' - ')}`, true);
+            setMode('filter', '', `${titleParts.join(' - ')} nè ❣️`, true);
         };
     }
 }
@@ -286,23 +286,15 @@ async function displayPage(page) {
 async function loadWibuSection() {
     const gridId = 'wibuMovieGrid'; 
     const container = document.getElementById(gridId);
+    const btnMore = document.getElementById('btnMoreWibu');
     if (!container) return;
 
     container.innerHTML = '<div class="loader-container"><div class="spinner"></div></div>';
 
     try {
-        const promises = [1, 2, 3].map(page => fetchMoviesFromApi('category', 'hoat-hinh', page));
-        const results = await Promise.all(promises);
+        const { items } = await fetchMoviesFromApi('filter', '', 1, { type: 'hoat-hinh', country: 'nhat-ban' });
         
-        let animeList = [];
-        results.forEach(res => {
-            const filtered = res.items.filter(m => 
-                m.country && m.country.some(c => c.slug === 'nhat-ban')
-            );
-            animeList = animeList.concat(filtered);
-        });
-
-        const finalItems = animeList.slice(0, 12);
+        const finalItems = items.slice(0, 12);
 
         if (finalItems.length > 0) {
             renderMoviesGrid(finalItems, gridId);
@@ -312,6 +304,21 @@ async function loadWibuSection() {
     } catch (error) {
         console.error(error);
         container.innerHTML = '';
+    }
+
+    if (btnMore) {
+        btnMore.onclick = () => {
+            window.selectedFilters = {
+                type: { slug: 'hoat-hinh', name: 'Hoạt Hình' },
+                genre: [],
+                country: [{ slug: 'nhat-ban', name: 'Nhật Bản' }],
+                year: null
+            };
+
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            
+            setMode('filter', '', 'Tự hào vì là WIBU 🗾', true);
+        };
     }
 }
 
