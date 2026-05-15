@@ -43,6 +43,8 @@ export function renderMoviesGrid(movies, containerId) {
             typeText = 'Phim Lẻ';
         }
 
+        let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${movie.episode_current}</span>` : '';
+
         card.innerHTML = `
             <div class="thumb-wrapper">
                 <img src="${movie.full_thumb}" class="movie-thumb" alt="${movie.name}" loading="lazy">

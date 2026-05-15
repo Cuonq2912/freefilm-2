@@ -41,8 +41,22 @@ export const COUNTRIES = [
 ];
 
 export const TYPES = [
-    { name: '🎬 Phim Bộ', slug: 'phim-bo', mode: 'category' },
+    { name: '🔥 Phim Mới', slug: 'phim-moi', mode: 'category' },
+    { name: '📺 Phim Bộ', slug: 'phim-bo', mode: 'category' },
     { name: '🎞️ Phim Lẻ', slug: 'phim-le', mode: 'category' },
+    { name: '🎭 Shows', slug: 'tv-shows', mode: 'category' },
     { name: '🧸 Hoạt Hình', slug: 'hoat-hinh', mode: 'category' },
-    { name: '📺 TV Shows', slug: 'tv-shows', mode: 'category' }
+    { name: '🇻🇳 Phim Vietsub', slug: 'phim-vietsub', mode: 'category' },
+    { name: '🎙️ Phim Thuyết Minh', slug: 'phim-thuyet-minh', mode: 'category' },
+    { name: '🗣️ Phim Lồng Tiếng', slug: 'phim-long-tieng', mode: 'category' },
+    { name: '⏳ Phim Bộ Đang Chiếu', slug: 'phim-bo-dang-chieu', mode: 'category' },
+    { name: '✅ Phim Bộ Đã Hoàn Thành', slug: 'phim-bo-da-hoan-thanh', mode: 'category' },
+    { name: '🔜 Phim Sắp Chiếu', slug: 'phim-sap-chieu', mode: 'category' },
+    { name: '👥 Subteam', slug: 'subteam', mode: 'category' },
+    { name: '🎟️ Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
 ];
+
+export const YEARS = Array.from({length: 2026 - 2003 + 1}, (_, i) => {
+    const y = (2026 - i).toString();
+    return { name: y, slug: y };
+});

@@ -1,22 +1,48 @@
 import { API_BASE, fetchOptions } from './constants.js';
 
-export async function fetchMoviesFromApi(mode, query, apiPageToFetch) {
+export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}) {
     let apiUrl = '';
-    
-    if (mode === 'new') {
-        apiUrl = `${API_BASE}/danh-sach/phim-moi?page=${apiPageToFetch}`;
+    let params = new URLSearchParams({ page: apiPageToFetch, limit: 24 });
+
+    if (mode === 'filter') {
+        if (filters.type) {
+            apiUrl = `${API_BASE}/danh-sach/${filters.type}`;
+            if (filters.genre) params.append('category', filters.genre);
+            if (filters.country) params.append('country', filters.country);
+            if (filters.year) params.append('year', filters.year);
+            
+        } else if (filters.genre) {
+            apiUrl = `${API_BASE}/the-loai/${filters.genre}`;
+            if (filters.country) params.append('country', filters.country);
+            if (filters.year) params.append('year', filters.year);
+            
+        } else if (filters.country) {
+            apiUrl = `${API_BASE}/quoc-gia/${filters.country}`;
+            if (filters.year) params.append('year', filters.year);
+            
+        } else if (filters.year) {
+            apiUrl = `${API_BASE}/nam-phat-hanh/${filters.year}`;
+            
+        } else {
+            apiUrl = `${API_BASE}/danh-sach/phim-moi`;
+        }
+    }
+
+    else if (mode === 'new') {
+        apiUrl = `${API_BASE}/danh-sach/phim-moi`;
     } else if (mode === 'category') {
-        apiUrl = `${API_BASE}/danh-sach/${query}?page=${apiPageToFetch}`;
+        apiUrl = `${API_BASE}/danh-sach/${query}`;
     } else if (mode === 'genre') {
-        apiUrl = `${API_BASE}/the-loai/${query}?page=${apiPageToFetch}`;
+        apiUrl = `${API_BASE}/the-loai/${query}`;
     } else if (mode === 'country') {
-        apiUrl = `${API_BASE}/quoc-gia/${query}?page=${apiPageToFetch}`;
+        apiUrl = `${API_BASE}/quoc-gia/${query}`;
     } else if (mode === 'search') {
-        apiUrl = `${API_BASE}/tim-kiem?keyword=${encodeURIComponent(query)}&page=${apiPageToFetch}`;
+        apiUrl = `${API_BASE}/tim-kiem`;
+        params.append('keyword', query);
     }
 
     try {
-        const res = await fetch(apiUrl, fetchOptions);
+        const res = await fetch(`${apiUrl}?${params.toString()}`, fetchOptions);
         const json = await res.json();
         
         const dataObj = json.data || json;
@@ -28,37 +54,27 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch) {
         } else if (dataObj.pagination) {
             apiTotalPages = dataObj.pagination.totalPages || 1;
         }
-        
-        if (apiTotalPages === 1 && items.length >= 24) apiTotalPages = 999; 
 
         let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, ''); 
         let isMobile = window.innerWidth <= 480;
         
         const formattedItems = items.map(m => {
             let thumb = m.thumb_url || m.poster_url || '';
-            let rawUrl = '';
+            let rawUrl = thumb;
             
             if (!thumb.startsWith('http')) {
-                if (!thumb.includes('uploads/movies/')) thumb = '/uploads/movies/' + thumb.replace(/^\//, '');
-                else if (!thumb.startsWith('/')) thumb = '/' + thumb;
-                rawUrl = imgDomain + thumb;
-            } else {
-                rawUrl = thumb;
+                let path = thumb.startsWith('/') ? thumb : '/' + thumb;
+                if (!path.includes('/uploads/movies/')) {
+                    path = '/uploads/movies' + path;
+                }
+                rawUrl = imgDomain + path;
             }
             
-            if (isMobile) {
-                m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&w=250&q=65&output=webp`;
-            } else {
-                m.full_thumb = rawUrl;
-            }
-
+            m.full_thumb = isMobile ? `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&w=250&q=65&output=webp` : rawUrl;
             return m;
         });
 
-        return {
-            items: formattedItems,
-            totalPages: apiTotalPages
-        };
+        return { items: formattedItems, totalPages: apiTotalPages };
 
     } catch (error) {
         console.error('Lỗi khi gọi API:', error);

@@ -1,4 +1,4 @@
-import { GENRES, COUNTRIES, TYPES } from './constants.js';
+import { GENRES, COUNTRIES, TYPES, YEARS } from './constants.js';
 import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching } from './ui.js';
 import { fetchMoviesFromApi } from './api.js';
 
@@ -151,31 +151,25 @@ function initFilterModal() {
     createPills(TYPES, 'modalTypes', 'type');
     createPills(GENRES, 'modalGenres', 'genre');
     createPills(COUNTRIES, 'modalCountries', 'country');
+    createPills(YEARS, 'modalYears', 'year');
 
     if(btnExecute) {
         btnExecute.onclick = () => {
             modal.classList.remove('show'); 
-            let callMode = 'new';
-            let callSlug = '';
             let titleParts = [];
-
-            if (window.selectedFilters.genre) {
-                callMode = 'genre'; callSlug = window.selectedFilters.genre.slug;
-            } else if (window.selectedFilters.country) {
-                callMode = 'country'; callSlug = window.selectedFilters.country.slug;
-            } else if (window.selectedFilters.type) {
-                callMode = 'category'; callSlug = window.selectedFilters.type.slug;
-            } else {
-                setMode('new', '', 'Tớ vừa chôm về');
-                return;
-            }
 
             if(window.selectedFilters.type) titleParts.push(window.selectedFilters.type.name);
             if(window.selectedFilters.genre) titleParts.push(window.selectedFilters.genre.name);
             if(window.selectedFilters.country) titleParts.push(window.selectedFilters.country.name);
+            if(window.selectedFilters.year) titleParts.push(window.selectedFilters.year.name);
+
+            if (titleParts.length === 0) {
+                setMode('new', '', 'Tớ vừa chôm về');
+                return;
+            }
 
             document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-            setMode(callMode, callSlug, `Mấy phim mà: ${titleParts.join(' - ')} nè!`, true);
+            setMode('filter', '', `Phim lọc: ${titleParts.join(' - ')}`, true);
         };
     }
 }
@@ -183,7 +177,7 @@ function initFilterModal() {
 function setMode(mode, query, title, isMultiFilter = false) {
     if (isLoading) return;
     if (!isMultiFilter) {
-        window.selectedFilters = { type: null, genre: null, country: null };
+        window.selectedFilters = { type: null, genre: null, country: null, year: null };
     }
     currentMode = mode;
     currentQuery = query;
@@ -255,93 +249,25 @@ async function displayPage(page) {
     if (wibuSection) wibuSection.style.display = 'none';
 
     try {
-        const ITEMS_PER_PAGE = 24;
-        const CHUNK_SIZE = 6;
-
-        let filterHash = currentMode + '_' + currentQuery;
-        let isMultiFiltering = false;
-        
-        if (window.selectedFilters && (window.selectedFilters.type || window.selectedFilters.country || window.selectedFilters.genre)) {
-            isMultiFiltering = true;
-            if (window.selectedFilters.type) filterHash += '_t_' + window.selectedFilters.type.slug;
-            if (window.selectedFilters.country) filterHash += '_c_' + window.selectedFilters.country.slug;
-            if (window.selectedFilters.genre) filterHash += '_g_' + window.selectedFilters.genre.slug;
+        let apiFilters = {};
+        if (currentMode === 'filter') {
+            apiFilters = {
+                type: window.selectedFilters.type?.slug,
+                genre: window.selectedFilters.genre?.slug,
+                country: window.selectedFilters.country?.slug,
+                year: window.selectedFilters.year?.slug
+            };
         }
 
-        if (!window.ffCache || window.ffCache.filterHash !== filterHash) {
-            window.ffCache = { filterHash: filterHash, items: [], lastApiPage: 0, isApiExhausted: false, apiTotalPages: 1 };
-        }
+        const { items, totalPages } = await fetchMoviesFromApi(currentMode, currentQuery, page, apiFilters);
 
-        const LOOKAHEAD_PAGES = 6;
-        const requiredItems = (page + LOOKAHEAD_PAGES - 1) * ITEMS_PER_PAGE; 
-        
-        let loops = 0;
-        while (window.ffCache.items.length < requiredItems && !window.ffCache.isApiExhausted && loops < 5) { 
-            loops++;
-            
-            if (window.ffCache.lastApiPage >= window.ffCache.apiTotalPages) {
-                window.ffCache.isApiExhausted = true;
-                break;
-            }
-
-            let chunkItems = [];
-
-            for (let i = 1; i <= CHUNK_SIZE; i++) {
-                let apiPageToFetch = window.ffCache.lastApiPage + 1;
-                
-                const { items, totalPages } = await fetchMoviesFromApi(currentMode, currentQuery, apiPageToFetch);
-
-                if (window.ffCache.lastApiPage === 0) {
-                    window.ffCache.apiTotalPages = totalPages;
-                }
-
-                if (items.length === 0) {
-                    window.ffCache.isApiExhausted = true;
-                    break;
-                }
-
-                let tempFiltered = items;
-
-                if (window.selectedFilters.type && currentMode !== 'category') {
-                    const tSlug = window.selectedFilters.type.slug;
-                    let apiType = '';
-                    if (tSlug === 'phim-le') apiType = 'single';
-                    else if (tSlug === 'phim-bo') apiType = 'series';
-                    else if (tSlug === 'hoat-hinh') apiType = 'hoathinh';
-                    else if (tSlug === 'tv-shows') apiType = 'tvshows';
-                    if (apiType) tempFiltered = tempFiltered.filter(m => m.type === apiType);
-                }
-                if (window.selectedFilters.country && currentMode !== 'country') {
-                    tempFiltered = tempFiltered.filter(m => m.country && m.country.some(c => c.slug === window.selectedFilters.country.slug));
-                }
-                if (window.selectedFilters.genre && currentMode !== 'genre') {
-                    tempFiltered = tempFiltered.filter(m => m.category && m.category.some(c => c.slug === window.selectedFilters.genre.slug));
-                }
-
-                chunkItems = chunkItems.concat(tempFiltered);
-                window.ffCache.lastApiPage = apiPageToFetch; 
-            }
-            window.ffCache.items = window.ffCache.items.concat(chunkItems);
-        }
-
-        const startIndex = (page - 1) * ITEMS_PER_PAGE;
-        const finalItems = window.ffCache.items.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-        let displayTotalPages = 1;
-        if (!isMultiFiltering) {
-            displayTotalPages = window.ffCache.apiTotalPages;
-        } else {
-            displayTotalPages = Math.ceil(window.ffCache.items.length / ITEMS_PER_PAGE);
-        }
-        if(displayTotalPages < 1) displayTotalPages = 1;
-
-        if (finalItems.length > 0) {
-            renderMoviesGrid(finalItems, 'movieGrid'); 
-            renderPagination(page, displayTotalPages, 'pagination', displayPage); 
+        if (items.length > 0) {
+            renderMoviesGrid(items, 'movieGrid'); 
+            renderPagination(page, totalPages, 'pagination', displayPage); 
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
             renderMoviesGrid([], 'movieGrid');
-            renderPagination(page, displayTotalPages, 'pagination', displayPage); 
+            renderPagination(1, 1, 'pagination', displayPage); 
         }
 
     } catch (error) { 
