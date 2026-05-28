@@ -79,9 +79,6 @@
     -webkit-backdrop-filter: blur(15px);
 }
 
-.live-search-results::-webkit-scrollbar { width: 5px; }
-.live-search-results::-webkit-scrollbar-thumb { background: #ff75a0; border-radius: 5px; }
-
 .search-result-item {
     display: flex;
     gap: 15px;
