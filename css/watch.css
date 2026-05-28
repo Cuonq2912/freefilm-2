@@ -154,40 +154,45 @@
     flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 15px;
-}
-
-.episodes-grid { 
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 10px; 
-    padding-bottom: 12px;
-    flex: 0 0 auto; 
-    min-width: 80px; 
-    -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
-}
-
-.episodes-grid::-webkit-scrollbar {
-    height: 6px;
-}
-.episodes-grid::-webkit-scrollbar-track {
-    background: rgba(251, 203, 223, 0.1);
-    border-radius: 10px;
-}
-.episodes-grid::-webkit-scrollbar-thumb {
-    background: #ff75a0;
-    border-radius: 10px;
+    border-bottom: 1px dashed #fbcbdf80;
 }
 
 #rangeSelector {
     display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 10px;
+    padding-bottom: 10px;
     margin-bottom: 15px;
-    border-bottom: 1px dashed rgba(251, 203, 223, 0.5);
-    padding-bottom: 15px;
+    border-bottom: 1px dashed #fbcbdf80;
+
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
 }
+
+#rangeSelector .ep-btn {
+    flex: 0 0 auto; 
+    white-space: nowrap; 
+}
+
+#rangeSelector::-webkit-scrollbar {
+    height: 6px;
+}
+#rangeSelector::-webkit-scrollbar-track {
+    background: rgba(251, 203, 223, 0.1);
+    border-radius: 10px;
+}
+#rangeSelector::-webkit-scrollbar-thumb {
+    background: #ff75a0;
+    border-radius: 10px;
+}
+
+.episodes-grid { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); 
+    gap: 10px; 
+}
+
 
 .ep-btn { 
     background: #fbcbdf; 
@@ -201,9 +206,6 @@
     transition: 0.3s; 
     font-size: 14px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    flex: 0 0 auto; 
-    min-width: 80px; 
-
 }
 
 .ep-btn:hover { 

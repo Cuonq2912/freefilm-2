@@ -114,9 +114,22 @@ function initFilterModal() {
 
     if (!modal || !btnOpen) return;
 
-    btnOpen.onclick = () => modal.classList.add('show');
-    btnClose.onclick = () => modal.classList.remove('show');
-    modal.onclick = (e) => { if(e.target === modal) modal.classList.remove('show'); }; 
+    btnOpen.onclick = () => {
+        modal.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    };
+    
+    btnClose.onclick = () => {
+        modal.classList.remove('show');
+        document.body.style.overflow = '';
+    };
+    
+    modal.onclick = (e) => { 
+        if(e.target === modal) {
+            modal.classList.remove('show'); 
+            document.body.style.overflow = '';
+        }
+    };
 
 window.selectedFilters = { type: null, genre: [], country: [], year: null };
 
@@ -162,6 +175,7 @@ window.selectedFilters = { type: null, genre: [], country: [], year: null };
     if(btnExecute) {
         btnExecute.onclick = () => {
             modal.classList.remove('show'); 
+            document.body.style.overflow = '';
             let titleParts = [];
 
             if(window.selectedFilters.type) titleParts.push(window.selectedFilters.type.name);

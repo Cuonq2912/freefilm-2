@@ -186,6 +186,12 @@ function playVideo(index) {
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
                 videoElement.play().catch(() => {});
             });
+            hls.on(Hls.Events.ERROR, (event, data) => {
+                if (data.fatal) {
+                    alert('Server M3U8 đang quá tải hoặc link hỏng. Bạn hãy chọn Server 2 để xem tạm nhé 🥲');
+                    hls.destroy();
+                }
+            });
         } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
             videoElement.src = epData.link_m3u8;
             videoElement.play();
@@ -236,7 +242,7 @@ async function fetchRelatedMovies(catSlug) {
         });
 
         renderMoviesGrid(related, 'relatedMoviesGrid');
-    } catch(e) { console.error(e); }
+    } catch(e) { console.error(e); document.getElementById('relatedMoviesGrid').innerHTML = '<p style="color:#aaa; text-align:center; width:100%;">Tạm thời không tải được gợi ý 🥲</p>'; }
 }
 
 async function fetchDetail() {
@@ -342,6 +348,7 @@ async function fetchDetail() {
 
                             if (targetIndex >= i && targetIndex < end) {
                                 btnRange.classList.add('active');
+                                episodeListDiv.scrollTo({ left: 0, behavior: 'smooth' });
                             }
                         }
                         document.getElementById('serverSection').appendChild(rangeDiv);
