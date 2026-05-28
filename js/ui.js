@@ -47,7 +47,7 @@ export function renderMoviesGrid(movies, containerId) {
 
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img src="${movie.full_thumb}" class="movie-thumb" alt="${movie.name}" loading="lazy">
+                ${episodeInfo} <img src="${movie.full_thumb}" class="movie-thumb" alt="${movie.name}" loading="lazy" onerror="this.src='icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
             </div>
             <h3 class="movie-title">${movie.name}</h3>
             <div class="movie-meta">
@@ -245,4 +245,25 @@ export function renderPagination(currentPage, totalPages, containerId, onPageCli
     nextBtn.disabled = currentPage >= totalPages;
     nextBtn.onclick = () => onPageClick(currentPage + 1);
     pagDiv.appendChild(nextBtn);
+}
+
+export function initBackToTop() {
+    const btn = document.createElement('button');
+    btn.className = 'back-to-top';
+    btn.setAttribute('aria-label', 'Lên đầu trang');
+    btn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>`;
+    
+    document.body.appendChild(btn);
+
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 400) {
+            btn.classList.add('show');
+        } else {
+            btn.classList.remove('show');
+        }
+    }, { passive: true });
+
+    btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
 }

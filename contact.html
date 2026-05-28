@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liên Hệ - FreeFilm</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/layout.css">
+</head>
+<body>
+
+    <header class="glass-header">
+        <div class="header-container">
+            <a href="index.html" class="logo">
+                <img src="logo.png" alt="FreeFilm" onerror="this.outerHTML='<span class=\'logo-text\'>FREEFILM</span>'">
+            </a>
+            <div class="nav-pill" id="navPill">
+                <nav class="nav-links" id="navLinks">
+                    <a href="index.html" class="nav-item" style="text-decoration:none;">Trang Chủ</a>
+                    <span class="nav-item" data-slug="phim-bo">Phim Bộ</span>
+                    <span class="nav-item" data-slug="phim-le">Phim Lẻ</span>
+                    <span class="nav-item" data-slug="hoat-hinh">Hoạt Hình</span>
+                </nav>
+            </div>
+            <div class="header-right"></div>
+        </div>
+    </header>
+
+    <main class="legal-container">
+        <div class="legal-panel">
+            <h1 class="legal-title">Liên Hệ Với Chúng Tôi</h1>
+            <div class="legal-date">Chúng tôi luôn sẵn sàng lắng nghe bạn</div>
+
+            <div class="legal-section" style="text-align: center;">
+                <p style="text-align: center;">Nếu bạn có bất kỳ câu hỏi, phản hồi, báo lỗi kỹ thuật hoặc yêu cầu phối hợp xử lý bản quyền (DMCA), xin vui lòng liên hệ với ban quản trị FreeFilm thông qua các kênh chính thức dưới đây. Chúng tôi sẽ cố gắng phản hồi sớm nhất có thể.</p>
+            </div>
+
+            <div class="contact-grid">
+                <a href="mailto:contact@freefilm.pp.ua" class="contact-card">
+                    <div class="contact-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                    </div>
+                    <div class="contact-info">
+                        <span class="contact-label">Hộp thư điện tử (Email)</span>
+                        <span class="contact-value">contact@freefilm.pp.ua</span>
+                    </div>
+                </a>
+
+                <a href="https://facebook.com/freefilm.pp.ua" target="_blank" rel="noopener noreferrer" class="contact-card">
+                    <div class="contact-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                        </svg>
+                    </div>
+                    <div class="contact-info">
+                        <span class="contact-label">Fanpage Chính Thức</span>
+                        <span class="contact-value">facebook.com/freefilm.pp.ua</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-container">
+            <div class="footer-col brand-col">
+                <a href="index.html" class="logo">
+                    <img src="logo.png" alt="FreeFilm" onerror="this.outerHTML='<span class=\'logo-text\' style=\'font-size: 24px; font-weight: 800; color: #fbcbdf;\'>FREEFILM</span>'">
+                </a>
+                <p class="footer-desc">Nền tảng chia sẻ kiến thức, cung cấp giao diện trải nghiệm điện ảnh trực tuyến chất lượng cao, mượt mà và hoàn toàn miễn phí.</p>
+            </div>
+            <div class="footer-col links-col">
+                <h4>ĐIỀU HƯỚNG</h4>
+                <ul>
+                    <li><a href="index.html">Trang chủ</a></li>
+                    <li><a href="index.html?category=phim-moi&title=Phim%20Mới">Phim mới</a></li>
+                    <li><a href="index.html?category=phim-bo&title=Phim%20Bộ">Phim bộ</a></li>
+                    <li><a href="index.html?category=phim-le&title=Phim%20Lẻ">Phim lẻ</a></li>
+                </ul>
+            </div>
+            <div class="footer-col legal-col">
+                <h4>PHÁP LÝ</h4>
+                <ul>
+                    <li><a href="disclaimer.html">Tuyên bố miễn trừ</a></li>
+                    <li><a href="contact.html">Liên hệ</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-content">
+            <p>&copy; 2026 Duc <span class="heart">❤️</span> Ngoc. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initSmartHeader, initBackToTop } from './js/ui.js';
+        
+        initSmartHeader();
+        initBackToTop();
+        
+        document.querySelectorAll('.nav-item[data-slug]').forEach(item => {
+            item.onclick = () => {
+                window.location.href = `index.html?category=${item.dataset.slug}&title=${encodeURIComponent(item.innerText)}`;
+            };
+        });
+    </script>
+</body>
+</html>

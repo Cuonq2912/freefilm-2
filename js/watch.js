@@ -1,7 +1,8 @@
 import { API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, initSmartHeader } from './ui.js';
+import { renderMoviesGrid, initSmartHeader, initBackToTop } from './ui.js';
 
 initSmartHeader();
+initBackToTop();
 
 const slug = new URLSearchParams(window.location.search).get('slug');
 const iframePlayer = document.getElementById('iframePlayer');
@@ -31,7 +32,10 @@ if (searchToggleBtn && closeSearchBtn && navPill && searchInput) {
     closeSearchBtn.onclick = () => {
         navPill.classList.remove('searching');
         searchInput.value = '';
-        if (liveSearchResults) liveSearchResults.style.display = 'none';
+        if (liveSearchResults) {
+            liveSearchResults.style.display = 'none';
+            liveSearchResults.innerHTML = '';
+        }
     };
 
     searchInput.addEventListener('input', (e) => {
@@ -72,7 +76,7 @@ if (searchToggleBtn && closeSearchBtn && navPill && searchInput) {
 
                     return `
                         <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                            <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy">
+                            <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy" onerror="this.src='icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
                             <div class="search-result-info">
                                 <div class="search-result-title">${m.name}</div>
                                 <div class="search-result-meta">${year} • ${type}</div>
@@ -341,7 +345,21 @@ async function fetchDetail() {
             document.getElementById('movieDetailThumb').src = detailThumb;
 
             currentMovieName = movie.name; 
-            currentMovieThumb = detailThumb;             
+            currentMovieThumb = detailThumb;
+            const metaDesc = document.querySelector('meta[name="description"]');
+            const ogTitle = document.querySelector('meta[property="og:title"]');
+            const ogDesc = document.querySelector('meta[property="og:description"]');
+            const ogImage = document.querySelector('meta[property="og:image"]');
+            const ogUrl = document.querySelector('meta[property="og:url"]');
+
+            let cleanDesc = movie.content ? movie.content.replace(/<[^>]*>?/gm, '').trim() : '';
+            let shortDesc = cleanDesc ? (cleanDesc.length > 150 ? cleanDesc.substring(0, 150) + '...' : cleanDesc) : `Xem phim ${movie.name} miễn phí, cực mượt tại FreeFilm.`;
+
+            if (metaDesc) metaDesc.content = shortDesc;
+            if (ogTitle) ogTitle.content = `Đang xem: ${movie.name} - FreeFilm`;
+            if (ogDesc) ogDesc.content = shortDesc;
+            if (ogImage) ogImage.content = detailThumb;
+            if (ogUrl) ogUrl.content = window.location.href;             
             
             movieTrailerUrl = movie.trailer_url || '';
 

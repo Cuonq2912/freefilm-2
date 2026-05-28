@@ -1,11 +1,12 @@
 import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching } from './ui.js';
+import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop } from './ui.js';
 import { fetchMoviesFromApi } from './api.js';
 
 window.selectedFilters = { type: null, genre: [], country: [], year: null };
 
 document.addEventListener('DOMContentLoaded', () => {
     initSmartHeader();
+    initBackToTop();
     renderContinueWatching();
     loadWibuSection();
 
@@ -46,6 +47,10 @@ closeSearchBtn.onclick = () => {
     navPill.classList.remove('searching');
     searchInput.value = '';
     searchInput.blur();
+    if (liveSearchResults) {
+        liveSearchResults.style.display = 'none';
+        liveSearchResults.innerHTML = '';
+    }
 };
 
 let searchTimeout = null;
@@ -88,7 +93,7 @@ searchInput.addEventListener('input', (e) => {
                 
                 return `
                     <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                        <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy">
+                        <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy" onerror="this.src='icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
                         <div class="search-result-info">
                             <div class="search-result-title">${m.name}</div>
                             <div class="search-result-meta">${year} • ${type}</div>
