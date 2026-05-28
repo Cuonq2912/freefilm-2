@@ -120,6 +120,9 @@
 .nav-pill.searching .nav-links { opacity: 0; visibility: hidden; position: absolute; }
 .nav-pill.searching .search-box { display: flex; width: 500px; opacity: 1; }
 .nav-pill.searching .search-toggle-btn { display: none; }
+.nav-pill.searching {
+    overflow: visible;
+}
 
 #continueWatchingBlock {
     margin: 20px 0 10px 0;
