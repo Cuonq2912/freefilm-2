@@ -18,8 +18,11 @@ const navPill = document.getElementById('navPill');
 const searchToggleBtn = document.getElementById('searchToggleBtn');
 const closeSearchBtn = document.getElementById('closeSearchBtn');
 const searchInput = document.getElementById('searchInput');
+const liveSearchResults = document.getElementById('liveSearchResults');
 
 if (searchToggleBtn && closeSearchBtn && navPill && searchInput) {
+    let searchTimeout = null;
+
     searchToggleBtn.onclick = () => {
         navPill.classList.add('searching');
         searchInput.focus();
@@ -28,7 +31,63 @@ if (searchToggleBtn && closeSearchBtn && navPill && searchInput) {
     closeSearchBtn.onclick = () => {
         navPill.classList.remove('searching');
         searchInput.value = '';
+        if (liveSearchResults) liveSearchResults.style.display = 'none';
     };
+
+    searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+        
+        if (!query) {
+            if (liveSearchResults) liveSearchResults.style.display = 'none';
+            return;
+        }
+
+        clearTimeout(searchTimeout);
+        
+        searchTimeout = setTimeout(async () => {
+            try {
+                const res = await fetch(`${API_BASE}/tim-kiem?keyword=${encodeURIComponent(query)}&limit=5`, fetchOptions).then(r => r.json());
+                let items = res.data?.items || res.items || [];
+                
+                if (!liveSearchResults) return;
+
+                if (items.length === 0) {
+                    liveSearchResults.innerHTML = '<div style="padding: 15px; color: #aaa; text-align: center; font-size: 14px;">Không tìm thấy phim 🥲</div>';
+                    liveSearchResults.style.display = 'block';
+                    return;
+                }
+
+                let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+                
+                let html = items.slice(0, 5).map(m => {
+                    let thumb = m.thumb_url || m.poster_url || '';
+                    if (!thumb.startsWith('http')) {
+                        if (!thumb.includes('uploads/movies/')) thumb = '/uploads/movies/' + thumb.replace(/^\//, '');
+                        else if (!thumb.startsWith('/')) thumb = '/' + thumb;
+                        thumb = imgDomain + thumb;
+                    }
+                    
+                    let year = m.year || 'Đang cập nhật';
+                    let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
+
+                    return `
+                        <a href="watch.html?slug=${m.slug}" class="search-result-item">
+                            <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy">
+                            <div class="search-result-info">
+                                <div class="search-result-title">${m.name}</div>
+                                <div class="search-result-meta">${year} • ${type}</div>
+                            </div>
+                        </a>
+                    `;
+                }).join('');
+
+                liveSearchResults.innerHTML = html;
+                liveSearchResults.style.display = 'block';
+            } catch (err) {
+                console.error("Lỗi Live Search:", err);
+            }
+        }, 400); 
+    });
 
     searchInput.onkeypress = (e) => {
         if (e.key === 'Enter') {
@@ -39,6 +98,18 @@ if (searchToggleBtn && closeSearchBtn && navPill && searchInput) {
             }
         }
     };
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-box') && liveSearchResults) {
+            liveSearchResults.style.display = 'none';
+        }
+    });
+    
+    searchInput.addEventListener('focus', () => {
+        if (searchInput.value.trim() && liveSearchResults && liveSearchResults.innerHTML !== '') {
+            liveSearchResults.style.display = 'block';
+        }
+    });
 }
 
 document.querySelectorAll('.nav-item').forEach(item => {
