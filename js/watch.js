@@ -278,12 +278,12 @@ async function fetchDetail() {
             document.getElementById('movieTmdbScore').innerText = `⭐ Điểm đánh giá: ${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}`;
 
             document.getElementById('movieMetaInfo').innerHTML = `
-                <div><span>🎬 Đạo diễn:</span> ${movie.director?.[0] || 'Đang cập nhật'}</div>
-                <div><span>🌍 Quốc gia:</span> ${movie.country?.[0]?.name || 'Đang cập nhật'}</div>
-                <div><span>📅 Phát hành:</span> ${movie.year || 'Đang cập nhật'}</div>
-                <div><span>⏳ Thời lượng:</span> ${movie.time || 'Đang cập nhật'}</div>
-                <div><span>📺 Tiến độ:</span> ${movie.episode_current || '?'} / ${movie.episode_total || '?'}</div>
-                <div><span>✨ Định dạng:</span> ${movie.quality || ''} ${movie.lang ? '- ' + movie.lang : ''}</div>
+                <div><span>Đạo diễn:</span> ${movie.director && movie.director.length ? movie.director.join(', ') : 'Đang cập nhật'}</div>
+                <div><span>Quốc gia:</span> ${movie.country && movie.country.length ? movie.country.map(c => c.name).join(', ') : 'Đang cập nhật'}</div>
+                <div><span>Năm phát hành:</span> ${movie.year || 'Đang cập nhật'}</div>
+                <div><span>Thời lượng:</span> ${movie.time || 'Đang cập nhật'}</div>
+                <div><span>Tập:</span> ${movie.episode_current || '?'} / ${movie.episode_total || '?'}</div>
+                <div><span>Định dạng:</span> ${movie.quality || ''} ${movie.lang ? '- ' + movie.lang : ''}</div>
             `;
             document.getElementById('movieDesc').innerHTML = movie.content || "Chưa có mô tả chi tiết.";
 
@@ -343,15 +343,31 @@ async function fetchDetail() {
                                 rangeDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
                                 btnRange.classList.add('active');
                                 renderChunk(i);
+                                
+                                rangeDiv.scrollTo({ 
+                                    left: btnRange.offsetLeft, 
+                                    behavior: 'smooth' 
+                                });
                             };
+                            
                             rangeDiv.appendChild(btnRange);
 
                             if (targetIndex >= i && targetIndex < end) {
                                 btnRange.classList.add('active');
-                                episodeListDiv.scrollTo({ left: 0, behavior: 'smooth' });
                             }
                         }
-                        document.getElementById('serverSection').appendChild(rangeDiv);
+                        
+                        document.getElementById('rangeContainer').appendChild(rangeDiv);
+
+                        let activeRangeBtn = rangeDiv.querySelector('.active');
+                        if (activeRangeBtn) {
+                            setTimeout(() => {
+                                rangeDiv.scrollTo({ 
+                                    left: activeRangeBtn.offsetLeft, 
+                                    behavior: 'smooth' 
+                                });
+                            }, 50);
+                        }
                     }
 
                     let initialStart = Math.floor(targetIndex / 50) * 50;
@@ -434,31 +450,16 @@ async function fetchDetail() {
                 if (posterFallback) imagesHtml += `<img src="${posterFallback}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${posterFallback}', '_blank')">`;
             }
 
-            if (imagesHtml !== '') {
+        if (imagesHtml !== '') {
                 imagesList.innerHTML = `
                     <div class="movie-images-container">
-                        <button id="imgPrevBtn" class="slider-nav-btn prev">❮</button>
                         <div id="imgSliderTrack" class="movie-images-track">
                             ${imagesHtml}
                         </div>
-                        <button id="imgNextBtn" class="slider-nav-btn next">❯</button>
                     </div>
                 `;
                 imagesPanel.style.display = 'block';
-
-                const track = document.getElementById('imgSliderTrack');
-                const prevBtn = document.getElementById('imgPrevBtn');
-                const nextBtn = document.getElementById('imgNextBtn');
-
-                if (prevBtn && nextBtn && track) {
-                    prevBtn.onclick = () => {
-                        track.scrollBy({ left: -300, behavior: 'smooth' });
-                    };
-                    nextBtn.onclick = () => {
-                        track.scrollBy({ left: 300, behavior: 'smooth' });
-                    };
-                }
-            }
+        }
 
         } else {
             document.title = "FreeFilm - Không tìm thấy phim";
