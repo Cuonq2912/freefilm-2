@@ -322,7 +322,7 @@ async function fetchDetail() {
                             const btn = document.createElement('button');
                             btn.className = 'ep-btn'; 
                             btn.innerText = tap.name || `Tập ${i + 1}`;
-                            btn.onclick = () => { playVideo(i, btn); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+                            btn.onclick = () => { playVideo(i); window.scrollTo({ top: 0, behavior: 'smooth' }); };
                             episodeListDiv.appendChild(btn);
                         }
                     }
@@ -343,11 +343,7 @@ async function fetchDetail() {
                                 rangeDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
                                 btnRange.classList.add('active');
                                 renderChunk(i);
-                                
-                                rangeDiv.scrollTo({ 
-                                    left: btnRange.offsetLeft, 
-                                    behavior: 'smooth' 
-                                });
+                                rangeDiv.scrollTo({ left: btnRange.offsetLeft, behavior: 'smooth' });
                             };
                             
                             rangeDiv.appendChild(btnRange);
@@ -357,15 +353,12 @@ async function fetchDetail() {
                             }
                         }
                         
-                        document.getElementById('rangeContainer').appendChild(rangeDiv);
+                        episodeListDiv.parentNode.insertBefore(rangeDiv, episodeListDiv);
 
                         let activeRangeBtn = rangeDiv.querySelector('.active');
                         if (activeRangeBtn) {
                             setTimeout(() => {
-                                rangeDiv.scrollTo({ 
-                                    left: activeRangeBtn.offsetLeft, 
-                                    behavior: 'smooth' 
-                                });
+                                rangeDiv.scrollTo({ left: activeRangeBtn.offsetLeft, behavior: 'smooth' });
                             }, 50);
                         }
                     }
@@ -374,7 +367,7 @@ async function fetchDetail() {
                     renderChunk(initialStart);
 
                     const targetBtn = episodeListDiv.children[targetIndex - initialStart];
-                    if (targetBtn) playVideo(targetIndex, targetBtn);
+                    if (targetBtn) playVideo(targetIndex);
                 }
 
                 document.getElementById('serverSection').style.display = 'block';
