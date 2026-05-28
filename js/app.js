@@ -62,7 +62,7 @@ searchInput.addEventListener('input', (e) => {
     
     searchTimeout = setTimeout(async () => {
         try {
-            const res = await fetch(`${API_BASE}/tim-kiem?keyword=${encodeURIComponent(query)}&limit=5`, fetchOptions).then(r => r.json());
+            const res = await fetch(`${API_BASE}/tim-kiem?keyword=${encodeURIComponent(query)}&limit=4`, fetchOptions).then(r => r.json());
             let items = res.data?.items || res.items || [];
             
             if (!liveSearchResults) return;
@@ -75,7 +75,7 @@ searchInput.addEventListener('input', (e) => {
             
             let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
             
-            let html = items.slice(0, 5).map(m => {
+            let html = items.slice(0, 4).map(m => {
                 let thumb = m.thumb_url || m.poster_url || '';
                 if (!thumb.startsWith('http')) {
                     if (!thumb.includes('uploads/movies/')) thumb = '/uploads/movies/' + thumb.replace(/^\//, '');
