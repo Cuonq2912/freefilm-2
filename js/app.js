@@ -184,6 +184,9 @@ function setMode(mode, query, title, isMultiFilter = false) {
     if (isLoading) return;
     if (!isMultiFilter) {
         window.selectedFilters = { type: null, genre: [], country: [], year: null };
+        document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
+            pill.classList.remove('selected');
+        });
     }
     currentMode = mode;
     currentQuery = query;

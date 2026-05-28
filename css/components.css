@@ -205,11 +205,13 @@
     align-items: center; text-align: center;
 }
 
-.genre-pill:hover, .genre-pill.active, .genre-pill.selected { 
-    background: #ff75a0; color: #fbcbdf; border-color: #fbcbdf;
-}
+@media (hover: hover) and (pointer: fine) {
+    .genre-pill:hover, .genre-pill.active, .genre-pill.selected { 
+        background: #ff75a0; color: #fbcbdf; border-color: #fbcbdf;
+    }
 
-.genre-pill:hover { box-shadow: 0 0 15px #fbcbdf80; }
+    .genre-pill:hover { box-shadow: 0 0 15px #fbcbdf80; }
+}
 
 .filter-modal {
     position: fixed; top: 0; left: 0; 
