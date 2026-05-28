@@ -157,9 +157,27 @@
 }
 
 .episodes-grid { 
-    display: grid; 
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); 
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 10px; 
+    padding-bottom: 12px;
+    flex: 0 0 auto; 
+    min-width: 80px; 
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+}
+
+.episodes-grid::-webkit-scrollbar {
+    height: 6px;
+}
+.episodes-grid::-webkit-scrollbar-track {
+    background: rgba(251, 203, 223, 0.1);
+    border-radius: 10px;
+}
+.episodes-grid::-webkit-scrollbar-thumb {
+    background: #ff75a0;
+    border-radius: 10px;
 }
 
 #rangeSelector {
@@ -183,6 +201,9 @@
     transition: 0.3s; 
     font-size: 14px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    flex: 0 0 auto; 
+    min-width: 80px; 
+
 }
 
 .ep-btn:hover { 
