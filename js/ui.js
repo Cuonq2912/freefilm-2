@@ -1,3 +1,5 @@
+import { API_BASE, fetchOptions } from './constants.js';
+
 export function initSmartHeader() {
     let lastScrollTop = 0;
     const header = document.querySelector('.glass-header');
@@ -47,7 +49,7 @@ export function renderMoviesGrid(movies, containerId) {
 
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img src="${movie.full_thumb}" class="movie-thumb" alt="${movie.name}" loading="lazy" onerror="this.src='icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
+                ${episodeInfo} <img src="${movie.full_thumb}" class="movie-thumb" alt="${movie.name}" loading="lazy" decoding="async" onerror="this.src='icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
             </div>
             <h3 class="movie-title">${movie.name}</h3>
             <div class="movie-meta">
@@ -98,7 +100,7 @@ export function renderHero(movies, containerId) {
 
         card.innerHTML = `
             <div class="hero-poster">
-                <img src="${movie.full_thumb}" alt="Thumb">
+                <img src="${movie.full_thumb}" loading="lazy" decoding="async" alt="Thumb">
             </div>
             
             <div class="hero-details">
@@ -265,5 +267,114 @@ export function initBackToTop() {
 
     btn.addEventListener('click', () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+}
+
+export function initSearch(onEnterCallback) {
+    const navPill = document.getElementById('navPill');
+    const searchToggleBtn = document.getElementById('searchToggleBtn');
+    const closeSearchBtn = document.getElementById('closeSearchBtn');
+    const searchInput = document.getElementById('searchInput');
+    const liveSearchResults = document.getElementById('liveSearchResults');
+
+    if (!searchToggleBtn || !closeSearchBtn || !searchInput || !navPill) return;
+
+    let searchTimeout = null;
+
+    searchToggleBtn.onclick = () => {
+        navPill.classList.add('searching');
+        searchInput.focus();
+    };
+
+    closeSearchBtn.onclick = () => {
+        navPill.classList.remove('searching');
+        searchInput.value = '';
+        if (liveSearchResults) {
+            liveSearchResults.style.display = 'none';
+            liveSearchResults.innerHTML = '';
+        }
+    };
+
+    searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+
+        if (!query) {
+            if (liveSearchResults) liveSearchResults.style.display = 'none';
+            return;
+        }
+
+        clearTimeout(searchTimeout);
+
+        searchTimeout = setTimeout(async () => {
+            try {
+                const res = await fetch(`${API_BASE}/tim-kiem?keyword=${encodeURIComponent(query)}&limit=4`, fetchOptions).then(r => r.json());
+                let items = res.data?.items || res.items || [];
+
+                if (!liveSearchResults) return;
+
+                if (items.length === 0) {
+                    liveSearchResults.innerHTML = '<div style="padding: 15px; color: #aaa; text-align: center; font-size: 14px;">Không tìm thấy phim 🥲</div>';
+                    liveSearchResults.style.display = 'block';
+                    return;
+                }
+
+                let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+
+                let html = items.slice(0, 4).map(m => {
+                    let thumb = m.thumb_url || m.poster_url || '';
+                    if (!thumb.startsWith('http')) {
+                        if (!thumb.includes('uploads/movies/')) thumb = '/uploads/movies/' + thumb.replace(/^\//, '');
+                        else if (!thumb.startsWith('/')) thumb = '/' + thumb;
+                        thumb = imgDomain + thumb;
+                    }
+
+                    let year = m.year || 'Đang cập nhật';
+                    let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
+
+                    return `
+                        <a href="watch.html?slug=${m.slug}" class="search-result-item">
+                            <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy" onerror="this.src='icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
+                            <div class="search-result-info">
+                                <div class="search-result-title">${m.name}</div>
+                                <div class="search-result-meta">${year} • ${type}</div>
+                            </div>
+                        </a>
+                    `;
+                }).join('');
+
+                liveSearchResults.innerHTML = html;
+                liveSearchResults.style.display = 'block';
+            } catch (err) {
+                console.error("Lỗi Live Search:", err);
+            }
+        }, 400); 
+    });
+
+    searchInput.onkeypress = (e) => {
+        if (e.key === 'Enter') {
+            const query = searchInput.value.trim();
+            if (query) {
+                searchInput.blur();
+                if (liveSearchResults) liveSearchResults.style.display = 'none';
+
+                if (onEnterCallback) {
+                    onEnterCallback(query);
+                } else {
+                    window.location.href = `index.html?search=${encodeURIComponent(query)}`;
+                }
+            }
+        }
+    };
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-box') && liveSearchResults) {
+            liveSearchResults.style.display = 'none';
+        }
+    });
+
+    searchInput.addEventListener('focus', () => {
+        if (searchInput.value.trim() && liveSearchResults && liveSearchResults.innerHTML !== '') {
+            liveSearchResults.style.display = 'block';
+        }
     });
 }

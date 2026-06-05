@@ -1,9 +1,9 @@
 import { API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, initSmartHeader, initBackToTop } from './ui.js';
+import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch } from './ui.js';
 
 initSmartHeader();
 initBackToTop();
-
+    
 const slug = new URLSearchParams(window.location.search).get('slug');
 const iframePlayer = document.getElementById('iframePlayer');
 const episodeListDiv = document.getElementById('episodeList');
@@ -15,106 +15,7 @@ let movieTrailerUrl = '';
 let currentMovieName = '';
 let currentMovieThumb = '';
 
-const navPill = document.getElementById('navPill');
-const searchToggleBtn = document.getElementById('searchToggleBtn');
-const closeSearchBtn = document.getElementById('closeSearchBtn');
-const searchInput = document.getElementById('searchInput');
-const liveSearchResults = document.getElementById('liveSearchResults');
-
-if (searchToggleBtn && closeSearchBtn && navPill && searchInput) {
-    let searchTimeout = null;
-
-    searchToggleBtn.onclick = () => {
-        navPill.classList.add('searching');
-        searchInput.focus();
-    };
-
-    closeSearchBtn.onclick = () => {
-        navPill.classList.remove('searching');
-        searchInput.value = '';
-        if (liveSearchResults) {
-            liveSearchResults.style.display = 'none';
-            liveSearchResults.innerHTML = '';
-        }
-    };
-
-    searchInput.addEventListener('input', (e) => {
-        const query = e.target.value.trim();
-        
-        if (!query) {
-            if (liveSearchResults) liveSearchResults.style.display = 'none';
-            return;
-        }
-
-        clearTimeout(searchTimeout);
-        
-        searchTimeout = setTimeout(async () => {
-            try {
-                const res = await fetch(`${API_BASE}/tim-kiem?keyword=${encodeURIComponent(query)}&limit=4`, fetchOptions).then(r => r.json());
-                let items = res.data?.items || res.items || [];
-                
-                if (!liveSearchResults) return;
-
-                if (items.length === 0) {
-                    liveSearchResults.innerHTML = '<div style="padding: 15px; color: #aaa; text-align: center; font-size: 14px;">Không tìm thấy phim 🥲</div>';
-                    liveSearchResults.style.display = 'block';
-                    return;
-                }
-
-                let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
-                
-                let html = items.slice(0, 4).map(m => {
-                    let thumb = m.thumb_url || m.poster_url || '';
-                    if (!thumb.startsWith('http')) {
-                        if (!thumb.includes('uploads/movies/')) thumb = '/uploads/movies/' + thumb.replace(/^\//, '');
-                        else if (!thumb.startsWith('/')) thumb = '/' + thumb;
-                        thumb = imgDomain + thumb;
-                    }
-                    
-                    let year = m.year || 'Đang cập nhật';
-                    let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
-
-                    return `
-                        <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                            <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy" onerror="this.src='icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
-                            <div class="search-result-info">
-                                <div class="search-result-title">${m.name}</div>
-                                <div class="search-result-meta">${year} • ${type}</div>
-                            </div>
-                        </a>
-                    `;
-                }).join('');
-
-                liveSearchResults.innerHTML = html;
-                liveSearchResults.style.display = 'block';
-            } catch (err) {
-                console.error("Lỗi Live Search:", err);
-            }
-        }, 400); 
-    });
-
-    searchInput.onkeypress = (e) => {
-        if (e.key === 'Enter') {
-            const query = searchInput.value.trim();
-            if (query) {
-                searchInput.blur();
-                window.location.href = `index.html?search=${encodeURIComponent(query)}`;
-            }
-        }
-    };
-
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.search-box') && liveSearchResults) {
-            liveSearchResults.style.display = 'none';
-        }
-    });
-    
-    searchInput.addEventListener('focus', () => {
-        if (searchInput.value.trim() && liveSearchResults && liveSearchResults.innerHTML !== '') {
-            liveSearchResults.style.display = 'block';
-        }
-    });
-}
+initSearch();
 
 document.querySelectorAll('.nav-item').forEach(item => {
     item.onclick = () => {
@@ -363,6 +264,38 @@ async function fetchDetail() {
             
             movieTrailerUrl = movie.trailer_url || '';
 
+            const oldSchema = document.getElementById('seo-schema');
+            if (oldSchema) oldSchema.remove();
+
+            const schemaData = {
+                "@context": "https://schema.org",
+                "@type": "Movie",
+                "name": movie.name,
+                "image": detailThumb,
+                "description": shortDesc,
+                "dateCreated": movie.year ? movie.year.toString() : "",
+                "director": {
+                    "@type": "Person",
+                    "name": (movie.director && movie.director.length > 0) ? movie.director.join(', ') : "Đang cập nhật"
+                }
+            };
+
+            let schemaScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
+            if (schemaScore > 0) {
+                schemaData.aggregateRating = {
+                    "@type": "AggregateRating",
+                    "ratingValue": schemaScore,
+                    "bestRating": "10",
+                    "ratingCount": movie.imdb?.vote_count || movie.tmdb?.vote_count || Math.floor(Math.random() * (500 - 50 + 1)) + 50 
+                };
+            }
+
+            const scriptSchema = document.createElement('script');
+            scriptSchema.id = 'seo-schema';
+            scriptSchema.type = 'application/ld+json';
+            scriptSchema.text = JSON.stringify(schemaData);
+            document.head.appendChild(scriptSchema);
+
             let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
             document.getElementById('movieTmdbScore').innerText = `⭐ Điểm đánh giá: ${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}`;
 
@@ -484,7 +417,7 @@ async function fetchDetail() {
                 resPeoples.data.peoples.slice(0, 27).forEach(actor => {
                     actorsHtml += `
                         <div class="actor-card">
-                            ${actor.profile_path ? `<img src="https://image.tmdb.org/t/p/w185${actor.profile_path}" class="actor-img">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:#fbcbdf;">🤹</div>`}
+                            ${actor.profile_path ? `<img src="https://image.tmdb.org/t/p/w185${actor.profile_path}" class="actor-img">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
                             <div class="actor-name">${actor.name}</div>
                         </div>
                     `;

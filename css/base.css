@@ -1,3 +1,12 @@
+:root {
+    --bg-color: var(--bg-color);
+    --text-color: var(--text-color);
+    --primary-color: var(--primary-color);
+    --border-color: var(--border-color);
+    --hover-bg: rgba(255, 117, 160, 0.15);
+    --font-main: 'Nunito', sans-serif;
+}
+    
 * { 
     margin: 0; 
     padding: 0; 
@@ -6,8 +15,8 @@
 }
 
 body {
-    background-color: #000000;
-    color: #fbcbdf;
+    background-color: var(--bg-color);
+    color: var(--text-color);
     min-height: 100vh;
     overflow-x: hidden;
     padding-bottom: 50px;
@@ -21,7 +30,7 @@ body {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: #000000;
+    background: var(--bg-color);
     z-index: 99999;
     display: flex;
     justify-content: center;
@@ -49,7 +58,7 @@ body {
     font-size: 22px; 
     font-weight: 700; 
     margin-bottom: 0;
-    color: #fbcbdf;
+    color: var(--text-color);
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); 
 }
 
@@ -87,7 +96,7 @@ body {
 }
 
 .footer-col h4 {
-    color: #fbcbdf;
+    color: var(--text-color);
     font-size: 15px;
     font-weight: 800;
     margin-bottom: 20px;
@@ -114,7 +123,7 @@ body {
 }
 
 .footer-col ul li a:hover {
-    color: #ff75a0;
+    color: var(--primary-color);
     transform: translateX(5px);
 }
 
@@ -126,7 +135,7 @@ body {
 }
 
 .footer-content p {
-    color: #fbcbdf;
+    color: var(--text-color);
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 1px;
@@ -168,7 +177,7 @@ body {
 .legal-title {
     font-size: 30px;
     font-weight: 800;
-    color: #fbcbdf;
+    color: var(--text-color);
     text-align: center;
     margin-bottom: 10px;
     text-transform: uppercase;
@@ -188,7 +197,7 @@ body {
 }
 
 .legal-section h3 {
-    color: #ff75a0;
+    color: var(--primary-color);
     font-size: 18px;
     font-weight: 800;
     margin-bottom: 12px;
@@ -198,7 +207,7 @@ body {
 }
 
 .legal-section p {
-    color: #fbcbdf;
+    color: var(--text-color);
     font-size: 15px;
     line-height: 1.7;
     margin-bottom: 10px;
@@ -212,7 +221,7 @@ body {
 }
 
 .legal-section ul li {
-    color: #fbcbdf;
+    color: var(--text-color);
     font-size: 15px;
     line-height: 1.7;
     margin-bottom: 8px;
@@ -238,7 +247,7 @@ body {
 }
 .contact-card:hover {
     background: rgba(255, 117, 160, 0.15);
-    border-color: #ff75a0;
+    border-color: var(--primary-color);
     transform: translateX(10px);
     box-shadow: 0 5px 20px rgba(255, 117, 160, 0.2);
 }
@@ -249,7 +258,7 @@ body {
     width: 50px;
     height: 50px;
     background: rgba(255, 117, 160, 0.2);
-    color: #ff75a0;
+    color: var(--primary-color);
     border-radius: 50%;
     flex-shrink: 0;
 }
@@ -260,7 +269,7 @@ body {
 }
 .contact-value {
     font-size: 18px;
-    color: #fbcbdf;
+    color: var(--text-color);
     font-weight: 800;
     word-break: break-word;
 }

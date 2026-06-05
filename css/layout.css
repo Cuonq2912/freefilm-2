@@ -40,7 +40,7 @@
     display: grid;
     width: 100%;
     border-radius: 20px;
-    border: 2px solid #fbcbdf80;
+    border: 2px solid var(--border-color);
     overflow: hidden;
     background: transparent;
 }
@@ -68,7 +68,7 @@
     width: 160px;
     aspect-ratio: 2/3;
     border-radius: 12px;
-    border: 2px solid #fbcbdf80;
+    border: 2px solid var(--border-color);
     overflow: hidden;
     flex-shrink: 0;
 }
@@ -84,7 +84,7 @@
 }
 
 .hero-title {
-    font-size: 28px; color: #fbcbdf; margin-bottom: 10px; font-weight: 800;
+    font-size: 28px; color: var(--text-color); margin-bottom: 10px; font-weight: 800;
 }
 .hero-score {
     font-size: 16px; color: #ffcc36; font-weight: bold; margin-bottom: 25px;
@@ -109,7 +109,7 @@
 }
 
 .hero-dot.active, .hero-dot:hover {
-    opacity: 1; border-color: #ff75a0; transform: scale(1.1);
+    opacity: 1; border-color: var(--primary-color); transform: scale(1.1);
 }
 
 .movies-grid {
@@ -122,12 +122,12 @@
 
 .thumb-wrapper { 
     overflow: hidden; border-radius: 16px; margin-bottom: 12px; 
-    aspect-ratio: 2/3; border: 2px solid #fbcbdf; transition: 0.4s;
+    aspect-ratio: 2/3; border: 2px solid var(--text-color); transition: 0.4s;
     position: relative;
 }
 
 .movie-thumb { width: 100%; height: 100%; object-fit: cover; transition: 0.4s; }
-.movie-card:hover .thumb-wrapper { border-color: #ff75a0; box-shadow: 0 0 15px #fbcbdf80; }
+.movie-card:hover .thumb-wrapper { border-color: var(--primary-color); box-shadow: 0 0 15px var(--border-color); }
 .movie-card:hover .movie-thumb { transform: scale(1.05); transition: 0.4s; }
 
 .movie-meta {
@@ -136,11 +136,11 @@
 }
 
 .movie-score, .movie-type-badge, .movie-ep-badge {
-    background: #00000080 !important; padding: 2px 8px; border-radius: 6px; font-size: 11px;
+    background: var(--bg-color)80 !important; padding: 2px 8px; border-radius: 6px; font-size: 11px;
 }
 .movie-score { color: #ffcc36 !important; }
-.movie-title { margin-top: 8px; color: #fbcbdf !important; text-shadow: #000 0px 2px 4px; }
-.movie-card:hover .movie-title { text-shadow: 0 0 10px #ff75a0; transition: 0.3s; }
+.movie-title { margin-top: 8px; color: var(--text-color) !important; text-shadow: var(--bg-color) 0px 2px 4px; }
+.movie-card:hover .movie-title { text-shadow: 0 0 10px var(--primary-color); transition: 0.3s; }
 
 .movie-ep-badge {
     position: absolute;
@@ -163,7 +163,7 @@
     display: none;
 }
 
-.genres-section { border-top: 2px solid #fbcbdf80; padding-top: 40px; margin: 40px 0; }
+.genres-section { border-top: 2px solid var(--border-color); padding-top: 40px; margin: 40px 0; }
 .genres-scroll { display: grid; grid-template-columns: repeat(11, 1fr); gap: 12px; width: 100%; }
 #countriesScroll {margin-bottom: 15px; }
 
@@ -216,7 +216,7 @@
     html body .movie-card .movie-title { font-size: 10px; margin-top: 2px; margin-bottom: 2px; }
     html body .controls-bar { flex-wrap: nowrap; gap: 6px; padding: 10px 5px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     html body .controls-bar .control-btn { padding: 6px 4px; font-size: 10px; white-space: nowrap; flex: 1; justify-content: center; }
-    html body section.genres-section { border-top: 2px solid #fbcbdf80; margin-top: 20px; margin-bottom: 20px; padding-top: 20px; }
+    html body section.genres-section { border-top: 2px solid var(--border-color); margin-top: 20px; margin-bottom: 20px; padding-top: 20px; }
     html body footer.main-footer { padding: 20px 0; margin-top: 30px; }
     html body footer.main-footer .footer-content p { font-size: 12px; }
     .ads-pc {display: none;}

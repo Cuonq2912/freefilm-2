@@ -7,11 +7,11 @@
 
 .player-wrapper { 
     aspect-ratio: 16/9; 
-    background: #000; 
+    background: var(--bg-color); 
     border-radius: 20px; 
     overflow: hidden; 
     box-shadow: 0 15px 40px rgba(0,0,0,0.5); 
-    border: 2px solid #fbcbdf; 
+    border: 2px solid var(--text-color); 
     margin-bottom: 20px;
     position: relative;
 }
@@ -38,8 +38,8 @@
 }
 
 :root {
-    --plyr-color-main: #ff75a0;
-    --plyr-video-background: #000000;
+    --plyr-color-main: var(--primary-color);
+    --plyr-video-background: var(--bg-color);
 }
 
 .plyr {
@@ -74,7 +74,7 @@
     left: 15px;
     z-index: 10;
     background: rgba(0, 0, 0, 0.5);
-    color: #fbcbdf;
+    color: var(--text-color);
     padding: 6px 14px;
     border-radius: 8px;
     font-size: 14px;
@@ -99,13 +99,13 @@
     background: transparent; 
     padding: 15px; 
     border-radius: 20px; 
-    border: 2px solid #fbcbdf80;
+    border: 2px solid var(--border-color);
 }
 
 .control-btn { 
-    background: #fbcbdf; 
-    border: 2px solid #ff75a0; 
-    color: #000000; 
+    background: var(--text-color); 
+    border: 2px solid var(--primary-color); 
+    color: var(--bg-color); 
     padding: 10px 20px; 
     border-radius: 30px; 
     font-weight: 600; 
@@ -118,10 +118,10 @@
 }
 
 .control-btn:hover:not(:disabled) { 
-    background: #ff75a0; 
-    color: #fbcbdf; 
-    box-shadow: 0 0 15px #fbcbdf80; 
-    border-color: #fbcbdf;
+    background: var(--primary-color); 
+    color: var(--text-color); 
+    box-shadow: 0 0 15px var(--border-color); 
+    border-color: var(--text-color);
 }
 
 .control-btn:disabled { 
@@ -132,21 +132,21 @@
 .section-heading { 
     font-size: 20px; 
     font-weight: 700; 
-    color: #fbcbdf;
+    color: var(--text-color);
     text-shadow: none !important;
     margin-bottom: 15px; 
-    border-left: 4px solid #fbcbdf; 
+    border-left: 4px solid var(--text-color); 
     padding-left: 10px; 
 }
 
 .glass-panel { 
     background: rgba(15, 15, 15, 0.5); 
-    border: 2px solid #fbcbdf80; 
+    border: 2px solid var(--border-color); 
     box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
     border-radius: 20px; 
     padding: 25px; 
     margin-bottom: 30px; 
-    color: #fbcbdf;
+    color: var(--text-color);
 }
 
 #serverList {
@@ -155,7 +155,7 @@
     gap: 10px;
     padding-bottom: 10px;
     margin-bottom: 15px;
-    border-bottom: 1px dashed #fbcbdf80;
+    border-bottom: 1px dashed var(--border-color);
 }
 
 #rangeSelector {
@@ -184,7 +184,7 @@
     border-radius: 10px;
 }
 #rangeSelector::-webkit-scrollbar-thumb {
-    background: #ff75a0;
+    background: var(--primary-color);
     border-radius: 10px;
 }
 
@@ -196,9 +196,9 @@
 
 
 .ep-btn { 
-    background: #fbcbdf; 
-    border: 2px solid #ff75a0; 
-    color: #000000;
+    background: var(--text-color); 
+    border: 2px solid var(--primary-color); 
+    color: var(--bg-color);
     padding: 10px; 
     border-radius: 12px; 
     cursor: pointer; 
@@ -210,16 +210,16 @@
 }
 
 .ep-btn:hover { 
-    background: #ff75a0; 
-    color: #fbcbdf; 
-    border-color: #fbcbdf;
-    box-shadow: 0 0 15px #fbcbdf80;
+    background: var(--primary-color); 
+    color: var(--text-color); 
+    border-color: var(--text-color);
+    box-shadow: 0 0 15px var(--border-color);
 }
 
 .ep-btn.active { 
-    background: #ff75a0; 
-    color: #fbcbdf; 
-    border-color: #ff75a0; 
+    background: var(--primary-color); 
+    color: var(--text-color); 
+    border-color: var(--primary-color); 
     box-shadow: 0 5px 15px rgba(255, 117, 160, 0.4); 
 }
 
@@ -227,7 +227,7 @@
     font-size: 32px; 
     font-weight: 800; 
     margin-bottom: 10px; 
-    color: #fbcbdf;
+    color: var(--text-color);
     text-shadow: 0 2px 10px rgba(0,0,0,0.5); 
 }
 
@@ -236,19 +236,19 @@
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
     gap: 15px; 
     margin-top: 20px; 
-    color: #fbcbdf; 
+    color: var(--text-color); 
     font-size: 14px;
 }
 
 .movie-meta-info span { 
-    color: #fbcbdf; 
+    color: var(--text-color); 
     text-shadow: none !important;
     font-weight: 700; 
     margin-right: 5px; 
 }
 
 .movie-desc { 
-    color: #fbcbdf; 
+    color: var(--text-color); 
     line-height: 1.6; 
     margin-top: 15px; 
     font-size: 15px; 
@@ -266,7 +266,7 @@
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    border: 2px solid #fbcbdf80;
+    border: 2px solid var(--border-color);
 }
 
 .info-poster img {
@@ -294,12 +294,12 @@
     height: 80px; 
     border-radius: 50%; 
     object-fit: cover; 
-    border: 2px solid #fbcbdf80; 
+    border: 2px solid var(--border-color); 
     margin: 0 auto 8px auto;
 }
 
 .actor-name { 
-    color: #fbcbdf; 
+    color: var(--text-color); 
     font-size: 13px; 
     font-weight: 600; 
     text-shadow: none !important;
@@ -332,7 +332,7 @@
 }
 
 .movie-images-track::-webkit-scrollbar-thumb {
-    background: #ff75a0;
+    background: var(--primary-color);
     border-radius: 10px;
 }
 
@@ -341,7 +341,7 @@
     width: 280px;
     aspect-ratio: 16/9;
     border-radius: 12px;
-    border: 2px solid #fbcbdf80;
+    border: 2px solid var(--border-color);
     object-fit: cover;
     cursor: pointer;
     transition: 0.3s;
@@ -349,7 +349,7 @@
 
 .movie-image-item:hover {
     transform: scale(1.05);
-    border-color: #ff75a0;
+    border-color: var(--primary-color);
     box-shadow: 0 5px 15px rgba(255, 117, 160, 0.4);
 }
 
@@ -357,8 +357,8 @@
     position: absolute;
     z-index: 10;
     background: rgba(0, 0, 0, 0.7);
-    color: #fbcbdf;
-    border: 1px solid #fbcbdf;
+    color: var(--text-color);
+    border: 1px solid var(--text-color);
     border-radius: 50%;
     width: 40px;
     height: 40px;
@@ -372,9 +372,9 @@
 }
 
 .slider-nav-btn:hover {
-    background: #ff75a0;
+    background: var(--primary-color);
     color: #111;
-    border-color: #ff75a0;
+    border-color: var(--primary-color);
     transform: scale(1.1);
 }
 
@@ -406,11 +406,11 @@
     width: 90%; 
     max-width: 900px; 
     aspect-ratio: 16/9; 
-    background: #000;
+    background: var(--bg-color);
     border-radius: 16px; 
     position: relative; 
     box-shadow: 0 15px 50px rgba(0,0,0,0.8);
-    border: 2px solid #fbcbdf80;
+    border: 2px solid var(--border-color);
 }
 
 .trailer-content iframe { 
@@ -426,7 +426,7 @@
     right: -10px; 
     background: transparent;
     border: none; 
-    color: #fbcbdf; 
+    color: var(--text-color); 
     font-size: 30px; 
     cursor: pointer;
     transition: 0.3s; 
@@ -434,7 +434,7 @@
 }
 
 .close-trailer-btn:hover { 
-    color: #ff75a0; 
+    color: var(--primary-color); 
     transform: scale(1.1); 
 }
 
