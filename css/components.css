@@ -1,9 +1,10 @@
 .nav-pill {
-    background: var(--text-color);
-    border: 2px solid var(--border-color);
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
-    border-radius: 50px;
-    display: flex; 
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 2px solid var(--glass-border);
+    box-shadow: none;
+    border-radius: 50px;    display: flex; 
     align-items: center;
     padding: 6px 6px 6px 20px;
     transition: all 0.4s ease;
@@ -233,8 +234,8 @@
 .btn-play:hover { background: var(--text-color); transform: scale(1.05); transition: 0.3s; box-shadow: 0 0 15px var(--border-color);}
 
 .genre-pill {
-    background: var(--text-color);
-    border: 2px solid var(--primary-color);
+    background: transparent;
+    border: 2px solid var(--glass-border);
     padding: 10px 5px;
     border-radius: 12px;
     font-size: 13px; font-weight: 600; 
@@ -245,14 +246,15 @@
 }
 
 .genre-pill.active, .genre-pill.selected { 
-    background: var(--primary-color); color: var(--text-color); border-color: var(--text-color);
-}
+    background: var(--primary-color); 
+    color: var(--bg-color);
+    border-color: var(--primary-color);}
 
 @media (hover: hover) and (pointer: fine) {
     .genre-pill:hover { 
-        background: var(--primary-color); 
+        background: var(--glass-bg-hover); 
         color: var(--text-color); 
-        border-color: var(--text-color);
+        border-color: var(--primary-color);
         box-shadow: 0 0 15px var(--border-color); 
     }
 }
@@ -268,10 +270,11 @@
 .filter-modal.show { opacity: 1; pointer-events: auto; }
 
 .filter-modal-content {
-    background: rgba(15, 15, 15, 0.55); 
-    border: 2px solid var(--border-color);
-    box-shadow: 0 20px 60px rgba(31, 38, 135, 0.15);
-    border-radius: 24px; padding: 30px;
+    background: var(--glass-bg); 
+    backdrop-filter: blur(25px) saturate(200%);
+    -webkit-backdrop-filter: blur(25px) saturate(200%);
+    border: 2px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);    border-radius: 24px; padding: 30px;
     width: 90%; max-width: 900px; max-height: 95vh; 
     overflow-y: auto; position: relative;
     transform: scale(0.9); transition: 0.3s ease;

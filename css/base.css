@@ -1,9 +1,14 @@
 :root {
-    --bg-color: #000000;
+    --bg-color: #050505;
     --text-color: #fbcbdf;
     --primary-color: #ff75a0;
-    --border-color: #fbcbdf80;
-    --hover-bg: rgba(255, 117, 160, 0.15);
+    --glass-bg: rgba(251, 203, 223, 0.03);
+    --glass-bg-hover: rgba(251, 203, 223, 0.08);
+    --glass-border: rgba(251, 203, 223, 0.1);
+    --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    --glass-badge-bg: rgba(0, 0, 0, 0.6); 
+    --glass-badge-border: rgba(255, 255, 255, 0.15);
+    
     --font-main: 'Nunito', sans-serif;
 }
 
