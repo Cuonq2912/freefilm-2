@@ -2,7 +2,7 @@
 
 ![FreeFilm Logo](logo.png)
 
-**FreeFilm** là một dự án giao diện web xem phim trực tuyến mã nguồn mở. Dự án tập trung vào trải nghiệm người dùng (UX/UI) với phong cách thiết kế **Tối giản (Minimalism)** và phối màu **Đơn sắc (Đen - Hồng)**. Việc loại bỏ các chi tiết thừa như viền, đổ bóng hay hiệu ứng kính mờ giúp người dùng tập trung hoàn toàn vào nội dung điện ảnh, đồng thời tối ưu hóa tuyệt đối tốc độ tải trang trên mọi thiết bị. Nguồn phim luôn được tự động cập nhật liên tục các bộ phim mới nhất, phim bộ, phim lẻ, hoạt hình và TV shows.
+**FreeFilm** là một dự án giao diện web xem phim trực tuyến mã nguồn mở. Dự án tập trung vào trải nghiệm người dùng (UX/UI) với phong cách thiết kế **Tối giản (Minimalism)** và phối màu **Đen - Hồng (Black - Pink)**. Việc loại bỏ các chi tiết thừa như viền, đổ bóng hay hiệu ứng kính mờ giúp người dùng tập trung hoàn toàn vào nội dung điện ảnh, đồng thời tối ưu hóa tuyệt đối tốc độ tải trang trên mọi thiết bị. Nguồn phim luôn được tự động cập nhật liên tục các bộ phim mới nhất, phim bộ, phim lẻ, hoạt hình và TV shows.
 
 🌍 **Live Demo:** [https://freefilm.pp.ua](https://freefilm.pp.ua)
 
