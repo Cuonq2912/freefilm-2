@@ -9,7 +9,7 @@
 ## ✨ Tính năng nổi bật
 
 * **Giao diện Tối giản & Đơn sắc:** Phong cách thiết kế phẳng (Flat Design) tinh gọn, sử dụng duy nhất sự tương phản giữa nền Đen sâu thẳm và các điểm nhấn màu Hồng pastel mang lại sự tinh tế, hiện đại và tập trung thị giác tối đa.
-* **Phim mới mỗi ngày:** Hệ thống tự động cập nhật liên tục các bộ phim, tập phim mới nhất ngay khi ra mắt thông qua API.
+* **Phim mới mỗi ngày:** Hệ thống tự động cập nhật liên tục các bộ phim, tập phim mới nhất ngay khi ra mắt.
 * **Hiệu năng siêu tốc & Responsive 100%:** Giao diện siêu nhẹ, loại bỏ các CSS/JS thừa, hiển thị hoàn hảo và mượt mà trên mọi kích thước màn hình (PC, Tablet, Mobile).
 * **Tìm kiếm & Bộ lọc thông minh:** Tìm kiếm trực tiếp (Live Search) phim theo từ khóa, hệ thống bộ lọc tinh gọn theo 22+ thể loại, định dạng và quốc gia.
 * **Trình phát video nâng cao:**
