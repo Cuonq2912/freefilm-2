@@ -99,7 +99,7 @@
     background: transparent; 
     padding: 15px; 
     border-radius: 20px; 
-    border: 2px solid var(--border-color);
+    border: 2px solid var(--glass-border);
 }
 
 .control-btn { 
@@ -120,7 +120,7 @@
 .control-btn:hover:not(:disabled) { 
     background: var(--primary-color); 
     color: var(--text-color); 
-    box-shadow: 0 0 15px var(--border-color); 
+    box-shadow: 0 0 15px var(--glass-border); 
     border-color: var(--text-color);
 }
 
@@ -156,7 +156,7 @@
     gap: 10px;
     padding-bottom: 10px;
     margin-bottom: 15px;
-    border-bottom: 1px dashed var(--border-color);
+    border-bottom: 1px dashed var(--glass-border);
 }
 
 #rangeSelector {
@@ -214,7 +214,7 @@
     background: var(--primary-color); 
     color: var(--text-color); 
     border-color: var(--text-color);
-    box-shadow: 0 0 15px var(--border-color);
+    box-shadow: 0 0 15px var(--glass-border);
 }
 
 .ep-btn.active { 
@@ -267,7 +267,7 @@
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    border: 2px solid var(--border-color);
+    border: 2px solid var(--glass-border);
 }
 
 .info-poster img {
@@ -295,7 +295,7 @@
     height: 80px; 
     border-radius: 50%; 
     object-fit: cover; 
-    border: 2px solid var(--border-color); 
+    border: 2px solid var(--glass-border); 
     margin: 0 auto 8px auto;
 }
 
@@ -342,7 +342,7 @@
     width: 280px;
     aspect-ratio: 16/9;
     border-radius: 12px;
-    border: 2px solid var(--border-color);
+    border: 2px solid var(--glass-border);
     object-fit: cover;
     cursor: pointer;
     transition: 0.3s;
@@ -411,7 +411,7 @@
     border-radius: 16px; 
     position: relative; 
     box-shadow: 0 15px 50px rgba(0,0,0,0.8);
-    border: 2px solid var(--border-color);
+    border: 2px solid var(--glass-border);
 }
 
 .trailer-content iframe { 

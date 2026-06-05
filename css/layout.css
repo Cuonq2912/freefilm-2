@@ -40,7 +40,7 @@
     display: grid;
     width: 100%;
     border-radius: 20px;
-    border: 2px solid var(--border-color);
+    border: 2px solid var(--glass-border);
     overflow: hidden;
     background: transparent;
 }
@@ -68,7 +68,7 @@
     width: 160px;
     aspect-ratio: 2/3;
     border-radius: 12px;
-    border: 2px solid var(--border-color);
+    border: 2px solid var(--glass-border);
     overflow: hidden;
     flex-shrink: 0;
 }
@@ -180,7 +180,7 @@
     display: none;
 }
 
-.genres-section { border-top: 2px solid var(--border-color); padding-top: 40px; margin: 40px 0; }
+.genres-section { border-top: 2px solid var(--glass-border); padding-top: 40px; margin: 40px 0; }
 .genres-scroll { display: grid; grid-template-columns: repeat(11, 1fr); gap: 12px; width: 100%; }
 #countriesScroll {margin-bottom: 15px; }
 
@@ -233,7 +233,7 @@
     html body .movie-card .movie-title { font-size: 10px; margin-top: 2px; margin-bottom: 2px; }
     html body .controls-bar { flex-wrap: nowrap; gap: 6px; padding: 10px 5px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     html body .controls-bar .control-btn { padding: 6px 4px; font-size: 10px; white-space: nowrap; flex: 1; justify-content: center; }
-    html body section.genres-section { border-top: 2px solid var(--border-color); margin-top: 20px; margin-bottom: 20px; padding-top: 20px; }
+    html body section.genres-section { border-top: 2px solid var(--glass-border); margin-top: 20px; margin-bottom: 20px; padding-top: 20px; }
     html body footer.main-footer { padding: 20px 0; margin-top: 30px; }
     html body footer.main-footer .footer-content p { font-size: 12px; }
     .ads-pc {display: none;}
