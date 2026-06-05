@@ -1,12 +1,12 @@
 :root {
-    --bg-color: var(--bg-color);
-    --text-color: var(--text-color);
-    --primary-color: var(--primary-color);
-    --border-color: var(--border-color);
+    --bg-color: #000000;
+    --text-color: #fbcbdf;
+    --primary-color: #ff75a0;
+    --border-color: #fbcbdf80;
     --hover-bg: rgba(255, 117, 160, 0.15);
     --font-main: 'Nunito', sans-serif;
 }
-    
+
 * { 
     margin: 0; 
     padding: 0; 
