@@ -155,18 +155,18 @@
     color: #ffcc36 !important;
 }
 
-
-.movie-title { margin-top: 8px; color: var(--text-color) !important; text-shadow: var(--bg-color) 0px 2px 4px; }
-.movie-card:hover .movie-title { text-shadow: 0 0 10px var(--primary-color); transition: 0.3s; }
-
 .movie-ep-badge {
     position: absolute;
     bottom: 8px;
     right: 8px;
-    color: #5fff55;
+    color: #5fff55 !important;
     z-index: 10;
     pointer-events: none;
 }
+
+.movie-title { margin-top: 8px; color: var(--text-color) !important; text-shadow: var(--bg-color) 0px 2px 4px; }
+.movie-card:hover .movie-title { text-shadow: 0 0 10px var(--primary-color); transition: 0.3s; }
+
 
 .ads-responsive-container {
     width: 100%;
