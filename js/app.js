@@ -19,7 +19,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 sessionStorage.setItem('introPlayed', 'true');
                 setTimeout(() => intro.remove(), 800); 
             };
-            setTimeout(hideIntro, 2000);
+            
+            window.addEventListener('load', () => {
+                setTimeout(hideIntro, 500); 
+            });
+            
+            setTimeout(hideIntro, 3000); 
         } else {
             intro.style.display = 'none';
             intro.remove();
