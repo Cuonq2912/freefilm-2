@@ -43,6 +43,12 @@
     border: 2px solid var(--glass-border);
     overflow: hidden;
     background: transparent;
+    transition: all 0.3s ease;
+}
+
+.hero-slider:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 20px var(--glass-border);
 }
 
 .hero-slide {
@@ -71,9 +77,20 @@
     border: 2px solid var(--glass-border);
     overflow: hidden;
     flex-shrink: 0;
+    transition: all 0.4s ease;
 }
 .hero-poster img {
     width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.hero-slide:hover .hero-poster {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 20px var(--glass-bg);
+}
+
+.hero-slide:hover .hero-poster img {
+    transform: scale(1.05);
 }
 
 .hero-details {
@@ -85,6 +102,10 @@
 
 .hero-title {
     font-size: 28px; color: var(--text-color); margin-bottom: 10px; font-weight: 800;
+    transition: all 0.3s ease;
+}
+.hero-slide:hover .hero-title {
+    text-shadow: 0 0 10px var(--primary-color);
 }
 .hero-score {
     font-size: 16px; color: #ffcc36; font-weight: bold; margin-bottom: 25px;
