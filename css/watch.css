@@ -97,7 +97,7 @@
     flex-wrap: wrap; 
     background: transparent; 
     padding: 15px; 
-    border-radius: 20px; 
+    border-radius: 12px; 
     border: 2px solid var(--glass-border);
 }
 
