@@ -78,8 +78,6 @@
     border-radius: 8px;
     font-size: 14px;
     font-weight: 700;
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
     border: 2px solid var(--glass-border);
     pointer-events: none;
     transition: opacity 0.4s ease-in-out;
@@ -139,8 +137,6 @@
 
 .glass-panel { 
     background: var(--glass-bg); 
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     border: 2px solid var(--glass-border); 
     border-radius: 20px; 
     padding: 25px; 
@@ -260,6 +256,7 @@
     border-radius: 16px;
     overflow: hidden;
     border: 2px solid var(--glass-border);
+    aspect-ratio: 2/3;
 }
 
 .info-poster img {
@@ -359,7 +356,6 @@
     justify-content: center;
     cursor: pointer;
     transition: 0.3s;
-    backdrop-filter: blur(5px);
 }
 
 .slider-nav-btn:hover {

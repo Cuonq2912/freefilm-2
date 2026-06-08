@@ -181,7 +181,7 @@ export function renderContinueWatching() {
     block.innerHTML = `
         <div class="cw-banner" onclick="window.location.href='watch.html?slug=${item.slug}'">
             <div class="cw-info-wrapper">
-                <img src="${item.thumb}" class="cw-thumb" alt="${item.name}">
+                <img src="${item.thumb}" class="cw-thumb" alt="${item.name}" loading="lazy" decoding="async">
                 <div class="cw-text">
                     <h3 class="cw-title">${item.name}</h3>
                     <span class="cw-ep">⏱️ Xem tiếp... ${item.epName}</span>
@@ -333,7 +333,7 @@ export function initSearch(onEnterCallback) {
 
                     return `
                         <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                            <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy" onerror="this.src='icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
+                            <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy" decoding="async" onerror="this.src='icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
                             <div class="search-result-info">
                                 <div class="search-result-title">${m.name}</div>
                                 <div class="search-result-meta">${year} • ${type}</div>

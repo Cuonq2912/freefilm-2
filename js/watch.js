@@ -417,7 +417,7 @@ async function fetchDetail() {
                 resPeoples.data.peoples.slice(0, 27).forEach(actor => {
                     actorsHtml += `
                         <div class="actor-card">
-                            ${actor.profile_path ? `<img src="https://image.tmdb.org/t/p/w185${actor.profile_path}" class="actor-img">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
+                        ${actor.profile_path ? `<img src="https://image.tmdb.org/t/p/w185${actor.profile_path}" class="actor-img" loading="lazy" decoding="async">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
                             <div class="actor-name">${actor.name}</div>
                         </div>
                     `;
