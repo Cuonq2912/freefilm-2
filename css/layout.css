@@ -1,7 +1,7 @@
 .glass-header {
     position: fixed; top: 0; left: 0; width: 100%;
     padding: 20px 0; z-index: 1000;
-    background: var(--bg-color);
+    background: var(--glass-bg-hover);
     transition: transform 0.3s ease-in-out;
 }
 
