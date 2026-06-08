@@ -103,25 +103,26 @@
 }
 
 .control-btn { 
-    background: var(--text-color); 
+    background: transparent; 
     border: 2px solid var(--glass-border); 
-    color: var(--bg-color); 
+    color: var(--text-color); 
     padding: 10px 20px; 
-    border-radius: 30px; 
-    font-weight: 600; 
+    border-radius: 12px; 
+    font-weight: 700; 
     cursor: pointer; 
     transition: 0.3s; 
     display: flex; 
     align-items: center; 
+    justify-content: center;
     gap: 8px; 
     font-size: 14px;
 }
 
 .control-btn:hover:not(:disabled) { 
-    background: var(--primary-color); 
+    background: var(--glass-bg-hover); 
     color: var(--text-color); 
     box-shadow: 0 0 15px var(--glass-border); 
-    border-color: var(--text-color);
+    border-color: var(--primary-color);
 }
 
 .control-btn:disabled { 
@@ -197,9 +198,9 @@
 
 
 .ep-btn { 
-    background: var(--text-color); 
+    background: transparent; 
     border: 2px solid var(--glass-border); 
-    color: var(--bg-color);
+    color: var(--text-color);
     padding: 10px; 
     border-radius: 12px; 
     cursor: pointer; 
@@ -207,19 +208,18 @@
     font-weight: 700;
     transition: 0.3s; 
     font-size: 14px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
 }
 
 .ep-btn:hover { 
-    background: var(--primary-color); 
+    background: var(--glass-bg-hover); 
     color: var(--text-color); 
-    border-color: var(--text-color);
+    border-color: var(--primary-color);
     box-shadow: 0 0 15px var(--glass-border);
 }
 
 .ep-btn.active { 
     background: var(--primary-color); 
-    color: var(--text-color); 
+    color: var(--bg-color); 
     border-color: var(--primary-color); 
     box-shadow: 0 5px 15px var(--glass-bg-hover); 
 }
