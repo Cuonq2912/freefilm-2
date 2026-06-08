@@ -48,8 +48,9 @@ body {
 }
 
 .intro-logo-anim {
-    height: 80px; 
+    height: 120px; 
     width: auto;
+    max-width: 90vw;
     object-fit: contain;
     animation: cinematicFocus 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
@@ -309,5 +310,9 @@ body {
 
     .contact-value {
         font-size: 14px; 
+    }
+
+    .intro-logo-anim {
+        height: 75px;
     }
 }
