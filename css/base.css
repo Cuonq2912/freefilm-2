@@ -5,7 +5,6 @@
     --glass-bg: #ff75a120;
     --glass-bg-hover: #ff75a180;
     --glass-border: #fbcbdf80;
-    --glass-shadow: 0 8px 32px 0 #05050550;
     --glass-badge-bg: #05050520; 
     --glass-badge-border: #fbcbdf80;
     
@@ -64,7 +63,6 @@ body {
     font-weight: 700; 
     margin-bottom: 0;
     color: var(--text-color);
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); 
 }
 
 .main-footer {
@@ -176,7 +174,6 @@ body {
     padding: 40px;
     backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
-    box-shadow: var(--glass-shadow);
 }
 
 .legal-title {
@@ -254,7 +251,6 @@ body {
     background: var(--glass-bg-hover);
     border-color: var(--primary-color);
     transform: translateX(10px);
-    box-shadow: var(--glass-shadow);
 }
 .contact-icon {
     display: flex;
