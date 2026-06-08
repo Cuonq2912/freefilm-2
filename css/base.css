@@ -2,12 +2,12 @@
     --bg-color: #050505;
     --text-color: #fbcbdf;
     --primary-color: #ff75a0;
-    --glass-bg: rgba(251, 203, 223, 0.03);
-    --glass-bg-hover: rgba(251, 203, 223, 0.08);
-    --glass-border: rgba(251, 203, 223, 0.5);
-    --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
-    --glass-badge-bg: rgba(0, 0, 0, 0.6); 
-    --glass-badge-border: rgba(255, 255, 255, 0.15);
+    --glass-bg: #ff75a120;
+    --glass-bg-hover: #ff75a180;
+    --glass-border: #fbcbdf80;
+    --glass-shadow: 0 8px 32px 0 #05050550;
+    --glass-badge-bg: #05050520; 
+    --glass-badge-border: #fbcbdf80;
     
     --font-main: 'Nunito', sans-serif;
 }
@@ -72,7 +72,7 @@ body {
     padding: 50px 0 20px 0;
     margin-top: 60px;
     background: rgba(10, 10, 10, 0.8);
-    border-top: 1.5px solid rgba(251, 203, 223, 0.2);
+    border-top: 1.5px solid var(--glass-border);
     backdrop-filter: blur(10px);
 }
 
@@ -135,7 +135,7 @@ body {
 .footer-content {
     text-align: center;
     padding-top: 20px;
-    border-top: 1px solid rgba(251, 203, 223, 0.1);
+    border-top: 1px solid var(--glass-border);
     margin: 0 40px;
 }
 
@@ -170,13 +170,13 @@ body {
 }
 
 .legal-panel {
-    background: rgba(15, 15, 15, 0.6);
-    border: 2px solid rgba(251, 203, 223, 0.4);
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
     border-radius: 24px;
     padding: 40px;
     backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--glass-shadow);
 }
 
 .legal-title {
@@ -243,18 +243,18 @@ body {
     display: flex;
     align-items: center;
     gap: 20px;
-    background: rgba(251, 203, 223, 0.05);
-    border: 1px solid rgba(251, 203, 223, 0.2);
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
     padding: 20px 25px;
     border-radius: 16px;
     text-decoration: none;
     transition: all 0.3s ease;
 }
 .contact-card:hover {
-    background: rgba(255, 117, 160, 0.15);
+    background: var(--glass-bg-hover);
     border-color: var(--primary-color);
     transform: translateX(10px);
-    box-shadow: 0 5px 20px rgba(255, 117, 160, 0.2);
+    box-shadow: var(--glass-shadow);
 }
 .contact-icon {
     display: flex;
@@ -262,7 +262,7 @@ body {
     align-items: center;
     width: 50px;
     height: 50px;
-    background: rgba(255, 117, 160, 0.2);
+    background: var(--glass-badge-bg);
     color: var(--primary-color);
     border-radius: 50%;
     flex-shrink: 0;
