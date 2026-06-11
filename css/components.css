@@ -66,7 +66,7 @@
     top: calc(100% + 15px);
     left: 0;
     width: 100%;
-    background: var(--glass-bg);
+    background: var(--bg-color);
     border: 2px solid var(--glass-border);
     border-radius: 12px;
     max-height: 400px;
@@ -264,7 +264,7 @@
 .filter-modal.show { opacity: 1; pointer-events: auto; }
 
 .filter-modal-content {
-    background: var(--glass-bg); 
+    background: var(--bg-color); 
     border: 2px solid var(--glass-border);
     border-radius: 12px; 
     padding: 30px;
