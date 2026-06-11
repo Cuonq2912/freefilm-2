@@ -23,11 +23,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const startTime = Date.now();
             window.addEventListener('load', () => {
                 const elapsed = Date.now() - startTime;
-                const waitTime = Math.max(0, 3000 - elapsed); // Chờ đủ 3s (1.5s anim + 1.5s hold)
+                const waitTime = Math.max(0, 1500 - elapsed);
                 setTimeout(hideIntro, waitTime); 
             });
             
-            setTimeout(hideIntro, 6000); // Dự phòng tối đa 6s nếu mạng tải quá chậm
+            setTimeout(hideIntro, 3000);
         } else {
             intro.style.display = 'none';
             intro.remove();
