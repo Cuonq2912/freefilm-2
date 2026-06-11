@@ -250,22 +250,5 @@
         
     <script src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
 
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            let adsLoaded = false;
-            function loadAds() {
-                if (adsLoaded) return;
-                adsLoaded = true;
-                document.querySelectorAll('iframe.lazy-ad').forEach(iframe => {
-                    iframe.srcdoc = iframe.getAttribute('data-srcdoc');
-                });
-            }
-            window.addEventListener('scroll', loadAds, { passive: true, once: true });
-            window.addEventListener('mousemove', loadAds, { passive: true, once: true });
-            window.addEventListener('touchstart', loadAds, { passive: true, once: true });
-            setTimeout(loadAds, 8000);
-        });
-    </script>
-
 </body>
 </html>
