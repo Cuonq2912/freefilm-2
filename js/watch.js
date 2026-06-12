@@ -213,7 +213,9 @@ async function fetchRelatedMovies(catSlug) {
                 else if (!thumb.startsWith('/')) thumb = '/' + thumb;
                 thumb = imgDomain + thumb;
             }
-            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp`;
+            let isMobile = window.innerWidth <= 820;
+            let wsrvParams = isMobile ? '&w=350&h=494' : '&w=190&h=285';
+            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${wsrvParams}`;
             return m;
         });
 
@@ -242,7 +244,11 @@ async function fetchDetail() {
                 else if (!detailThumb.startsWith('/')) detailThumb = '/' + detailThumb;
                 detailThumb = imgDomain + detailThumb;
             }
-            if (detailThumb !== '') detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&output=webp`;
+            if (detailThumb !== '') {
+                let isMobile = window.innerWidth <= 820;
+                let wsrvParams = isMobile ? '&w=350&h=494' : '&w=190&h=285';
+                detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&output=webp${wsrvParams}`;
+            }
             document.getElementById('movieDetailThumb').src = detailThumb;
 
             currentMovieName = movie.name; 

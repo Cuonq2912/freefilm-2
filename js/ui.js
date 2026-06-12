@@ -330,7 +330,9 @@ export function initSearch(onEnterCallback) {
                         else if (!thumb.startsWith('/')) thumb = '/' + thumb;
                         thumb = imgDomain + thumb;
                     }
-                    thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp`;
+                    let isMobileSearch = window.innerWidth <= 820;
+                    let searchWsrvParams = isMobileSearch ? '&w=350&h=494' : '&w=190&h=285';
+                    thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${searchWsrvParams}`;
 
                     let year = m.year || 'Đang cập nhật';
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');

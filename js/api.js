@@ -44,7 +44,8 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         }
 
         let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, ''); 
-        let isMobile = window.innerWidth <= 480;
+        let isMobile = window.innerWidth <= 820;
+        let wsrvParams = isMobile ? '&w=350&h=494' : '&w=190&h=285';
         
         const formattedItems = items.map(m => {
             let thumb = m.thumb_url || m.poster_url || '';
@@ -58,7 +59,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
                 rawUrl = imgDomain + path;
             }
             
-            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp`;
+            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp${wsrvParams}`;
             return m;
         });
 
