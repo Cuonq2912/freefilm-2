@@ -19,18 +19,14 @@ export function initSmartHeader() {
     }, { passive: true });
 }
 
-export function renderMoviesGrid(movies, containerId, append = false) {
+export function renderMoviesGrid(movies, containerId) {
     const movieGrid = document.getElementById(containerId);
     if (!movieGrid) return;
     
-    if (!append) {
-        movieGrid.innerHTML = '';
-    }
+    movieGrid.innerHTML = '';
     
     if (!movies || movies.length === 0) {
-        if (!append) {
-            movieGrid.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Thử lại nha 🤭</p>';
-        }
+        movieGrid.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Thử lại nha 🤭</p>';
         return;
     }
 

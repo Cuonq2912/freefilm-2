@@ -81,30 +81,71 @@ if (btnReload) {
     btnReload.onclick = () => { playVideo(currentEpIndex); };
 }
 
-const videoElement = document.getElementById('myPlayer');
-const player = new Plyr(videoElement, {
-    controls: ['play-large', 'rewind', 'play', 'fast-forward', 'progress', 'current-time', 'duration', 'settings', 'pip', 'airplay', 'fullscreen'],
-    seekTime: 10,
-    fullscreen: { iosNative: true },
-    i18n: { 
-        speed: 'Tốc độ', quality: 'Chất lượng', normal: 'Bình thường', rewind: 'Tua lại 10s', fastForward: 'Tua tới 10s',
-        settings: 'Cài đặt', pip: 'Hình trong hình', enterFullscreen: 'Toàn màn hình', exitFullscreen: 'Thoát toàn màn hình',
-        play: 'Phát', pause: 'Tạm dừng'
-    }
-});
-
+let player = null;
 let hls = null;
+let isPlayerLoading = false;
 
-player.on('ready', () => {
-    const plyrContainer = document.querySelector('.plyr');
-    if (plyrContainer && !document.querySelector('.plyr-logo')) {
-        const logoImg = document.createElement('img');
-        logoImg.src = 'assets/logo.png'; 
-        logoImg.alt = 'FreeFilm Watermark';
-        logoImg.className = 'plyr-logo';
-        plyrContainer.appendChild(logoImg);
+function loadScript(src) {
+    return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+}
+
+function loadStyle(href) {
+    if (document.querySelector(`link[href="${href}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.appendChild(link);
+}
+
+async function initPlayerIfNeeded() {
+    if (player) return;
+    if (isPlayerLoading) {
+        while (isPlayerLoading) await new Promise(r => setTimeout(r, 100));
+        return;
     }
-});
+    isPlayerLoading = true;
+    loadStyle('https://cdn.plyr.io/3.7.8/plyr.css');
+    await Promise.all([
+        loadScript('https://cdn.plyr.io/3.7.8/plyr.polyfilled.js'),
+        loadScript('https://cdn.jsdelivr.net/npm/hls.js@1')
+    ]);
+
+    const videoElement = document.getElementById('myPlayer');
+    if (!videoElement) {
+        isPlayerLoading = false;
+        return;
+    }
+
+    player = new Plyr(videoElement, {
+        controls: ['play-large', 'rewind', 'play', 'fast-forward', 'progress', 'current-time', 'duration', 'settings', 'pip', 'airplay', 'fullscreen'],
+        seekTime: 10,
+        fullscreen: { iosNative: true },
+        i18n: { 
+            speed: 'Tốc độ', quality: 'Chất lượng', normal: 'Bình thường', rewind: 'Tua lại 10s', fastForward: 'Tua tới 10s',
+            settings: 'Cài đặt', pip: 'Hình trong hình', enterFullscreen: 'Toàn màn hình', exitFullscreen: 'Thoát toàn màn hình',
+            play: 'Phát', pause: 'Tạm dừng'
+        }
+    });
+
+    player.on('ready', () => {
+        const plyrContainer = document.querySelector('.plyr');
+        if (plyrContainer && !document.querySelector('.plyr-logo')) {
+            const logoImg = document.createElement('img');
+            logoImg.src = 'assets/logo.png'; 
+            logoImg.alt = 'FreeFilm Watermark';
+            logoImg.className = 'plyr-logo';
+            plyrContainer.appendChild(logoImg);
+        }
+    });
+    isPlayerLoading = false;
+}
 
 let lastSaveTime = 0;
 function saveLastWatched() {
@@ -120,11 +161,10 @@ function saveLastWatched() {
     localStorage.setItem('ff_last_watched', JSON.stringify(lastWatched));
 }
 
-function playVideo(index) {
+async function playVideo(index) {
     currentEpIndex = index;
     const epData = currentEpList[index];
     const fallback = document.querySelector('.iframe-fallback');
-    const plyrWrapper = document.querySelector('.plyr');
 
     let chunkStart = Math.floor(index / 50) * 50;
     const rangeDiv = document.getElementById('rangeSelector');
@@ -137,9 +177,19 @@ function playVideo(index) {
     }
 
     if (epData.link_m3u8) {
-        iframePlayer.style.display = 'none';
+        fallback.style.display = 'flex';
+        fallback.innerText = 'Đang khởi tạo trình phát phim...';
+
+        await initPlayerIfNeeded();
+        
         fallback.style.display = 'none';
-        plyrWrapper.style.display = 'block';
+        fallback.innerText = 'Chờ xíu đi, sắp xem được rồi...';
+
+        const plyrWrapper = document.querySelector('.plyr');
+        const videoElement = document.getElementById('myPlayer');
+
+        iframePlayer.style.display = 'none';
+        if (plyrWrapper) plyrWrapper.style.display = 'block';
         videoElement.style.display = 'block';
         iframePlayer.src = 'about:blank';
 
@@ -175,9 +225,12 @@ function playVideo(index) {
         localStorage.setItem(`ff_history_${slug}`, epData.link_m3u8);
     } 
     else {
-        player.pause();
-        plyrWrapper.style.display = 'none';
-        videoElement.style.display = 'none';
+        if (player) player.pause();
+        const plyrWrapper = document.querySelector('.plyr');
+        const videoElement = document.getElementById('myPlayer');
+        if (plyrWrapper) plyrWrapper.style.display = 'none';
+        if (videoElement) videoElement.style.display = 'none';
+        
         iframePlayer.style.display = 'block';
         fallback.style.display = 'flex';
         
