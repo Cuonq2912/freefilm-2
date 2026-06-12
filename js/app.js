@@ -23,11 +23,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const startTime = Date.now();
             window.addEventListener('load', () => {
                 const elapsed = Date.now() - startTime;
-                const waitTime = Math.max(0, 500 - elapsed);
+                const waitTime = Math.max(0, 150 - elapsed);
                 setTimeout(hideIntro, waitTime); 
             });
             
-            setTimeout(hideIntro, 1500);
+            setTimeout(hideIntro, 800);
         } else {
             intro.style.display = 'none';
             intro.remove();
