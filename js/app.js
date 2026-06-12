@@ -17,17 +17,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const hideIntro = () => {
                 intro.classList.add('hidden');
                 sessionStorage.setItem('introPlayed', 'true');
-                setTimeout(() => intro.remove(), 800); 
+                setTimeout(() => intro.remove(), 400); 
             };
             
             const startTime = Date.now();
             window.addEventListener('load', () => {
                 const elapsed = Date.now() - startTime;
-                const waitTime = Math.max(0, 1500 - elapsed);
+                const waitTime = Math.max(0, 500 - elapsed);
                 setTimeout(hideIntro, waitTime); 
             });
             
-            setTimeout(hideIntro, 3000);
+            setTimeout(hideIntro, 1500);
         } else {
             intro.style.display = 'none';
             intro.remove();
