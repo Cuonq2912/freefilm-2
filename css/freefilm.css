@@ -1,4 +1,4 @@
-﻿@font-face {
+@font-face {
     font-family: 'Nunito';
     src: url('../assets/Nunito-ExtraBold.ttf') format('truetype');
     font-style: normal;
@@ -564,7 +564,7 @@ body {
 .genre-pill.active, .genre-pill.selected { 
     background: var(--primary-color); 
     color: var(--bg-color);
-    border-color: var(--primary-color);}
+    border-color: var(--glass-border);}
 
 @media (hover: hover) and (pointer: fine) {
     .genre-pill:hover { 
@@ -648,7 +648,7 @@ body {
 }
 
 .page-btn:hover:not(:disabled) {background: var(--glass-bg-hover); color: var(--text-color); border-color: var(--primary-color); }
-.page-btn.active { background: var(--primary-color); color: var(--bg-color); border-color: var(--primary-color); }
+.page-btn.active { background: var(--primary-color); color: var(--bg-color); border-color: var(--glass-border); }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .page-dots { 
@@ -1228,7 +1228,7 @@ body {
 .ep-btn.active { 
     background: var(--primary-color); 
     color: var(--bg-color); 
-    border-color: var(--primary-color); 
+    border-color: var(--glass-border); 
 }
 
 .movie-title-large { 
