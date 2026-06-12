@@ -266,8 +266,7 @@ async function fetchRelatedMovies(catSlug) {
                 else if (!thumb.startsWith('/')) thumb = '/' + thumb;
                 thumb = imgDomain + thumb;
             }
-            let isMobile = window.innerWidth <= 820;
-            let wsrvParams = isMobile ? '&w=350&h=494' : '&w=190&h=285';
+            let wsrvParams = '&w=256&h=384&q=80';
             m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${wsrvParams}`;
             return m;
         });
@@ -298,8 +297,7 @@ async function fetchDetail() {
                 detailThumb = imgDomain + detailThumb;
             }
             if (detailThumb !== '') {
-                let isMobile = window.innerWidth <= 820;
-                let wsrvParams = isMobile ? '&w=350&h=494' : '&w=190&h=285';
+                let wsrvParams = '&w=350&h=494&q=80';
                 detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&output=webp${wsrvParams}`;
             }
             document.getElementById('movieDetailThumb').src = detailThumb;
@@ -468,7 +466,10 @@ async function fetchDetail() {
 
             if(movie.category && movie.category.length > 0) fetchRelatedMovies(movie.category[0].slug);
 
-            const resPeoples = await fetch(`${API_BASE}/phim/${slug}/peoples`, fetchOptions).then(r => r.json()).catch(()=>null);
+            const pPeoples = fetch(`${API_BASE}/phim/${slug}/peoples`, fetchOptions).then(r => r.json()).catch(()=>null);
+            const pImages = fetch(`${API_BASE}/phim/${slug}/images`, fetchOptions).then(r => r.json()).catch(()=>null);
+
+            const resPeoples = await pPeoples;
             const actorsList = document.getElementById('actorsList');
             actorsList.innerHTML = '';
             if (resPeoples?.data?.peoples?.length > 0) {
@@ -476,7 +477,7 @@ async function fetchDetail() {
                 resPeoples.data.peoples.slice(0, 27).forEach(actor => {
                     actorsHtml += `
                         <div class="actor-card">
-                        ${actor.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp" class="actor-img" width="80" height="80" loading="lazy" decoding="async">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
+                        ${actor.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" loading="lazy" decoding="async">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
                             <div class="actor-name">${actor.name}</div>
                         </div>
                     `;
@@ -484,7 +485,7 @@ async function fetchDetail() {
                 actorsList.innerHTML = actorsHtml;
             } else { actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>'; }
 
-            const resImages = await fetch(`${API_BASE}/phim/${slug}/images`, fetchOptions).then(r => r.json()).catch(()=>null);
+            const resImages = await pImages;
             const imagesPanel = document.getElementById('movieImagesPanel');
             const imagesList = document.getElementById('movieImagesList');
             

@@ -3,19 +3,24 @@ import { API_BASE, fetchOptions } from './constants.js';
 export function initSmartHeader() {
     let lastScrollTop = 0;
     const header = document.querySelector('.glass-header');
+    let ticking = false;
 
     if (!header) return;
 
     window.addEventListener('scroll', () => {
         let scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-        
-        if (scrollTop > lastScrollTop && scrollTop > 80) {
-            header.classList.add('hide');
-        } else {
-            header.classList.remove('hide');
+        if (!ticking) {
+            window.requestAnimationFrame(() => {
+                if (scrollTop > lastScrollTop && scrollTop > 80) {
+                    header.classList.add('hide');
+                } else {
+                    header.classList.remove('hide');
+                }
+                lastScrollTop = scrollTop <= 0 ? 0 : scrollTop; 
+                ticking = false;
+            });
+            ticking = true;
         }
-        
-        lastScrollTop = scrollTop <= 0 ? 0 : scrollTop; 
     }, { passive: true });
 }
 
@@ -275,11 +280,18 @@ export function initBackToTop() {
     
     document.body.appendChild(btn);
 
+    let ticking = false;
     window.addEventListener('scroll', () => {
-        if (window.scrollY > 400) {
-            btn.classList.add('show');
-        } else {
-            btn.classList.remove('show');
+        if (!ticking) {
+            window.requestAnimationFrame(() => {
+                if (window.scrollY > 400) {
+                    btn.classList.add('show');
+                } else {
+                    btn.classList.remove('show');
+                }
+                ticking = false;
+            });
+            ticking = true;
         }
     }, { passive: true });
 
@@ -345,8 +357,7 @@ export function initSearch(onEnterCallback) {
                         else if (!thumb.startsWith('/')) thumb = '/' + thumb;
                         thumb = imgDomain + thumb;
                     }
-                    let isMobileSearch = window.innerWidth <= 820;
-                    let searchWsrvParams = isMobileSearch ? '&w=350&h=494' : '&w=190&h=285';
+                    let searchWsrvParams = '&w=100&h=150&q=80';
                     thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${searchWsrvParams}`;
 
                     let year = m.year || 'Đang cập nhật';
