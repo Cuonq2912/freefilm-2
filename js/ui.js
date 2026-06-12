@@ -49,7 +49,7 @@ export function renderMoviesGrid(movies, containerId) {
 
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" alt="${movie.name}" decoding="async" onerror="this.src='icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
+                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="200" height="300" alt="${movie.name}" decoding="async" onerror="this.src='assets/icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
             </div>
             <h3 class="movie-title">${movie.name}</h3>
             <div class="movie-meta">
@@ -102,7 +102,7 @@ export function renderHero(movies, containerId) {
 
         card.innerHTML = `
             <div class="hero-poster">
-                <img src="${movie.full_thumb}" loading="lazy" decoding="async" alt="Thumb">
+                <img src="${movie.full_thumb}" decoding="async" width="160" height="240" alt="Thumb">
             </div>
             
             <div class="hero-details">
@@ -183,7 +183,7 @@ export function renderContinueWatching() {
     block.innerHTML = `
         <div class="cw-banner" onclick="window.location.href='watch.html?slug=${item.slug}'">
             <div class="cw-info-wrapper">
-                <img data-src="${item.thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="cw-thumb lazy-load" alt="${item.name}" decoding="async">
+                <img data-src="${item.thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="cw-thumb lazy-load" width="50" height="75" alt="${item.name}" decoding="async">
                 <div class="cw-text">
                     <h3 class="cw-title">${item.name}</h3>
                     <span class="cw-ep">⏱️ Xem tiếp... ${item.epName}</span>
@@ -337,7 +337,7 @@ export function initSearch(onEnterCallback) {
 
                     return `
                         <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                            <img src="${thumb}" class="search-result-thumb" alt="${m.name}" loading="lazy" decoding="async" onerror="this.src='icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
+                            <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${m.name}" loading="lazy" decoding="async" onerror="this.src='assets/icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
                             <div class="search-result-info">
                                 <div class="search-result-title">${m.name}</div>
                                 <div class="search-result-meta">${year} • ${type}</div>
