@@ -120,7 +120,7 @@ function initFilterModal() {
         }
     };
 
-window.selectedFilters = { type: null, genre: [], country: [], year: null };
+
 
     function createPills(dataArray, containerId, filterKey, isMulti = false) {
         const container = document.getElementById(containerId);
@@ -198,7 +198,8 @@ function setMode(mode, query, title, isMultiFilter = false) {
         displayHomePage(1);
     } else {
         displayPage(1);
-    }}
+    }
+}
 
 async function displayHomePage(page) {
     if (isLoading) return;

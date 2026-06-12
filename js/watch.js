@@ -525,14 +525,14 @@ async function fetchDetail() {
             }
 
         if (imagesHtml !== '') {
-                imagesList.innerHTML = `
-                    <div class="movie-images-container">
-                        <div id="imgSliderTrack" class="movie-images-track">
-                            ${imagesHtml}
-                        </div>
+            imagesList.innerHTML = `
+                <div class="movie-images-container">
+                    <div id="imgSliderTrack" class="movie-images-track">
+                        ${imagesHtml}
                     </div>
-                `;
-                imagesPanel.style.display = 'block';
+                </div>
+            `;
+            imagesPanel.style.display = 'block';
         }
 
         } else {

@@ -64,6 +64,7 @@ export function renderMoviesGrid(movies, containerId) {
 }
 
 let heroInterval = null;
+let heroObserver = null;
 
 export function renderHero(movies, containerId) {
     const heroGrid = document.getElementById(containerId);
@@ -154,7 +155,21 @@ export function renderHero(movies, containerId) {
         heroInterval = setInterval(nextSlide, 5000); 
     }
 
-    resetInterval();
+    if (heroObserver) {
+        heroObserver.disconnect();
+    }
+
+    heroObserver = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+            resetInterval();
+        } else {
+            clearInterval(heroInterval);
+        }
+    });
+
+    if (heroSection) {
+        heroObserver.observe(heroSection);
+    }
 }
 
 export function renderContinueWatching() {
