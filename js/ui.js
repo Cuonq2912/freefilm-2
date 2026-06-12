@@ -49,7 +49,7 @@ export function renderMoviesGrid(movies, containerId) {
 
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img src="${movie.full_thumb}" class="movie-thumb" alt="${movie.name}" loading="lazy" decoding="async" onerror="this.src='icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
+                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" alt="${movie.name}" decoding="async" onerror="this.src='icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
             </div>
             <h3 class="movie-title">${movie.name}</h3>
             <div class="movie-meta">
@@ -59,6 +59,8 @@ export function renderMoviesGrid(movies, containerId) {
         `;
         movieGrid.appendChild(card);
     });
+    
+    initLazyLoad();
 }
 
 let heroInterval = null;
@@ -181,7 +183,7 @@ export function renderContinueWatching() {
     block.innerHTML = `
         <div class="cw-banner" onclick="window.location.href='watch.html?slug=${item.slug}'">
             <div class="cw-info-wrapper">
-                <img src="${item.thumb}" class="cw-thumb" alt="${item.name}" loading="lazy" decoding="async">
+                <img data-src="${item.thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="cw-thumb lazy-load" alt="${item.name}" decoding="async">
                 <div class="cw-text">
                     <h3 class="cw-title">${item.name}</h3>
                     <span class="cw-ep">⏱️ Xem tiếp... ${item.epName}</span>
@@ -193,6 +195,7 @@ export function renderContinueWatching() {
             </div>
         </div>
     `;
+    initLazyLoad();
 }
 
 export function renderPagination(currentPage, totalPages, containerId, onPageClick) {
@@ -377,5 +380,30 @@ export function initSearch(onEnterCallback) {
         if (searchInput.value.trim() && liveSearchResults && liveSearchResults.innerHTML !== '') {
             liveSearchResults.style.display = 'block';
         }
+    });
+}
+
+export function initLazyLoad() {
+    const observer = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const img = entry.target;
+                if (img.dataset.src) {
+                    img.src = img.dataset.src;
+                    img.removeAttribute('data-src');
+                    img.onload = () => img.classList.add('loaded');
+                } else {
+                    img.classList.add('loaded');
+                }
+                observer.unobserve(img);
+            }
+        });
+    }, {
+        rootMargin: '100px 0px',
+        threshold: 0.1
+    });
+
+    document.querySelectorAll('img.lazy-load:not(.loaded)').forEach(img => {
+        observer.observe(img);
     });
 }

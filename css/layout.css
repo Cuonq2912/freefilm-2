@@ -141,9 +141,16 @@
     position: relative;
 }
 
-.movie-thumb { width: 100%; height: 100%; object-fit: cover; transition: 0.4s; }
+.movie-thumb { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.5s, transform 0.4s; }
 .movie-card:hover .thumb-wrapper { border-color: var(--primary-color); }
-.movie-card:hover .movie-thumb { transform: scale(1.05); transition: 0.4s; }
+.movie-card:hover .movie-thumb { transform: scale(1.05); }
+
+.lazy-load {
+    opacity: 0;
+}
+.lazy-load.loaded {
+    opacity: 1;
+}
 
 .movie-meta {
     position: absolute !important; top: 8px; left: 8px; right: 8px; z-index: 10;
