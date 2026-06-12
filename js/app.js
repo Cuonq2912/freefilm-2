@@ -41,6 +41,39 @@ let currentMode = 'new';
 let currentQuery = '';
 let isLoading = false;
 let isHeroRendered = false;
+let currentPageNum = 1;
+let currentTotalPages = 1;
+let infiniteScrollObserver = null;
+
+function setupInfiniteScroll(fetchCallback) {
+    if (infiniteScrollObserver) {
+        infiniteScrollObserver.disconnect();
+    }
+    
+    let sentinel = document.getElementById('infiniteScrollSentinel');
+    if (!sentinel) {
+        sentinel = document.createElement('div');
+        sentinel.id = 'infiniteScrollSentinel';
+        sentinel.style.height = '1px';
+        const pagination = document.getElementById('pagination');
+        if (pagination && pagination.parentNode) {
+            pagination.parentNode.insertBefore(sentinel, pagination);
+        } else {
+            const movieGridEl = document.getElementById('movieGrid');
+            if (movieGridEl && movieGridEl.parentNode) {
+                movieGridEl.parentNode.insertBefore(sentinel, movieGridEl.nextSibling);
+            }
+        }
+    }
+
+    infiniteScrollObserver = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && !isLoading && currentPageNum < currentTotalPages) {
+            fetchCallback(currentPageNum + 1, true);
+        }
+    }, { rootMargin: '400px' });
+
+    infiniteScrollObserver.observe(sentinel);
+}
 
 initSearch((query) => {
     document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
@@ -193,31 +226,53 @@ function setMode(mode, query, title, isMultiFilter = false) {
     }
     currentMode = mode;
     currentQuery = query;
+    currentPageNum = 1;
     if (title && sectionTitle) sectionTitle.innerText = title;
+    if (infiniteScrollObserver) {
+        infiniteScrollObserver.disconnect();
+    }
     if (mode === 'new') {
         displayHomePage(1);
     } else {
         displayPage(1);
     }}
 
-async function displayHomePage(page) {
+async function displayHomePage(page, append = false) {
     if (isLoading) return;
     isLoading = true;
+    currentPageNum = page;
 
     const movieGridEl = document.getElementById('movieGrid');
-    if (movieGridEl) {
-        movieGridEl.innerHTML = '<div class="loader-container"><div class="spinner"></div><div class="loader-text">Đang tải phim mới... 🍿</div></div>';
+    if (!append) {
+        if (movieGridEl) {
+            movieGridEl.innerHTML = '<div class="loader-container"><div class="spinner"></div><div class="loader-text">Đang tải phim mới... 🍿</div></div>';
+        }
+        document.getElementById('pagination').innerHTML = '';
+    } else {
+        if (movieGridEl) {
+            const loader = document.createElement('div');
+            loader.className = 'loader-container append-loader';
+            loader.innerHTML = '<div class="spinner"></div>';
+            loader.style.gridColumn = '1 / -1';
+            loader.style.padding = '20px 0';
+            movieGridEl.appendChild(loader);
+        }
     }
-    document.getElementById('pagination').innerHTML = '';
 
     try {
         const { items, totalPages } = await fetchMoviesFromApi('new', '', page);
+        currentTotalPages = totalPages;
+
+        if (append && movieGridEl) {
+            const loader = movieGridEl.querySelector('.append-loader');
+            if (loader) loader.remove();
+        }
 
         if (items.length > 0) {
             const heroSection = document.querySelector('.hero-section');
             const cwBlock = document.getElementById('continueWatchingBlock');
             const wibuSection = document.querySelector('.wibu-section');
-            if (page === 1) {
+            if (page === 1 && !append) {
                 if (!isHeroRendered) {
                     renderHero(items, 'heroGrid'); 
                     isHeroRendered = true;
@@ -225,40 +280,51 @@ async function displayHomePage(page) {
                 if (heroSection) heroSection.style.display = 'block';
                 if (cwBlock) cwBlock.style.display = 'block';
                 if (wibuSection) wibuSection.style.display = 'block';
-            } else {
+            } else if (!append) {
                 if (heroSection) heroSection.style.display = 'none';
                 if (cwBlock) cwBlock.style.display = 'none';
                 if (wibuSection) wibuSection.style.display = 'none';
             }
 
-            renderMoviesGrid(items, 'movieGrid');
-            renderPagination(page, totalPages, 'pagination', displayHomePage);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderMoviesGrid(items, 'movieGrid', append);
+            document.getElementById('pagination').innerHTML = '';
+            if (!append) window.scrollTo({ top: 0, behavior: 'smooth' });
+            setupInfiniteScroll(displayHomePage);
         } else {
-            renderMoviesGrid([], 'movieGrid');
+            if (!append) renderMoviesGrid([], 'movieGrid');
         }
     } catch (error) {
         console.error("Lỗi tải trang chủ:", error);
-        renderMoviesGrid([], 'movieGrid');
+        if (!append) renderMoviesGrid([], 'movieGrid');
     }
     
     isLoading = false;
 }
 
-async function displayPage(page) {
+async function displayPage(page, append = false) {
     if (isLoading) return;
     isLoading = true;
+    currentPageNum = page;
     
     const movieGridEl = document.getElementById('movieGrid');
-    movieGridEl.innerHTML = '<div class="loader-container"><div class="spinner"></div><div class="loader-text">Hơi lâu, chờ xíu nha 🤭</div></div>';    
-    document.getElementById('pagination').innerHTML = '';
+    if (!append) {
+        movieGridEl.innerHTML = '<div class="loader-container"><div class="spinner"></div><div class="loader-text">Hơi lâu, chờ xíu nha 🤭</div></div>';    
+        document.getElementById('pagination').innerHTML = '';
 
-    const heroSection = document.querySelector('.hero-section');
-    const cwBlock = document.getElementById('continueWatchingBlock');
-    const wibuSection = document.querySelector('.wibu-section');
-    if (heroSection) heroSection.style.display = 'none';
-    if (cwBlock) cwBlock.style.display = 'none';
-    if (wibuSection) wibuSection.style.display = 'none';
+        const heroSection = document.querySelector('.hero-section');
+        const cwBlock = document.getElementById('continueWatchingBlock');
+        const wibuSection = document.querySelector('.wibu-section');
+        if (heroSection) heroSection.style.display = 'none';
+        if (cwBlock) cwBlock.style.display = 'none';
+        if (wibuSection) wibuSection.style.display = 'none';
+    } else {
+        const loader = document.createElement('div');
+        loader.className = 'loader-container append-loader';
+        loader.innerHTML = '<div class="spinner"></div>';
+        loader.style.gridColumn = '1 / -1';
+        loader.style.padding = '20px 0';
+        movieGridEl.appendChild(loader);
+    }
 
     try {
         let apiFilters = {};
@@ -271,19 +337,25 @@ async function displayPage(page) {
             };
         }
         const { items, totalPages } = await fetchMoviesFromApi(currentMode, currentQuery, page, apiFilters);
+        currentTotalPages = totalPages;
+
+        if (append) {
+            const loader = movieGridEl.querySelector('.append-loader');
+            if (loader) loader.remove();
+        }
 
         if (items.length > 0) {
-            renderMoviesGrid(items, 'movieGrid'); 
-            renderPagination(page, totalPages, 'pagination', displayPage); 
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderMoviesGrid(items, 'movieGrid', append); 
+            document.getElementById('pagination').innerHTML = '';
+            if (!append) window.scrollTo({ top: 0, behavior: 'smooth' });
+            setupInfiniteScroll(displayPage);
         } else {
-            renderMoviesGrid([], 'movieGrid');
-            renderPagination(1, 1, 'pagination', displayPage); 
+            if (!append) renderMoviesGrid([], 'movieGrid');
         }
 
     } catch (error) { 
         console.error(error); 
-        renderMoviesGrid([], 'movieGrid'); 
+        if (!append) renderMoviesGrid([], 'movieGrid'); 
     }
     
     isLoading = false;
