@@ -58,7 +58,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
                 rawUrl = imgDomain + path;
             }
             
-            m.full_thumb = isMobile ? `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&w=250&q=65&output=webp` : rawUrl;
+            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp`;
             return m;
         });
 

@@ -213,7 +213,7 @@ async function fetchRelatedMovies(catSlug) {
                 else if (!thumb.startsWith('/')) thumb = '/' + thumb;
                 thumb = imgDomain + thumb;
             }
-            m.full_thumb = window.innerWidth <= 480 ? `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&w=200&q=65&output=webp` : thumb;
+            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp`;
             return m;
         });
 
@@ -242,7 +242,7 @@ async function fetchDetail() {
                 else if (!detailThumb.startsWith('/')) detailThumb = '/' + detailThumb;
                 detailThumb = imgDomain + detailThumb;
             }
-            if (window.innerWidth <= 768 && detailThumb !== '') detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&w=300&q=70&output=webp`;
+            if (detailThumb !== '') detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&output=webp`;
             document.getElementById('movieDetailThumb').src = detailThumb;
 
             currentMovieName = movie.name; 
@@ -417,7 +417,7 @@ async function fetchDetail() {
                 resPeoples.data.peoples.slice(0, 27).forEach(actor => {
                     actorsHtml += `
                         <div class="actor-card">
-                        ${actor.profile_path ? `<img src="https://image.tmdb.org/t/p/w185${actor.profile_path}" class="actor-img" loading="lazy" decoding="async">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
+                        ${actor.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp" class="actor-img" loading="lazy" decoding="async">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
                             <div class="actor-name">${actor.name}</div>
                         </div>
                     `;
@@ -443,7 +443,7 @@ async function fetchDetail() {
                     
                     let fullImgUrl = imgUrl.replace('w500', 'original');
                     
-                    imagesHtml += `<img src="${imgUrl}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
+                    imagesHtml += `<img src="https://wsrv.nl/?url=${encodeURIComponent(imgUrl)}&output=webp" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
                 });
             }
 
@@ -461,8 +461,8 @@ async function fetchDetail() {
                 let thumbFallback = getFullImg(movie.thumb_url);
                 let posterFallback = getFullImg(movie.poster_url);
 
-                if (thumbFallback) imagesHtml += `<img src="${thumbFallback}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${thumbFallback}', '_blank')">`;
-                if (posterFallback) imagesHtml += `<img src="${posterFallback}" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${posterFallback}', '_blank')">`;
+                if (thumbFallback) imagesHtml += `<img src="https://wsrv.nl/?url=${encodeURIComponent(thumbFallback)}&output=webp" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${thumbFallback}', '_blank')">`;
+                if (posterFallback) imagesHtml += `<img src="https://wsrv.nl/?url=${encodeURIComponent(posterFallback)}&output=webp" class="movie-image-item" alt="Cảnh phim" loading="lazy" onclick="window.open('${posterFallback}', '_blank')">`;
             }
 
         if (imagesHtml !== '') {
