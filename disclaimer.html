@@ -12,12 +12,12 @@
 
     <header class="glass-header">
         <div class="header-container">
-            <a href="index.html" class="logo">
+            <a href="/" class="logo">
                 <img src="assets/logo.png" alt="FreeFilm" onerror="this.outerHTML='<span class=\'logo-text\'>FREEFILM</span>'">
             </a>
             <div class="nav-pill" id="navPill">
                 <nav class="nav-links" id="navLinks">
-                    <a href="index.html" class="nav-item" style="text-decoration:none;">Trang Chủ</a>
+                    <a href="/" class="nav-item" style="text-decoration:none;">Trang Chủ</a>
                     <span class="nav-item" data-slug="phim-bo">Phim Bộ</span>
                     <span class="nav-item" data-slug="phim-le">Phim Lẻ</span>
                     <span class="nav-item" data-slug="hoat-hinh">Hoạt Hình</span>
@@ -120,7 +120,7 @@
     <footer class="main-footer">
         <div class="footer-container">
             <div class="footer-col brand-col">
-                <a href="index.html" class="logo">
+                <a href="/" class="logo">
                     <img src="assets/logo.png" alt="FreeFilm" onerror="this.outerHTML='<span class=\'logo-text\' style=\'font-size: 24px; color: var(--text-color);\'>FREEFILM</span>'">
                 </a>
                 <p class="footer-desc">
@@ -131,10 +131,10 @@
             <div class="footer-col links-col">
                 <h4>ĐIỀU HƯỚNG</h4>
                 <ul>
-                    <li><a href="index.html">Trang chủ</a></li>
-                    <li><a href="index.html?category=phim-moi&title=Phim%20Mới">Phim mới</a></li>
-                    <li><a href="index.html?category=phim-bo&title=Phim%20Bộ">Phim bộ</a></li>
-                    <li><a href="index.html?category=phim-le&title=Phim%20Lẻ">Phim lẻ</a></li>
+                    <li><a href="/">Trang chủ</a></li>
+                    <li><a href="/?category=phim-moi&title=Phim%20Mới">Phim mới</a></li>
+                    <li><a href="/?category=phim-bo&title=Phim%20Bộ">Phim bộ</a></li>
+                    <li><a href="/?category=phim-le&title=Phim%20Lẻ">Phim lẻ</a></li>
                 </ul>
             </div>
 
@@ -160,7 +160,7 @@
         
         document.querySelectorAll('.nav-item[data-slug]').forEach(item => {
             item.onclick = () => {
-                window.location.href = `index.html?category=${item.dataset.slug}&title=${encodeURIComponent(item.innerText)}`;
+                window.location.href = `/?category=${item.dataset.slug}&title=${encodeURIComponent(item.innerText)}`;
             };
         });
     </script>

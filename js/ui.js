@@ -364,7 +364,7 @@ export function initSearch(onEnterCallback) {
                 if (onEnterCallback) {
                     onEnterCallback(query);
                 } else {
-                    window.location.href = `index.html?search=${encodeURIComponent(query)}`;
+                    window.location.href = `/?search=${encodeURIComponent(query)}`;
                 }
             }
         }

@@ -21,7 +21,7 @@ document.querySelectorAll('.nav-item').forEach(item => {
     item.onclick = () => {
         const catSlug = item.dataset.slug;
         const title = item.innerText;
-        window.location.href = `index.html?category=${catSlug}&title=${encodeURIComponent(title)}`;
+        window.location.href = `/?category=${catSlug}&title=${encodeURIComponent(title)}`;
     };
 });
 
