@@ -1,6 +1,6 @@
 # 🎬 FreeFilm - The Legend
 
-![FreeFilm Logo](logo.png)
+![FreeFilm Logo](assets/logo.png)
 
 **FreeFilm** là một dự án giao diện web xem phim trực tuyến mã nguồn mở. Dự án tập trung vào trải nghiệm người dùng (UX/UI) với phong cách thiết kế **Tối giản (Minimalism)** và phối màu **Đen - Hồng (Black - Pink)**. Nguồn phim luôn được tự động cập nhật liên tục các bộ phim mới nhất, phim bộ, phim lẻ, hoạt hình và TV shows.
 
