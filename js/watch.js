@@ -427,7 +427,7 @@ async function fetchDetail() {
                 });
             }
             if (imagesHtml === '') {
-                let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\\/$/, '');
+                let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
                 const getFullImg = (path) => {
                     if (!path) return '';
                     if (path.startsWith('http')) return path;
