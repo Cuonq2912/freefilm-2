@@ -431,7 +431,7 @@ async function fetchDetail() {
                 const getFullImg = (path) => {
                     if (!path) return '';
                     if (path.startsWith('http')) return path;
-                    if (!path.includes('uploads/movies/')) path = '/uploads/movies/' + path.replace(/^\\//, '');
+                    if (!path.includes('uploads/movies/')) path = '/uploads/movies/' + path.replace(/^\//, '');
                     else if (!path.startsWith('/')) path = '/' + path;
                     return imgDomain + path;
                 };
