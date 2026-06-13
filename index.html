@@ -18,6 +18,9 @@
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <script>
+        if (sessionStorage.getItem('introPlayed')) {
+            document.write('<style>#siteIntro { display: none !important; }</style>');
+        }
         if (localStorage.getItem('theme') === 'light') {
             document.documentElement.classList.add('light-theme');
         }
@@ -54,7 +57,7 @@
             <div class="header-right">
                 <button id="themeToggleBtn" class="theme-toggle-btn" aria-label="Đổi giao diện">
                     <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                    <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                 </button>
             </div>
         </div>
@@ -64,9 +67,9 @@
             <div class="hero-grid" id="heroGrid"></div>
         </section>
         <section class="movies-section">
-            <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="section-header flex-between">
                 <h2 id="sectionTitle">Tớ vừa chôm về</h2>
-                <button id="openFilterBtn" class="page-btn" style="padding: 8px 15px; font-size: 14px; display: flex; gap: 8px; align-items: center; margin: 0; border-radius: 12px;">
+                <button id="openFilterBtn" class="page-btn">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
                     Bộ Lọc
                 </button>
@@ -74,6 +77,9 @@
             <div class="ads-responsive-container">
                 <div class="ads-pc">
                     <script>
+        if (sessionStorage.getItem('introPlayed')) {
+            document.write('<style>#siteIntro { display: none !important; }</style>');
+        }
                         atOptions = {
                             'key' : 'ad008a6194c608cec17c3aead6f4850e',
                             'format' : 'iframe',
@@ -86,6 +92,9 @@
                 </div>
                 <div class="ads-mobile">
                     <script>
+        if (sessionStorage.getItem('introPlayed')) {
+            document.write('<style>#siteIntro { display: none !important; }</style>');
+        }
                         atOptions = {
                             'key' : '7a3f4cd10d5ff5b97f7b1d322093e02b',
                             'format' : 'iframe',
@@ -102,6 +111,9 @@
             <div class="ads-responsive-container">
                 <div class="ads-pc">
                     <script>
+        if (sessionStorage.getItem('introPlayed')) {
+            document.write('<style>#siteIntro { display: none !important; }</style>');
+        }
                         atOptions = {
                             'key' : 'ad008a6194c608cec17c3aead6f4850e',
                             'format' : 'iframe',
@@ -114,6 +126,9 @@
                 </div>
                 <div class="ads-mobile">
                     <script>
+        if (sessionStorage.getItem('introPlayed')) {
+            document.write('<style>#siteIntro { display: none !important; }</style>');
+        }
                         atOptions = {
                             'key' : '7a3f4cd10d5ff5b97f7b1d322093e02b',
                             'format' : 'iframe',
@@ -126,17 +141,20 @@
                 </div>
             </div>
         </section>
-        <section class="movies-section wibu-section" style="margin-top: 40px; border-top: 1px solid var(--glass-border); padding-top: 30px;">
+        <section class="movies-section wibu-section">
             <div class="section-header">
                 <h2>Tự hào vì là WIBU 🗾</h2>
             </div>
             <div class="movies-grid" id="wibuMovieGrid"></div>
-            <div style="text-align: center; margin-top: 20px;">
-                <button id="btnMoreWibu" class="page-btn" style="padding: 10px 25px; font-size: 15px; border-radius: 12px;">Xem thêm 🌸</button>
+            <div class="text-center mt-20">
+                <button id="btnMoreWibu" class="page-btn">Xem thêm 🌸</button>
             </div>
             <div class="ads-responsive-container">
                 <div class="ads-pc">
                     <script>
+        if (sessionStorage.getItem('introPlayed')) {
+            document.write('<style>#siteIntro { display: none !important; }</style>');
+        }
                         atOptions = {
                             'key' : 'ad008a6194c608cec17c3aead6f4850e',
                             'format' : 'iframe',
@@ -149,6 +167,9 @@
                 </div>
                 <div class="ads-mobile">
                     <script>
+        if (sessionStorage.getItem('introPlayed')) {
+            document.write('<style>#siteIntro { display: none !important; }</style>');
+        }
                         atOptions = {
                             'key' : '7a3f4cd10d5ff5b97f7b1d322093e02b',
                             'format' : 'iframe',
@@ -169,7 +190,7 @@
     <div id="filterModal" class="filter-modal">
         <div class="filter-modal-content">
             <button id="closeFilterBtn" class="close-modal-btn">✕</button>
-            <h2 style="margin-bottom: 25px; color: var(--text-color); text-align: center;">Khám Phá Phim</h2>
+            <h2>Khám Phá Phim</h2>
             <div class="filter-group">
                 <h4 class="filter-group-title">🎬 Định dạng</h4>
                 <div id="modalTypes" class="filter-grid"></div>
@@ -186,8 +207,8 @@
                 <h4 class="filter-group-title">📅 Năm sản xuất</h4>
                 <div id="modalYears" class="filter-grid"></div>
             </div>
-            <div class="modal-footer" style="text-align: center; margin-top: 30px; border-top: 1px solid rgba(0,0,0,0.1); padding-top: 20px;">
-                <button id="btnExecuteFilter" class="page-btn active" style="width: 100%; padding: 12px; font-size: 16px; border-radius: 12px;">🔍 Lọc Phim</button>
+            <div class="modal-footer">
+                <button id="btnExecuteFilter" class="page-btn active">🔍 Lọc Phim</button>
             </div>
         </div>
     </div>
@@ -226,4 +247,5 @@
     <script src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
 </body>
 </html>
+
 

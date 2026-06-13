@@ -1,8 +1,8 @@
 @font-face { font-family: 'Nunito'; src: url('../assets/Nunito-ExtraBold.ttf') format('truetype'); font-style: normal; font-display: swap; }
- :root { --bg-color: #050505; --text-color: #fbcbdf; --primary-color: #ff75a0; --glass-bg: #ff75a155; --glass-bg-hover: #ff75a188; --glass-border: #fbcbdf80; --glass-badge-bg: #05050555; --font-main: 'Nunito', sans-serif; }
+ :root { --bg-color: #050505; --text-color: #fbcbdf; --primary-color: #ff75a0; --glass-bg: #ff75a155; --glass-bg-hover: #ff75a188; --glass-border: #fbcbdf80; --glass-badge-bg: #05050555; --header-bg: rgba(0, 0, 0, 0.8); --footer-bg: rgba(10, 10, 10, 0.8); --font-main: 'Nunito', sans-serif; }
  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
  body { background-color: var(--bg-color); color: var(--text-color); min-height: 100vh; overflow-x: hidden; padding-bottom: 50px; position: relative; z-index: 0; }
- .site-intro { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--bg-color); z-index: 99999; display: flex; justify-content: center; align-items: center; transition: opacity 0.4s ease, visibility 0.4s ease; }
+ .site-intro { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #050505; z-index: 99999; display: flex; justify-content: center; align-items: center; transition: opacity 0.4s ease, visibility 0.4s ease; }
  .site-intro.hidden { opacity: 0; visibility: hidden; }
  .intro-logo-anim { height: 120px; width: auto; max-width: 90vw; object-fit: contain; animation: cinematicFocus 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
  @keyframes cinematicFocus { 0% { transform: scale(0.85); opacity: 0; filter: blur(10px); }
@@ -10,7 +10,7 @@
  }
  .section-header { margin-bottom: 20px; }
  .section-header h2 { font-size: 22px; margin-bottom: 0; color: var(--text-color); }
- .main-footer { width: 100%; padding: 50px 0 20px 0; margin-top: 60px; background: rgba(10, 10, 10, 0.8); border-top: 1.5px solid var(--glass-border); }
+ .main-footer { width: 100%; padding: 50px 0 20px 0; margin-top: 60px; background: var(--footer-bg); border-top: 1.5px solid var(--glass-border); }
  .footer-container { max-width: 1200px; margin: 0 auto; padding: 0 40px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 50px; margin-bottom: 30px; }
  .footer-col.brand-col .logo img { height: 45px; width: auto; margin-bottom: 15px; object-fit: contain; }
  .footer-desc { color: #888; font-size: 14px; line-height: 1.7; max-width: 90%; }
@@ -135,12 +135,12 @@
  .back-to-top { bottom: 20px; right: 20px; width: 38px; height: 38px; }
  .back-to-top svg { width: 18px; height: 18px; }
  }
-.glass-header { position: fixed; top: 0; left: 0; width: 100%; padding: 20px 0; z-index: 1000; background: rgba(0, 0, 0, 0.8); transition: transform 0.3s ease-in-out; }
+ .glass-header { position: fixed; top: 0; left: 0; width: 100%; padding: 20px 0; z-index: 1000; background: var(--header-bg); transition: transform 0.3s ease-in-out; }
  .glass-header.hide { transform: translateY(-100%); }
  .header-container { max-width: 1400px; margin: 0 auto; padding: 0 40px; display: flex; justify-content: space-between; align-items: center; }
  .logo img { height: 50px; width: auto; object-fit: contain; }
  .header-right { display: flex; align-items: center; gap: 15px; }
- :root.light-theme { --bg-color: #fcf4f7; --text-color: #2a1b21; --primary-color: #ff75a0; --glass-bg: #ff75a133; --glass-bg-hover: #ff75a155; --glass-border: #ff75a066; --glass-badge-bg: #ffffffaa; }
+ :root.light-theme { --bg-color: #fcf4f7; --text-color: #2a1b21; --primary-color: #ff75a0; --glass-bg: #ff75a133; --glass-bg-hover: #ff75a155; --glass-border: #ff75a066; --glass-badge-bg: #ffffffaa; --header-bg: rgba(252, 244, 247, 0.95); --footer-bg: rgba(240, 230, 235, 0.95); }
  .theme-toggle-btn { background: var(--glass-bg); border: 2px solid var(--glass-border); color: var(--text-color); width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: all 0.3s ease; }
  .theme-toggle-btn:hover { background: var(--glass-bg-hover); transform: scale(1.05); border-color: var(--primary-color); }
  .main-container { max-width: 1400px; margin: 0 auto; padding: 115px 40px 0 40px; }
@@ -301,3 +301,18 @@
  .related-grid { grid-template-columns: repeat(2, 1fr); }
  }
  
+.player-wrapper video { width: 100%; height: 100%; }
+#serverSection { display: none; margin-bottom: 15px; }
+#movieTmdbScore { color: #f5c518; font-size: 16px; }
+#movieImagesPanel { display: none; }
+.recommended-section { margin-top: 40px; }
+.moon-icon { display: none; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+#openFilterBtn { padding: 8px 15px; font-size: 14px; display: flex; gap: 8px; align-items: center; margin: 0; border-radius: 12px; }
+.wibu-section { margin-top: 40px; border-top: 1px solid var(--glass-border); padding-top: 30px; }
+.text-center { text-align: center; }
+.mt-20 { margin-top: 20px; }
+#btnMoreWibu { padding: 10px 25px; font-size: 15px; border-radius: 12px; }
+#filterModal h2 { margin-bottom: 25px; color: var(--text-color); text-align: center; }
+.modal-footer { text-align: center; margin-top: 30px; border-top: 1px solid var(--glass-border); padding-top: 20px; }
+#btnExecuteFilter { width: 100%; padding: 12px; font-size: 16px; border-radius: 12px; }
