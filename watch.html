@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,7 +15,7 @@
     <link rel="icon" type="image/png" href="assets/icon.png">
     <link rel="preconnect" href="https://img.ophim.live">
     <link rel="preconnect" href="https://wsrv.nl" crossorigin>
-    <link rel="preconnect" href="https://image.tmdb.org" crossorigin>    
+    <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <script>
         if (localStorage.getItem('theme') === 'light') {
@@ -22,11 +23,15 @@
         }
     </script>
 </head>
+
 <body>
     <header class="glass-header">
         <div class="header-container">
             <a href="/" class="logo">
-                <img src="https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp" srcset="https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=649&h=88&output=webp 768w, https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp 1024w" alt="FreeFilm" width="2614" height="356" onerror="this.outerHTML='<span class=\'logo-text\'>FREEFILM</span>'">
+                <img src="https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp"
+                    srcset="https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=649&h=88&output=webp 768w, https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp 1024w"
+                    alt="FreeFilm" width="2614" height="356"
+                    onerror="this.outerHTML='<span class=\'logo-text\'>FREEFILM</span>'">
             </a>
             <div class="nav-pill" id="navPill">
                 <nav class="nav-links" id="navLinks">
@@ -41,13 +46,30 @@
                     <button id="closeSearchBtn" class="close-search">✕</button>
                 </div>
                 <button class="search-toggle-btn" id="searchToggleBtn">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
                 </button>
             </div>
             <div class="header-right">
                 <button id="themeToggleBtn" class="theme-toggle-btn" aria-label="Đổi giao diện">
-                    <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                    <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
                 </button>
             </div>
         </div>
@@ -57,11 +79,11 @@
             <div class="ads-pc">
                 <script>
                     atOptions = {
-                        'key' : 'ad008a6194c608cec17c3aead6f4850e',
-                        'format' : 'iframe',
-                        'height' : 90,
-                        'width' : 728,
-                        'params' : {}
+                        'key': 'ad008a6194c608cec17c3aead6f4850e',
+                        'format': 'iframe',
+                        'height': 90,
+                        'width': 728,
+                        'params': {}
                     };
                 </script>
                 <script src="https://www.highperformanceformat.com/ad008a6194c608cec17c3aead6f4850e/invoke.js"></script>
@@ -69,11 +91,11 @@
             <div class="ads-mobile">
                 <script>
                     atOptions = {
-                        'key' : '7a3f4cd10d5ff5b97f7b1d322093e02b',
-                        'format' : 'iframe',
-                        'height' : 50,
-                        'width' : 320,
-                        'params' : {}
+                        'key': '7a3f4cd10d5ff5b97f7b1d322093e02b',
+                        'format': 'iframe',
+                        'height': 50,
+                        'width': 320,
+                        'params': {}
                     };
                 </script>
                 <script src="https://www.highperformanceformat.com/7a3f4cd10d5ff5b97f7b1d322093e02b/invoke.js"></script>
@@ -103,11 +125,11 @@
             <div class="ads-pc">
                 <script>
                     atOptions = {
-                        'key' : 'ad008a6194c608cec17c3aead6f4850e',
-                        'format' : 'iframe',
-                        'height' : 90,
-                        'width' : 728,
-                        'params' : {}
+                        'key': 'ad008a6194c608cec17c3aead6f4850e',
+                        'format': 'iframe',
+                        'height': 90,
+                        'width': 728,
+                        'params': {}
                     };
                 </script>
                 <script src="https://www.highperformanceformat.com/ad008a6194c608cec17c3aead6f4850e/invoke.js"></script>
@@ -115,17 +137,17 @@
             <div class="ads-mobile">
                 <script>
                     atOptions = {
-                        'key' : '7a3f4cd10d5ff5b97f7b1d322093e02b',
-                        'format' : 'iframe',
-                        'height' : 50,
-                        'width' : 320,
-                        'params' : {}
+                        'key': '7a3f4cd10d5ff5b97f7b1d322093e02b',
+                        'format': 'iframe',
+                        'height': 50,
+                        'width': 320,
+                        'params': {}
                     };
                 </script>
                 <script src="https://www.highperformanceformat.com/7a3f4cd10d5ff5b97f7b1d322093e02b/invoke.js"></script>
             </div>
         </div>
-<div class="glass-panel info-layout">
+        <div class="glass-panel info-layout">
             <div class="info-poster">
                 <img id="movieDetailThumb" src="" width="250" height="375" alt="Poster Phim">
             </div>
@@ -146,11 +168,11 @@
             <div class="ads-pc">
                 <script>
                     atOptions = {
-                        'key' : 'ad008a6194c608cec17c3aead6f4850e',
-                        'format' : 'iframe',
-                        'height' : 90,
-                        'width' : 728,
-                        'params' : {}
+                        'key': 'ad008a6194c608cec17c3aead6f4850e',
+                        'format': 'iframe',
+                        'height': 90,
+                        'width': 728,
+                        'params': {}
                     };
                 </script>
                 <script src="https://www.highperformanceformat.com/ad008a6194c608cec17c3aead6f4850e/invoke.js"></script>
@@ -158,18 +180,18 @@
             <div class="ads-mobile">
                 <script>
                     atOptions = {
-                        'key' : '7a3f4cd10d5ff5b97f7b1d322093e02b',
-                        'format' : 'iframe',
-                        'height' : 50,
-                        'width' : 320,
-                        'params' : {}
+                        'key': '7a3f4cd10d5ff5b97f7b1d322093e02b',
+                        'format': 'iframe',
+                        'height': 50,
+                        'width': 320,
+                        'params': {}
                     };
                 </script>
                 <script src="https://www.highperformanceformat.com/7a3f4cd10d5ff5b97f7b1d322093e02b/invoke.js"></script>
             </div>
         </div>
         <div class="glass-panel" id="movieImagesPanel">
-            <h3 class="section-heading">🖼️ Hình ảnh</h3>
+            <h3 class="section-heading">🖼️ Hình ảnh (Click để xem ảnh nét hơn 📷)</h3>
             <div id="movieImagesList" class="movie-images-grid"></div>
         </div>
         <div class="recommended-section">
@@ -182,11 +204,11 @@
             <div class="ads-pc">
                 <script>
                     atOptions = {
-                        'key' : 'ad008a6194c608cec17c3aead6f4850e',
-                        'format' : 'iframe',
-                        'height' : 90,
-                        'width' : 728,
-                        'params' : {}
+                        'key': 'ad008a6194c608cec17c3aead6f4850e',
+                        'format': 'iframe',
+                        'height': 90,
+                        'width': 728,
+                        'params': {}
                     };
                 </script>
                 <script src="https://www.highperformanceformat.com/ad008a6194c608cec17c3aead6f4850e/invoke.js"></script>
@@ -194,11 +216,11 @@
             <div class="ads-mobile">
                 <script>
                     atOptions = {
-                        'key' : '7a3f4cd10d5ff5b97f7b1d322093e02b',
-                        'format' : 'iframe',
-                        'height' : 50,
-                        'width' : 320,
-                        'params' : {}
+                        'key': '7a3f4cd10d5ff5b97f7b1d322093e02b',
+                        'format': 'iframe',
+                        'height': 50,
+                        'width': 320,
+                        'params': {}
                     };
                 </script>
                 <script src="https://www.highperformanceformat.com/7a3f4cd10d5ff5b97f7b1d322093e02b/invoke.js"></script>
@@ -216,10 +238,14 @@
         <div class="footer-container">
             <div class="footer-col brand-col">
                 <a href="/" class="logo">
-                    <img src="https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp" srcset="https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=649&h=88&output=webp 768w, https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp 1024w" alt="FreeFilm" width="2614" height="356" onerror="this.outerHTML='<span class=\'logo-text\' style=\'font-size: 24px; color: var(--text-color);\'>FREEFILM</span>'">
+                    <img src="https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp"
+                        srcset="https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=649&h=88&output=webp 768w, https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp 1024w"
+                        alt="FreeFilm" width="2614" height="356"
+                        onerror="this.outerHTML='<span class=\'logo-text\' style=\'font-size: 24px; color: var(--text-color);\'>FREEFILM</span>'">
                 </a>
                 <p class="footer-desc">
-                    Nền tảng cung cấp giao diện trải nghiệm điện ảnh trực tuyến chất lượng cao, mượt mà và hoàn toàn miễn phí.
+                    Nền tảng cung cấp giao diện trải nghiệm điện ảnh trực tuyến chất lượng cao, mượt mà và hoàn toàn
+                    miễn phí.
                 </p>
             </div>
             <div class="footer-col links-col">
@@ -245,5 +271,5 @@
     </footer>
     <script src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
 </body>
-</html>
 
+</html>
