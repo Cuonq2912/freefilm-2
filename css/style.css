@@ -190,7 +190,7 @@
  html body .header-right { position: absolute; right: 15px; top: 10px; }
  html body .theme-toggle-btn { width: 35px; height: 35px; }
  html body .theme-toggle-btn svg { width: 18px; height: 18px; }
- html body a.logo { display: flex; justify-content: center; width: 100%; }
+ html body a.logo { display: flex; justify-content: flex-start; width: 100%; box-sizing: border-box; padding-right: 50px; }
  html body a.logo img { height: 45px; width: auto; max-width: 100%; object-fit: contain; }
  html body main.main-container { display: flex; flex-direction: column; padding-left: 0; padding-right: 0; }
  html body .section-header { padding: 0 10px; box-sizing: border-box; }
