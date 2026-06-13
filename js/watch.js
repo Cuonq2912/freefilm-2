@@ -1,7 +1,8 @@
 import { API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch } from './ui.js';
+import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle } from './ui.js';
 initSmartHeader();
 initBackToTop();
+initThemeToggle();
 const slug = new URLSearchParams(window.location.search).get('slug');
 const iframePlayer = document.getElementById('iframePlayer');
 const episodeListDiv = document.getElementById('episodeList');
