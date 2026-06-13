@@ -777,7 +777,39 @@ body {
 .logo img { height: 50px; width: auto; object-fit: contain; }
 
 .header-right { 
-    display: none; 
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+:root.light-theme {
+    --bg-color: #fcf4f7;
+    --text-color: #2a1b21;
+    --primary-color: #ff75a0;
+    --glass-bg: #ff75a133;
+    --glass-bg-hover: #ff75a155;
+    --glass-border: #ff75a066;
+    --glass-badge-bg: #ffffffaa;     
+}
+
+.theme-toggle-btn {
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
+    color: var(--text-color);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.theme-toggle-btn:hover {
+    background: var(--glass-bg-hover);
+    transform: scale(1.05);
+    border-color: var(--primary-color);
 }
 
 .main-container { 
@@ -968,7 +1000,10 @@ body {
     html body { width: 100vw; max-width: 100vw; overflow-x: hidden; margin: 0; padding: 0; }
     html body .app-layout, html body main, html body .watch-container { width: 100%; box-sizing: border-box; overflow-x: hidden; padding-top: 150px; padding-bottom: 45px; }
     html body header.glass-header { padding: 5px 0; height: auto; width: 100vw; box-sizing: border-box; }
-    html body .header-container { flex-direction: column; gap: 5px; padding: 0 10px; width: 100%; box-sizing: border-box; align-items: center; }
+    html body .header-container { position: relative; flex-direction: column; gap: 5px; padding: 0 10px; width: 100%; box-sizing: border-box; align-items: center; }
+    html body .header-right { position: absolute; right: 15px; top: 10px; }
+    html body .theme-toggle-btn { width: 35px; height: 35px; }
+    html body .theme-toggle-btn svg { width: 18px; height: 18px; }
     html body a.logo { display: flex; justify-content: center; width: 100%; }
     html body a.logo img { height: 45px; width: auto; max-width: 100%; object-fit: contain; }
     html body main.main-container { display: flex; flex-direction: column; padding-left: 0; padding-right: 0; }

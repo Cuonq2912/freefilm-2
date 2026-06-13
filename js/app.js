@@ -1,5 +1,5 @@
 import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch } from './ui.js';
+import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle } from './ui.js';
 import { fetchMoviesFromApi } from './api.js';
 
 window.selectedFilters = { type: null, genre: [], country: [], year: null };
@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
             intro.remove();
         }
     }
+    initThemeToggle();
 });
 
 const sectionTitle = document.getElementById('sectionTitle');
