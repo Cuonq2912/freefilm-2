@@ -1,6 +1,5 @@
 export const API_BASE = 'https://ophim1.com/v1/api';
 export const fetchOptions = { method: 'GET', headers: { accept: 'application/json' } };
-
 export const GENRES = [
     { name: '⚔️ Hành Động', slug: 'hanh-dong' },
     { name: '❤️ Tình Cảm', slug: 'tinh-cam' },
@@ -25,7 +24,6 @@ export const GENRES = [
     { name: '🎩 Kinh Điển', slug: 'kinh-dien' },
     { name: '🔞 Phim 18+', slug: 'phim-18' }
 ];
-
 export const COUNTRIES = [
     { name: '🇨🇳 Trung Quốc', slug: 'trung-quoc' },
     { name: '🇰🇷 Hàn Quốc', slug: 'han-quoc' },
@@ -39,7 +37,6 @@ export const COUNTRIES = [
     { name: '🇮🇩 Indonesia', slug: 'indonesia' },
     { name: '🇻🇳 Việt Nam', slug: 'viet-nam' }
 ];
-
 export const TYPES = [
     { name: '🔥 Phim Mới', slug: 'phim-moi', mode: 'category' },
     { name: '📺 Phim Bộ', slug: 'phim-bo', mode: 'category' },
@@ -55,8 +52,8 @@ export const TYPES = [
     { name: '👥 Subteam', slug: 'subteam', mode: 'category' },
     { name: '🎟️ Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
 ];
-
 export const YEARS = Array.from({length: 2026 - 2003 + 1}, (_, i) => {
     const y = (2026 - i).toString();
     return { name: y, slug: y };
 });
+

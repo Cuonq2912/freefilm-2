@@ -1,12 +1,9 @@
 import { API_BASE, fetchOptions } from './constants.js';
-
 export function initSmartHeader() {
     let lastScrollTop = 0;
     const header = document.querySelector('.glass-header');
     let ticking = false;
-
     if (!header) return;
-
     window.addEventListener('scroll', () => {
         let scrollTop = window.pageYOffset || document.documentElement.scrollTop;
         if (!ticking) {
@@ -23,35 +20,27 @@ export function initSmartHeader() {
         }
     }, { passive: true });
 }
-
 export function renderMoviesGrid(movies, containerId) {
     const movieGrid = document.getElementById(containerId);
     if (!movieGrid) return;
-    
     movieGrid.innerHTML = '';
-    
     if (!movies || movies.length === 0) {
         movieGrid.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Thử lại nha 🤭</p>';
         return;
     }
-
     movies.forEach(movie => {
         const card = document.createElement('div');
         card.className = 'movie-card';
         card.onclick = () => window.location.href = `watch.html?slug=${movie.slug}`;
-
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
-
         let typeText = 'Phim Bộ'; 
         if (movie.tmdb && movie.tmdb.type) {
             typeText = movie.tmdb.type === 'movie' ? 'Phim Lẻ' : 'Phim Bộ';
         } else if (movie.type === 'single') {
             typeText = 'Phim Lẻ';
         }
-
         let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${movie.episode_current}</span>` : '';
-
         card.innerHTML = `
             <div class="thumb-wrapper">
                 ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="200" height="300" alt="${movie.name}" decoding="async" onerror="this.src='assets/icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
@@ -64,53 +53,39 @@ export function renderMoviesGrid(movies, containerId) {
         `;
         movieGrid.appendChild(card);
     });
-    
     initLazyLoad();
 }
-
 let heroInterval = null;
 let heroObserver = null;
-
 export function renderHero(movies, containerId) {
     const heroGrid = document.getElementById(containerId);
     if (!heroGrid) return;
-    
     if (heroInterval) {
         clearInterval(heroInterval);
     }
-    
     heroGrid.innerHTML = '';
     const heroSection = document.querySelector('.hero-section');
-    
     if (!movies || movies.length === 0) {
         if (heroSection) heroSection.style.display = 'none';
         return;
     }
-    
     if (heroSection) heroSection.style.display = 'block';
-
     const shuffled = [...movies].sort(() => 0.5 - Math.random());
     const top5 = shuffled.slice(0, 5);
-
     const sliderContainer = document.createElement('div');
     sliderContainer.className = 'hero-slider';
-    
     const dotsContainer = document.createElement('div');
     dotsContainer.className = 'hero-dots';
-
     top5.forEach((movie, index) => {
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
-
         const card = document.createElement('div');
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
         card.onclick = () => window.location.href = `watch.html?slug=${movie.slug}`;
-
         card.innerHTML = `
             <div class="hero-poster">
                 <img src="${movie.full_thumb}" decoding="async" width="160" height="240" alt="Thumb">
             </div>
-            
             <div class="hero-details">
                 <h2 class="hero-title">${movie.name}</h2>
                 <span class="hero-score">⭐ ${displayScore}</span>
@@ -120,7 +95,6 @@ export function renderHero(movies, containerId) {
             </div>
         `;
         sliderContainer.appendChild(card);
-
         const dot = document.createElement('div');
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
         dot.style.backgroundImage = `url(${movie.full_thumb})`;        
@@ -130,40 +104,30 @@ export function renderHero(movies, containerId) {
         };
         dotsContainer.appendChild(dot);
     });
-
     heroGrid.appendChild(sliderContainer);
     heroGrid.appendChild(dotsContainer);
-
     let currentIndex = 0;
     const slides = sliderContainer.querySelectorAll('.hero-slide');
     const dots = dotsContainer.querySelectorAll('.hero-dot');
-
     function goToSlide(index) {
         slides[currentIndex].classList.remove('active');
         dots[currentIndex].classList.remove('active');
-        
         currentIndex = index;
-        
         slides[currentIndex].classList.add('active');
         dots[currentIndex].classList.add('active');
-        
         resetInterval();
     }
-
     function nextSlide() {
         let nextIndex = (currentIndex + 1) % top5.length;
         goToSlide(nextIndex);
     }
-
     function resetInterval() {
         clearInterval(heroInterval);
         heroInterval = setInterval(nextSlide, 5000); 
     }
-
     if (heroObserver) {
         heroObserver.disconnect();
     }
-
     heroObserver = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting) {
             resetInterval();
@@ -171,12 +135,10 @@ export function renderHero(movies, containerId) {
             clearInterval(heroInterval);
         }
     });
-
     if (heroSection) {
         heroObserver.observe(heroSection);
     }
 }
-
 export function renderContinueWatching() {
     let item = null;
     try {
@@ -186,20 +148,16 @@ export function renderContinueWatching() {
         console.error("Dữ liệu lịch sử xem bị hỏng:", error);
         localStorage.removeItem('ff_last_watched');
     }
-
     if (!item) return;
-
     let block = document.getElementById('continueWatchingBlock');
     if (!block) {
         block = document.createElement('div');
         block.id = 'continueWatchingBlock';
-        
         const heroSection = document.querySelector('.hero-section');
         if (heroSection) {
             heroSection.parentNode.insertBefore(block, heroSection.nextSibling);
         }
     }
-
     block.innerHTML = `
         <div class="cw-banner" onclick="window.location.href='watch.html?slug=${item.slug}'">
             <div class="cw-info-wrapper">
@@ -209,7 +167,6 @@ export function renderContinueWatching() {
                     <span class="cw-ep">⏱️ Xem tiếp... ${item.epName}</span>
                 </div>
             </div>
-
             <div class="cw-btn-wrapper">
                 <button class="cw-btn">▶ Phát tiếp</button>
             </div>
@@ -217,25 +174,19 @@ export function renderContinueWatching() {
     `;
     initLazyLoad();
 }
-
 export function renderPagination(currentPage, totalPages, containerId, onPageClick) {
     const pagDiv = document.getElementById(containerId);
     if (!pagDiv) return;
-    
     pagDiv.innerHTML = '';
-
     currentPage = Number(currentPage);
     totalPages = Number(totalPages);
-
     if (totalPages <= 1) return;
-
     const prevBtn = document.createElement('button');
     prevBtn.className = 'page-btn';
     prevBtn.innerText = '◀️';
     prevBtn.disabled = currentPage === 1;
     prevBtn.onclick = () => onPageClick(currentPage - 1);
     pagDiv.appendChild(prevBtn);
-
     let pages = [];
     if (totalPages <= 5) {
         for (let i = 1; i <= totalPages; i++) pages.push(i);
@@ -248,7 +199,6 @@ export function renderPagination(currentPage, totalPages, containerId, onPageCli
             pages = [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
         }
     }
-
     pages.forEach(p => {
         if (p === '...') {
             const dots = document.createElement('span');
@@ -263,7 +213,6 @@ export function renderPagination(currentPage, totalPages, containerId, onPageCli
             pagDiv.appendChild(btn);
         }
     });
-
     const nextBtn = document.createElement('button');
     nextBtn.className = 'page-btn';
     nextBtn.innerText = '▶️';
@@ -271,15 +220,12 @@ export function renderPagination(currentPage, totalPages, containerId, onPageCli
     nextBtn.onclick = () => onPageClick(currentPage + 1);
     pagDiv.appendChild(nextBtn);
 }
-
 export function initBackToTop() {
     const btn = document.createElement('button');
     btn.className = 'back-to-top';
     btn.setAttribute('aria-label', 'Lên đầu trang');
     btn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>`;
-    
     document.body.appendChild(btn);
-
     let ticking = false;
     window.addEventListener('scroll', () => {
         if (!ticking) {
@@ -294,28 +240,22 @@ export function initBackToTop() {
             ticking = true;
         }
     }, { passive: true });
-
     btn.addEventListener('click', () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 }
-
 export function initSearch(onEnterCallback) {
     const navPill = document.getElementById('navPill');
     const searchToggleBtn = document.getElementById('searchToggleBtn');
     const closeSearchBtn = document.getElementById('closeSearchBtn');
     const searchInput = document.getElementById('searchInput');
     const liveSearchResults = document.getElementById('liveSearchResults');
-
     if (!searchToggleBtn || !closeSearchBtn || !searchInput || !navPill) return;
-
     let searchTimeout = null;
-
     searchToggleBtn.onclick = () => {
         navPill.classList.add('searching');
         searchInput.focus();
     };
-
     closeSearchBtn.onclick = () => {
         navPill.classList.remove('searching');
         searchInput.value = '';
@@ -324,32 +264,24 @@ export function initSearch(onEnterCallback) {
             liveSearchResults.innerHTML = '';
         }
     };
-
     searchInput.addEventListener('input', (e) => {
         const query = e.target.value.trim();
-
         if (!query) {
             if (liveSearchResults) liveSearchResults.style.display = 'none';
             return;
         }
-
         clearTimeout(searchTimeout);
-
         searchTimeout = setTimeout(async () => {
             try {
                 const res = await fetch(`${API_BASE}/tim-kiem?keyword=${encodeURIComponent(query)}&limit=4`, fetchOptions).then(r => r.json());
                 let items = res.data?.items || res.items || [];
-
                 if (!liveSearchResults) return;
-
                 if (items.length === 0) {
                     liveSearchResults.innerHTML = '<div style="padding: 15px; color: #aaa; text-align: center; font-size: 14px;">Không tìm thấy phim 🥲</div>';
                     liveSearchResults.style.display = 'block';
                     return;
                 }
-
                 let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
-
                 let html = items.slice(0, 4).map(m => {
                     let thumb = m.thumb_url || m.poster_url || '';
                     if (!thumb.startsWith('http')) {
@@ -359,10 +291,8 @@ export function initSearch(onEnterCallback) {
                     }
                     let searchWsrvParams = '&w=100&h=150&q=80';
                     thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${searchWsrvParams}`;
-
                     let year = m.year || 'Đang cập nhật';
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
-
                     return `
                         <a href="watch.html?slug=${m.slug}" class="search-result-item">
                             <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${m.name}" loading="lazy" decoding="async" onerror="this.src='assets/icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
@@ -373,7 +303,6 @@ export function initSearch(onEnterCallback) {
                         </a>
                     `;
                 }).join('');
-
                 liveSearchResults.innerHTML = html;
                 liveSearchResults.style.display = 'block';
             } catch (err) {
@@ -381,14 +310,12 @@ export function initSearch(onEnterCallback) {
             }
         }, 400); 
     });
-
     searchInput.onkeypress = (e) => {
         if (e.key === 'Enter') {
             const query = searchInput.value.trim();
             if (query) {
                 searchInput.blur();
                 if (liveSearchResults) liveSearchResults.style.display = 'none';
-
                 if (onEnterCallback) {
                     onEnterCallback(query);
                 } else {
@@ -397,20 +324,17 @@ export function initSearch(onEnterCallback) {
             }
         }
     };
-
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.search-box') && liveSearchResults) {
             liveSearchResults.style.display = 'none';
         }
     });
-
     searchInput.addEventListener('focus', () => {
         if (searchInput.value.trim() && liveSearchResults && liveSearchResults.innerHTML !== '') {
             liveSearchResults.style.display = 'block';
         }
     });
 }
-
 export function initLazyLoad() {
     const observer = new IntersectionObserver((entries, observer) => {
         entries.forEach(entry => {
@@ -430,19 +354,15 @@ export function initLazyLoad() {
         rootMargin: '100px 0px',
         threshold: 0.1
     });
-
     document.querySelectorAll('img.lazy-load:not(.loaded)').forEach(img => {
         observer.observe(img);
     });
 }
-
 export function initThemeToggle() {
     const themeToggleBtn = document.getElementById('themeToggleBtn');
     if (!themeToggleBtn) return;
-    
     const sunIcon = themeToggleBtn.querySelector('.sun-icon');
     const moonIcon = themeToggleBtn.querySelector('.moon-icon');
-    
     const isLight = document.documentElement.classList.contains('light-theme');
     if (isLight) {
         sunIcon.style.display = 'none';
@@ -451,12 +371,10 @@ export function initThemeToggle() {
         sunIcon.style.display = 'block';
         moonIcon.style.display = 'none';
     }
-
     themeToggleBtn.addEventListener('click', () => {
         document.documentElement.classList.toggle('light-theme');
         const isNowLight = document.documentElement.classList.contains('light-theme');
         localStorage.setItem('theme', isNowLight ? 'light' : 'dark');
-        
         if (isNowLight) {
             sunIcon.style.display = 'none';
             moonIcon.style.display = 'block';
@@ -466,3 +384,4 @@ export function initThemeToggle() {
         }
     });
 }
+

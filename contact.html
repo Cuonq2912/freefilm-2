@@ -6,7 +6,7 @@
     <title>Liên Hệ - FreeFilm</title>
     <link rel="icon" type="image/png" href="assets/icon.png">
     <link rel="canonical" href="https://freefilm.pp.ua/" />
-    <link rel="stylesheet" href="css/freefilm.css">
+    <link rel="stylesheet" href="css/style.css">
     <script>
         if (localStorage.getItem('theme') === 'light') {
             document.documentElement.classList.add('light-theme');
@@ -14,7 +14,6 @@
     </script>
 </head>
 <body>
-
     <header class="glass-header">
         <div class="header-container">
             <a href="/" class="logo">
@@ -36,16 +35,13 @@
             </div>
         </div>
     </header>
-
     <main class="legal-container">
         <div class="legal-panel">
             <h1 class="legal-title">Liên Hệ Với Chúng Tôi</h1>
             <div class="legal-date">Chúng tôi luôn sẵn sàng lắng nghe bạn</div>
-
             <div class="legal-section" style="text-align: center;">
                 <p style="text-align: center;">Nếu bạn có bất kỳ câu hỏi, phản hồi, báo lỗi kỹ thuật hoặc yêu cầu phối hợp xử lý bản quyền (DMCA), xin vui lòng liên hệ với ban quản trị FreeFilm thông qua các kênh chính thức dưới đây. Chúng tôi sẽ cố gắng phản hồi sớm nhất có thể.</p>
             </div>
-
             <div class="contact-grid">
                 <a href="mailto:contact@freefilm.pp.ua" class="contact-card">
                     <div class="contact-icon">
@@ -59,7 +55,6 @@
                         <span class="contact-value">contact@freefilm.pp.ua</span>
                     </div>
                 </a>
-
                 <a href="https://facebook.com/freefilm.pp.ua" target="_blank" rel="noopener noreferrer" class="contact-card">
                     <div class="contact-icon">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -73,7 +68,6 @@
                 </a>
             </div>
         </div>
-
         <div class="ads-responsive-container">
             <div class="ads-pc">
                 <script>
@@ -101,7 +95,6 @@
             </div>
         </div>
     </main>
-
     <footer class="main-footer">
         <div class="footer-container">
             <div class="footer-col brand-col">
@@ -112,7 +105,6 @@
                     Nền tảng cung cấp giao diện trải nghiệm điện ảnh trực tuyến chất lượng cao, mượt mà và hoàn toàn miễn phí.
                 </p>
             </div>
-
             <div class="footer-col links-col">
                 <h4>ĐIỀU HƯỚNG</h4>
                 <ul>
@@ -122,7 +114,6 @@
                     <li><a href="/?category=phim-le&title=Phim%20Lẻ">Phim lẻ</a></li>
                 </ul>
             </div>
-
             <div class="footer-col legal-col">
                 <h4>PHÁP LÝ</h4>
                 <ul>
@@ -131,19 +122,15 @@
                 </ul>
             </div>
         </div>
-
         <div class="footer-content">
             <p>&copy; 2026 Duc <span class="heart">❤️</span> Ngoc. All rights reserved.</p>
         </div>
     </footer>
-
     <script type="module">
         import { initSmartHeader, initBackToTop, initThemeToggle } from './js/ui.js';
-        
         initSmartHeader();
         initBackToTop();
         initThemeToggle();
-        
         document.querySelectorAll('.nav-item[data-slug]').forEach(item => {
             item.onclick = () => {
                 window.location.href = `/?category=${item.dataset.slug}&title=${encodeURIComponent(item.innerText)}`;
@@ -152,3 +139,4 @@
     </script>
 </body>
 </html>
+
