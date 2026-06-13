@@ -35,7 +35,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
             apiTotalPages = dataObj.pagination.totalPages || 1;
         }
         let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, ''); 
-        let wsrvParams = '&w=256&h=384&q=80';
+        let wsrvParams = '&w=190&h=285&q=80';
         const formattedItems = items.map(m => {
             let thumb = m.thumb_url || m.poster_url || '';
             let rawUrl = thumb;

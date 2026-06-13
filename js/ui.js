@@ -43,7 +43,7 @@ export function renderMoviesGrid(movies, containerId) {
         let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${movie.episode_current}</span>` : '';
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="200" height="300" alt="${movie.name}" decoding="async" onerror="this.src='assets/icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
+                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="190" height="285" alt="${movie.name}" decoding="async" onerror="this.src='assets/icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
             </div>
             <h3 class="movie-title">${movie.name}</h3>
             <div class="movie-meta">
@@ -289,7 +289,7 @@ export function initSearch(onEnterCallback) {
                         else if (!thumb.startsWith('/')) thumb = '/' + thumb;
                         thumb = imgDomain + thumb;
                     }
-                    let searchWsrvParams = '&w=100&h=150&q=80';
+                    let searchWsrvParams = '&w=190&h=285&q=80';
                     thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${searchWsrvParams}`;
                     let year = m.year || 'Đang cập nhật';
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');

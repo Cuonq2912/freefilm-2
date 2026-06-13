@@ -117,7 +117,7 @@ async function initPlayerIfNeeded() {
         const plyrContainer = document.querySelector('.plyr');
         if (plyrContainer && !document.querySelector('.plyr-logo')) {
             const logoImg = document.createElement('img');
-            logoImg.src = 'assets/logo.png'; 
+            logoImg.src = 'https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp'; 
             logoImg.alt = 'FreeFilm Watermark';
             logoImg.className = 'plyr-logo';
             plyrContainer.appendChild(logoImg);
@@ -225,7 +225,7 @@ async function fetchRelatedMovies(catSlug) {
                 else if (!thumb.startsWith('/')) thumb = '/' + thumb;
                 thumb = imgDomain + thumb;
             }
-            let wsrvParams = '&w=256&h=384&q=80';
+            let wsrvParams = '&w=190&h=285&q=80';
             m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${wsrvParams}`;
             return m;
         });
@@ -252,7 +252,7 @@ async function fetchDetail() {
                 detailThumb = imgDomain + detailThumb;
             }
             if (detailThumb !== '') {
-                let wsrvParams = '&w=350&h=494&q=80';
+                let wsrvParams = '&w=190&h=285&q=80';
                 detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&output=webp${wsrvParams}`;
             }
             document.getElementById('movieDetailThumb').src = detailThumb;
