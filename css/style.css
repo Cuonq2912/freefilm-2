@@ -264,7 +264,7 @@
  .movie-images-track::-webkit-scrollbar { height: 6px; }
  .movie-images-track::-webkit-scrollbar-track { background: var(--glass-badge-bg); border-radius: 12px; }
  .movie-images-track::-webkit-scrollbar-thumb { background: var(--primary-color); border-radius: 12px; }
- .movie-image-item { flex: 0 0 auto; width: 280px; aspect-ratio: 16/9; border-radius: 12px; border: 2px solid var(--glass-border); object-fit: cover; cursor: pointer; transition: 0.3s; }
+ .movie-image-item { flex: 0 0 auto; width: 280px; height: auto; aspect-ratio: 16/9; border-radius: 12px; border: 2px solid var(--glass-border); object-fit: cover; cursor: pointer; transition: 0.3s; }
  .movie-image-item:hover { transform: scale(1.05); border-color: var(--primary-color); }
  .slider-nav-btn { position: absolute; z-index: 10; background: var(--glass-badge-bg); color: var(--text-color); border: 2px solid var(--glass-border); border-radius: 50%; width: 40px; height: 40px; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; }
  .slider-nav-btn:hover { background: var(--primary-color); color: var(--bg-color); border-color: var(--primary-color); transform: scale(1.1); }

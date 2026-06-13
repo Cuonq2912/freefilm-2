@@ -422,22 +422,29 @@ async function fetchDetail() {
                         imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
                     }
                     let fullImgUrl = imgUrl.replace('w500', 'original');
-                    imagesHtml += `<img src="https://wsrv.nl/?url=${encodeURIComponent(imgUrl)}&output=webp" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
+                    let encUrl = encodeURIComponent(imgUrl);
+                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
                 });
             }
             if (imagesHtml === '') {
-                let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+                let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\\/$/, '');
                 const getFullImg = (path) => {
                     if (!path) return '';
                     if (path.startsWith('http')) return path;
-                    if (!path.includes('uploads/movies/')) path = '/uploads/movies/' + path.replace(/^\//, '');
+                    if (!path.includes('uploads/movies/')) path = '/uploads/movies/' + path.replace(/^\\//, '');
                     else if (!path.startsWith('/')) path = '/' + path;
                     return imgDomain + path;
                 };
                 let thumbFallback = getFullImg(movie.thumb_url);
                 let posterFallback = getFullImg(movie.poster_url);
-                if (thumbFallback) imagesHtml += `<img src="https://wsrv.nl/?url=${encodeURIComponent(thumbFallback)}&output=webp" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${thumbFallback}', '_blank')">`;
-                if (posterFallback) imagesHtml += `<img src="https://wsrv.nl/?url=${encodeURIComponent(posterFallback)}&output=webp" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${posterFallback}', '_blank')">`;
+                if (thumbFallback) {
+                    let encUrl = encodeURIComponent(thumbFallback);
+                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${thumbFallback}', '_blank')">`;
+                }
+                if (posterFallback && posterFallback !== thumbFallback) {
+                    let encUrl = encodeURIComponent(posterFallback);
+                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${posterFallback}', '_blank')">`;
+                }
             }
         if (imagesHtml !== '') {
             imagesList.innerHTML = `
