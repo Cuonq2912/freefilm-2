@@ -1,5 +1,5 @@
 import { API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle } from './ui.js';
+import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML } from './ui.js';
 initSmartHeader();
 initBackToTop();
 initThemeToggle();
@@ -41,7 +41,7 @@ if (btnTrailer) {
             trailerIframe.src = embedUrl;
             trailerModal.classList.add('show');
         } else {
-            alert('Phim này chưa có Trailer!');
+            showToast('Phim này chưa có Trailer!', 'warning');
         }
     };
 }
@@ -181,7 +181,7 @@ async function playVideo(index) {
             });
             hls.on(Hls.Events.ERROR, (event, data) => {
                 if (data.fatal) {
-                    alert('Server M3U8 đang quá tải hoặc link hỏng. Bạn hãy chọn Server 2 để xem tạm nhé 🥲');
+                    showToast('Server M3U8 đang quá tải hoặc link hỏng. Hãy chọn Server 2 để xem tạm nhé 🥲', 'error', 5000);
                     hls.destroy();
                 }
             });
@@ -287,12 +287,15 @@ async function fetchDetail() {
             };
             let schemaScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
             if (schemaScore > 0) {
-                schemaData.aggregateRating = {
-                    "@type": "AggregateRating",
-                    "ratingValue": schemaScore,
-                    "bestRating": "10",
-                    "ratingCount": movie.imdb?.vote_count || movie.tmdb?.vote_count || Math.floor(Math.random() * (500 - 50 + 1)) + 50 
-                };
+                let ratingCount = movie.imdb?.vote_count || movie.tmdb?.vote_count || 0;
+                if (ratingCount > 0) {
+                    schemaData.aggregateRating = {
+                        "@type": "AggregateRating",
+                        "ratingValue": schemaScore,
+                        "bestRating": "10",
+                        "ratingCount": ratingCount
+                    };
+                }
             }
             const scriptSchema = document.createElement('script');
             scriptSchema.id = 'seo-schema';
@@ -309,7 +312,7 @@ async function fetchDetail() {
                 <div><span>Tập:</span> ${movie.episode_current || '?'} / ${movie.episode_total || '?'}</div>
                 <div><span>Định dạng:</span> ${movie.quality || ''} ${movie.lang ? '- ' + movie.lang : ''}</div>
             `;
-            document.getElementById('movieDesc').innerHTML = movie.content || "Chưa có mô tả chi tiết.";
+            document.getElementById('movieDesc').innerHTML = sanitizeHTML(movie.content) || "Chưa có mô tả chi tiết.";
             let episodesArray = movie.episodes || resPhim.episodes;
             if (episodesArray && episodesArray.length > 0) {
                 let newServers = [];

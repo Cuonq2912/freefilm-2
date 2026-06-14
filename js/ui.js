@@ -25,13 +25,14 @@ export function renderMoviesGrid(movies, containerId) {
     if (!movieGrid) return;
     movieGrid.innerHTML = '';
     if (!movies || movies.length === 0) {
-        movieGrid.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Thử lại nha 🤭</p>';
+        movieGrid.innerHTML = '<div class="error-state"><div class="error-state-icon">🍿</div><div class="error-state-text">Không tìm thấy phim nào. Thử lại nha!</div></div>';
         return;
     }
     movies.forEach(movie => {
-        const card = document.createElement('div');
+        const card = document.createElement('a');
         card.className = 'movie-card';
-        card.onclick = () => window.location.href = `watch.html?slug=${movie.slug}`;
+        card.href = `watch.html?slug=${movie.slug}`;
+        card.setAttribute('aria-label', `Xem phim ${movie.name}`);
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
         let typeText = 'Phim Bộ'; 
@@ -79,12 +80,13 @@ export function renderHero(movies, containerId) {
     top5.forEach((movie, index) => {
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
-        const card = document.createElement('div');
+        const card = document.createElement('a');
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
-        card.onclick = () => window.location.href = `watch.html?slug=${movie.slug}`;
+        card.href = `watch.html?slug=${movie.slug}`;
+        card.setAttribute('aria-label', `Xem phim ${movie.name}`);
         card.innerHTML = `
             <div class="hero-poster">
-                <img src="${movie.full_thumb}" decoding="async" width="160" height="240" alt="Thumb">
+                <img src="${movie.full_thumb}" decoding="async" width="160" height="240" alt="${movie.name}">
             </div>
             <div class="hero-details">
                 <h2 class="hero-title">${movie.name}</h2>
@@ -138,6 +140,18 @@ export function renderHero(movies, containerId) {
     if (heroSection) {
         heroObserver.observe(heroSection);
     }
+    heroGrid.setAttribute('tabindex', '0');
+    heroGrid.setAttribute('aria-roledescription', 'carousel');
+    heroGrid.setAttribute('aria-label', 'Phim nổi bật');
+    heroGrid.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goToSlide((currentIndex + 1) % top5.length);
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goToSlide((currentIndex - 1 + top5.length) % top5.length);
+        }
+    });
 }
 export function renderContinueWatching() {
     let item = null;
@@ -383,5 +397,53 @@ export function initThemeToggle() {
             moonIcon.style.display = 'none';
         }
     });
+}
+export function showToast(message, type = 'info', duration = 3500) {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    const icons = { info: 'ℹ️', error: '❌', success: '✅', warning: '⚠️' };
+    toast.innerHTML = `<span class="toast-icon">${icons[type] || icons.info}</span><span class="toast-msg">${message}</span>`;
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('show'));
+    setTimeout(() => {
+        toast.classList.remove('show');
+        toast.classList.add('hide');
+        toast.addEventListener('transitionend', () => toast.remove(), { once: true });
+    }, duration);
+}
+export function sanitizeHTML(html) {
+    if (!html) return '';
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    div.querySelectorAll('script, iframe, object, embed, form, input, link, style').forEach(el => el.remove());
+    div.querySelectorAll('*').forEach(el => {
+        for (const attr of [...el.attributes]) {
+            if (attr.name.startsWith('on') || attr.name === 'srcdoc' || (attr.name === 'href' && attr.value.trim().toLowerCase().startsWith('javascript:'))) {
+                el.removeAttribute(attr.name);
+            }
+        }
+    });
+    return div.innerHTML;
+}
+export function renderSkeletonGrid(containerId, count = 12) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    let html = '';
+    for (let i = 0; i < count; i++) {
+        html += `
+            <div class="movie-card skeleton-card">
+                <div class="thumb-wrapper skeleton-thumb"></div>
+                <div class="skeleton-title"></div>
+            </div>
+        `;
+    }
+    container.innerHTML = html;
 }
 

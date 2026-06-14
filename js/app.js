@@ -1,12 +1,11 @@
 import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle } from './ui.js';
+import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle, renderSkeletonGrid, showToast } from './ui.js';
 import { fetchMoviesFromApi } from './api.js';
 window.selectedFilters = { type: null, genre: [], country: [], year: null };
 document.addEventListener('DOMContentLoaded', () => {
     initSmartHeader();
     initBackToTop();
     renderContinueWatching();
-    initSearch();
     loadWibuSection();
     const intro = document.getElementById('siteIntro');
     if (intro) {
@@ -175,7 +174,7 @@ async function displayHomePage(page) {
     isLoading = true;
     const movieGridEl = document.getElementById('movieGrid');
     if (movieGridEl) {
-        movieGridEl.innerHTML = '<div class="loader-container"><div class="spinner"></div><div class="loader-text">Đang tải phim mới... 🍿</div></div>';
+        renderSkeletonGrid('movieGrid', 12);
     }
     document.getElementById('pagination').innerHTML = '';
     try {
@@ -206,6 +205,7 @@ async function displayHomePage(page) {
     } catch (error) {
         console.error("Lỗi tải trang chủ:", error);
         renderMoviesGrid([], 'movieGrid');
+        showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
     }
     isLoading = false;
 }
@@ -213,7 +213,7 @@ async function displayPage(page) {
     if (isLoading) return;
     isLoading = true;
     const movieGridEl = document.getElementById('movieGrid');
-    movieGridEl.innerHTML = '<div class="loader-container"><div class="spinner"></div><div class="loader-text">Hơi lâu, chờ xíu nha 🤭</div></div>';    
+    renderSkeletonGrid('movieGrid', 12);    
     document.getElementById('pagination').innerHTML = '';
     const heroSection = document.querySelector('.hero-section');
     const cwBlock = document.getElementById('continueWatchingBlock');
@@ -242,7 +242,8 @@ async function displayPage(page) {
         }
     } catch (error) { 
         console.error(error); 
-        renderMoviesGrid([], 'movieGrid'); 
+        renderMoviesGrid([], 'movieGrid');
+        showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
     }
     isLoading = false;
 }
