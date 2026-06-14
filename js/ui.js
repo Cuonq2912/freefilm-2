@@ -1,4 +1,4 @@
-import { API_BASE, fetchOptions } from './constants.js';
+import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, HERO_INTERVAL, SEARCH_DEBOUNCE } from './constants.js';
 export function initSmartHeader() {
     let lastScrollTop = 0;
     const header = document.querySelector('.glass-header');
@@ -125,7 +125,7 @@ export function renderHero(movies, containerId) {
     }
     function resetInterval() {
         clearInterval(heroInterval);
-        heroInterval = setInterval(nextSlide, 5000); 
+        heroInterval = setInterval(nextSlide, HERO_INTERVAL); 
     }
     if (heroObserver) {
         heroObserver.disconnect();
@@ -173,7 +173,7 @@ export function renderContinueWatching() {
         }
     }
     block.innerHTML = `
-        <div class="cw-banner" onclick="window.location.href='watch.html?slug=${item.slug}'">
+        <div class="cw-banner">
             <div class="cw-info-wrapper">
                 <img data-src="${item.thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="cw-thumb lazy-load" width="50" height="75" alt="${item.name}" decoding="async">
                 <div class="cw-text">
@@ -186,6 +186,10 @@ export function renderContinueWatching() {
             </div>
         </div>
     `;
+    const banner = block.querySelector('.cw-banner');
+    if (banner) {
+        banner.onclick = () => window.location.href = `watch.html?slug=${encodeURIComponent(item.slug)}`;
+    }
     initLazyLoad();
 }
 export function renderPagination(currentPage, totalPages, containerId, onPageClick) {
@@ -298,13 +302,8 @@ export function initSearch(onEnterCallback) {
                 let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
                 let html = items.slice(0, 4).map(m => {
                     let thumb = m.thumb_url || m.poster_url || '';
-                    if (!thumb.startsWith('http')) {
-                        if (!thumb.includes('uploads/movies/')) thumb = '/uploads/movies/' + thumb.replace(/^\//, '');
-                        else if (!thumb.startsWith('/')) thumb = '/' + thumb;
-                        thumb = imgDomain + thumb;
-                    }
-                    let searchWsrvParams = '&w=190&h=285&q=80';
-                    thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${searchWsrvParams}`;
+                    thumb = resolveThumbUrl(thumb, imgDomain);
+                    thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${WSRV_PARAMS}`;
                     let year = m.year || 'Đang cập nhật';
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
                     return `
@@ -322,7 +321,7 @@ export function initSearch(onEnterCallback) {
             } catch (err) {
                 console.error("Lỗi Live Search:", err);
             }
-        }, 400); 
+        }, SEARCH_DEBOUNCE); 
     });
     searchInput.onkeypress = (e) => {
         if (e.key === 'Enter') {
@@ -431,6 +430,9 @@ export function sanitizeHTML(html) {
         }
     });
     return div.innerHTML;
+}
+export function escapeHTML(str) {
+    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 export function renderSkeletonGrid(containerId, count = 12) {
     const container = document.getElementById(containerId);

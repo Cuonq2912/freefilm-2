@@ -1,4 +1,4 @@
-import { API_BASE, fetchOptions } from './constants.js';
+import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl } from './constants.js';
 export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}) {
     let apiUrl = '';
     let params = new URLSearchParams({ page: apiPageToFetch, limit: 24 });
@@ -35,18 +35,10 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
             apiTotalPages = dataObj.pagination.totalPages || 1;
         }
         let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, ''); 
-        let wsrvParams = '&w=190&h=285&q=80';
         const formattedItems = items.map(m => {
             let thumb = m.thumb_url || m.poster_url || '';
-            let rawUrl = thumb;
-            if (!thumb.startsWith('http')) {
-                let path = thumb.startsWith('/') ? thumb : '/' + thumb;
-                if (!path.includes('/uploads/movies/')) {
-                    path = '/uploads/movies' + path;
-                }
-                rawUrl = imgDomain + path;
-            }
-            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp${wsrvParams}`;
+            let rawUrl = resolveThumbUrl(thumb, imgDomain);
+            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp${WSRV_PARAMS}`;
             return m;
         });
         return { items: formattedItems, totalPages: apiTotalPages };

@@ -54,6 +54,10 @@ body {
     visibility: hidden;
 }
 
+html.no-intro #siteIntro {
+    display: none !important;
+}
+
 .intro-logo-anim {
     height: 120px;
     width: auto;

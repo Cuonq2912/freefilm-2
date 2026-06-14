@@ -57,3 +57,18 @@ export const YEARS = Array.from({length: 2026 - 2003 + 1}, (_, i) => {
     return { name: y, slug: y };
 });
 
+export const SEARCH_DEBOUNCE = 400;
+export const HERO_INTERVAL = 5000;
+export const EP_CHUNK_SIZE = 50;
+export const WSRV_PARAMS = '&w=190&h=285&q=80';
+
+export function resolveThumbUrl(thumbUrl, imgDomain = 'https://img.ophim.live') {
+    if (!thumbUrl) return '';
+    if (thumbUrl.startsWith('http')) return thumbUrl;
+    let path = thumbUrl.startsWith('/') ? thumbUrl : '/' + thumbUrl;
+    if (!path.includes('/uploads/movies/')) {
+        path = '/uploads/movies' + path;
+    }
+    return imgDomain.replace(/\/$/, '') + path;
+}
+

@@ -1,7 +1,9 @@
 import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.js';
 import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle, renderSkeletonGrid, showToast } from './ui.js';
 import { fetchMoviesFromApi } from './api.js';
-window.selectedFilters = { type: null, genre: [], country: [], year: null };
+const AppState = {
+    selectedFilters: { type: null, genre: [], country: [], year: null }
+};
 document.addEventListener('DOMContentLoaded', () => {
     initSmartHeader();
     initBackToTop();
@@ -79,6 +81,37 @@ function initCountries() {
         countryContainer.appendChild(pill);
     });
 }
+function createPills(dataArray, containerId, filterKey, isMulti = false) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '';
+    dataArray.forEach(item => {
+        const pill = document.createElement('div');
+        pill.className = 'genre-pill';
+        pill.innerText = item.name;
+        pill.onclick = () => {
+            if (isMulti) {
+                if (pill.classList.contains('selected')) {
+                    pill.classList.remove('selected');
+                    AppState.selectedFilters[filterKey] = AppState.selectedFilters[filterKey].filter(x => x.slug !== item.slug);
+                } else {
+                    pill.classList.add('selected');
+                    AppState.selectedFilters[filterKey].push({ slug: item.slug, name: item.name.replace(/[^a-zA-ZÀ-ỹ0-9\s+]/g, '').trim() });
+                }
+            } else {
+                if (pill.classList.contains('selected')) {
+                    pill.classList.remove('selected');
+                    AppState.selectedFilters[filterKey] = null;
+                } else {
+                    container.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('selected'));
+                    pill.classList.add('selected');
+                    AppState.selectedFilters[filterKey] = { slug: item.slug, name: item.name.replace(/[^a-zA-ZÀ-ỹ0-9\s+]/g, '').trim() };
+                }
+            }
+        };
+        container.appendChild(pill);
+    });
+}
 function initFilterModal() {
     const modal = document.getElementById('filterModal');
     const btnOpen = document.getElementById('openFilterBtn');
@@ -99,37 +132,6 @@ function initFilterModal() {
             document.body.style.overflow = '';
         }
     };
-function createPills(dataArray, containerId, filterKey, isMulti = false) {
-        const container = document.getElementById(containerId);
-        if (!container) return;
-        container.innerHTML = '';
-        dataArray.forEach(item => {
-            const pill = document.createElement('div');
-            pill.className = 'genre-pill';
-            pill.innerText = item.name;
-            pill.onclick = () => {
-                if (isMulti) {
-                    if (pill.classList.contains('selected')) {
-                        pill.classList.remove('selected');
-                        window.selectedFilters[filterKey] = window.selectedFilters[filterKey].filter(x => x.slug !== item.slug);
-                    } else {
-                        pill.classList.add('selected');
-                        window.selectedFilters[filterKey].push({ slug: item.slug, name: item.name.replace(/[^a-zA-ZÀ-ỹ0-9\s+]/g, '').trim() });
-                    }
-                } else {
-                    if (pill.classList.contains('selected')) {
-                        pill.classList.remove('selected');
-                        window.selectedFilters[filterKey] = null;
-                    } else {
-                        container.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('selected'));
-                        pill.classList.add('selected');
-                        window.selectedFilters[filterKey] = { slug: item.slug, name: item.name.replace(/[^a-zA-ZÀ-ỹ0-9\s+]/g, '').trim() };
-                    }
-                }
-            };
-            container.appendChild(pill);
-        });
-    }
     createPills(TYPES, 'modalTypes', 'type', false);
     createPills(GENRES, 'modalGenres', 'genre', true);
     createPills(COUNTRIES, 'modalCountries', 'country', true);
@@ -139,10 +141,10 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
             modal.classList.remove('show'); 
             document.body.style.overflow = '';
             let titleParts = [];
-            if(window.selectedFilters.type) titleParts.push(window.selectedFilters.type.name);
-            if(window.selectedFilters.genre && window.selectedFilters.genre.length > 0) titleParts.push(window.selectedFilters.genre.map(g => g.name).join(', '));
-            if(window.selectedFilters.country && window.selectedFilters.country.length > 0) titleParts.push(window.selectedFilters.country.map(c => c.name).join(', '));
-            if(window.selectedFilters.year) titleParts.push(window.selectedFilters.year.name);
+            if(AppState.selectedFilters.type) titleParts.push(AppState.selectedFilters.type.name);
+            if(AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) titleParts.push(AppState.selectedFilters.genre.map(g => g.name).join(', '));
+            if(AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) titleParts.push(AppState.selectedFilters.country.map(c => c.name).join(', '));
+            if(AppState.selectedFilters.year) titleParts.push(AppState.selectedFilters.year.name);
             if (titleParts.length === 0) {
                 setMode('new', '', 'Tớ vừa chôm về');
                 return;
@@ -155,7 +157,7 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
 function setMode(mode, query, title, isMultiFilter = false) {
     if (isLoading) return;
     if (!isMultiFilter) {
-        window.selectedFilters = { type: null, genre: [], country: [], year: null };
+        AppState.selectedFilters = { type: null, genre: [], country: [], year: null };
         document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
             pill.classList.remove('selected');
         });
@@ -225,10 +227,10 @@ async function displayPage(page) {
         let apiFilters = {};
         if (currentMode === 'filter') {
             apiFilters = {
-                type: window.selectedFilters.type?.slug || '',
-                genre: window.selectedFilters.genre.map(g => g.slug).join(','),
-                country: window.selectedFilters.country.map(c => c.slug).join(','),
-                year: window.selectedFilters.year?.slug || ''
+                type: AppState.selectedFilters.type?.slug || '',
+                genre: AppState.selectedFilters.genre.map(g => g.slug).join(','),
+                country: AppState.selectedFilters.country.map(c => c.slug).join(','),
+                year: AppState.selectedFilters.year?.slug || ''
             };
         }
         const { items, totalPages } = await fetchMoviesFromApi(currentMode, currentQuery, page, apiFilters);
@@ -267,7 +269,7 @@ async function loadWibuSection() {
     }
     if (btnMore) {
         btnMore.onclick = () => {
-            window.selectedFilters = {
+            AppState.selectedFilters = {
                 type: { slug: 'hoat-hinh', name: 'Hoạt Hình' },
                 genre: [],
                 country: [{ slug: 'nhat-ban', name: 'Nhật Bản' }],

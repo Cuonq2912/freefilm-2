@@ -1,5 +1,5 @@
-import { API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML } from './ui.js';
+import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, EP_CHUNK_SIZE } from './constants.js';
+import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML, escapeHTML } from './ui.js';
 initSmartHeader();
 initBackToTop();
 initThemeToggle();
@@ -68,7 +68,7 @@ if (btnReload) {
 }
 let player = null;
 let hls = null;
-let isPlayerLoading = false;
+let playerInitPromise = null;
 function loadScript(src) {
     return new Promise((resolve, reject) => {
         if (document.querySelector(`script[src="${src}"]`)) return resolve();
@@ -86,44 +86,42 @@ function loadStyle(href) {
     link.href = href;
     document.head.appendChild(link);
 }
-async function initPlayerIfNeeded() {
-    if (player) return;
-    if (isPlayerLoading) {
-        while (isPlayerLoading) await new Promise(r => setTimeout(r, 100));
-        return;
-    }
-    isPlayerLoading = true;
-    loadStyle('https://cdn.plyr.io/3.7.8/plyr.css');
-    await Promise.all([
-        loadScript('https://cdn.plyr.io/3.7.8/plyr.polyfilled.js'),
-        loadScript('https://cdn.jsdelivr.net/npm/hls.js@1')
-    ]);
-    const videoElement = document.getElementById('myPlayer');
-    if (!videoElement) {
-        isPlayerLoading = false;
-        return;
-    }
-    player = new Plyr(videoElement, {
-        controls: ['play-large', 'rewind', 'play', 'fast-forward', 'progress', 'current-time', 'duration', 'settings', 'pip', 'airplay', 'fullscreen'],
-        seekTime: 10,
-        fullscreen: { iosNative: true },
-        i18n: { 
-            speed: 'Tốc độ', quality: 'Chất lượng', normal: 'Bình thường', rewind: 'Tua lại 10s', fastForward: 'Tua tới 10s',
-            settings: 'Cài đặt', pip: 'Hình trong hình', enterFullscreen: 'Toàn màn hình', exitFullscreen: 'Thoát toàn màn hình',
-            play: 'Phát', pause: 'Tạm dừng'
+function initPlayerIfNeeded() {
+    if (player) return Promise.resolve();
+    if (playerInitPromise) return playerInitPromise;
+    
+    playerInitPromise = (async () => {
+        loadStyle('https://cdn.plyr.io/3.7.8/plyr.css');
+        await Promise.all([
+            loadScript('https://cdn.plyr.io/3.7.8/plyr.polyfilled.js'),
+            loadScript('https://cdn.jsdelivr.net/npm/hls.js@1')
+        ]);
+        const videoElement = document.getElementById('myPlayer');
+        if (!videoElement) {
+            return;
         }
-    });
-    player.on('ready', () => {
-        const plyrContainer = document.querySelector('.plyr');
-        if (plyrContainer && !document.querySelector('.plyr-logo')) {
-            const logoImg = document.createElement('img');
-            logoImg.src = 'assets/logo.webp'; 
-            logoImg.alt = 'FreeFilm Watermark';
-            logoImg.className = 'plyr-logo';
-            plyrContainer.appendChild(logoImg);
-        }
-    });
-    isPlayerLoading = false;
+        player = new Plyr(videoElement, {
+            controls: ['play-large', 'rewind', 'play', 'fast-forward', 'progress', 'current-time', 'duration', 'settings', 'pip', 'airplay', 'fullscreen'],
+            seekTime: 10,
+            fullscreen: { iosNative: true },
+            i18n: { 
+                speed: 'Tốc độ', quality: 'Chất lượng', normal: 'Bình thường', rewind: 'Tua lại 10s', fastForward: 'Tua tới 10s',
+                settings: 'Cài đặt', pip: 'Hình trong hình', enterFullscreen: 'Toàn màn hình', exitFullscreen: 'Thoát toàn màn hình',
+                play: 'Phát', pause: 'Tạm dừng'
+            }
+        });
+        player.on('ready', () => {
+            const plyrContainer = document.querySelector('.plyr');
+            if (plyrContainer && !document.querySelector('.plyr-logo')) {
+                const logoImg = document.createElement('img');
+                logoImg.src = 'assets/logo.webp'; 
+                logoImg.alt = 'FreeFilm Watermark';
+                logoImg.className = 'plyr-logo';
+                plyrContainer.appendChild(logoImg);
+            }
+        });
+    })();
+    return playerInitPromise;
 }
 let lastSaveTime = 0;
 function saveLastWatched() {
@@ -220,13 +218,8 @@ async function fetchRelatedMovies(catSlug) {
         let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
         related = related.map(m => {
             let thumb = m.thumb_url || m.poster_url || '';
-            if (!thumb.startsWith('http')) {
-                if (!thumb.includes('uploads/movies/')) thumb = '/uploads/movies/' + thumb.replace(/^\//, '');
-                else if (!thumb.startsWith('/')) thumb = '/' + thumb;
-                thumb = imgDomain + thumb;
-            }
-            let wsrvParams = '&w=190&h=285&q=80';
-            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${wsrvParams}`;
+            thumb = resolveThumbUrl(thumb, imgDomain);
+            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${WSRV_PARAMS}`;
             return m;
         });
         renderMoviesGrid(related, 'relatedMoviesGrid');
@@ -246,14 +239,9 @@ async function fetchDetail() {
             document.getElementById('movieTitle').innerText = movie.name;
             let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
             let detailThumb = movie.thumb_url || movie.poster_url || '';
-            if (!detailThumb.startsWith('http')) {
-                if (!detailThumb.includes('uploads/movies/')) detailThumb = '/uploads/movies/' + detailThumb.replace(/^\//, '');
-                else if (!detailThumb.startsWith('/')) detailThumb = '/' + detailThumb;
-                detailThumb = imgDomain + detailThumb;
-            }
+            detailThumb = resolveThumbUrl(detailThumb, imgDomain);
             if (detailThumb !== '') {
-                let wsrvParams = '&w=190&h=285&q=80';
-                detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&output=webp${wsrvParams}`;
+                detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&output=webp${WSRV_PARAMS}`;
             }
             document.getElementById('movieDetailThumb').src = detailThumb;
             currentMovieName = movie.name; 
@@ -270,6 +258,8 @@ async function fetchDetail() {
             if (ogDesc) ogDesc.content = shortDesc;
             if (ogImage) ogImage.content = detailThumb;
             if (ogUrl) ogUrl.content = window.location.href;             
+            let canonicalEl = document.querySelector('link[rel="canonical"]');
+            if (canonicalEl) canonicalEl.href = window.location.href;
             movieTrailerUrl = movie.trailer_url || '';
             const oldSchema = document.getElementById('seo-schema');
             if (oldSchema) oldSchema.remove();
@@ -305,12 +295,12 @@ async function fetchDetail() {
             let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
             document.getElementById('movieTmdbScore').innerText = `⭐ Điểm đánh giá: ${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}`;
             document.getElementById('movieMetaInfo').innerHTML = `
-                <div><span>Đạo diễn:</span> ${movie.director && movie.director.length ? movie.director.join(', ') : 'Đang cập nhật'}</div>
-                <div><span>Quốc gia:</span> ${movie.country && movie.country.length ? movie.country.map(c => c.name).join(', ') : 'Đang cập nhật'}</div>
-                <div><span>Năm phát hành:</span> ${movie.year || 'Đang cập nhật'}</div>
-                <div><span>Thời lượng:</span> ${movie.time || 'Đang cập nhật'}</div>
-                <div><span>Tập:</span> ${movie.episode_current || '?'} / ${movie.episode_total || '?'}</div>
-                <div><span>Định dạng:</span> ${movie.quality || ''} ${movie.lang ? '- ' + movie.lang : ''}</div>
+                <div><span>Đạo diễn:</span> ${escapeHTML(movie.director && movie.director.length ? movie.director.join(', ') : 'Đang cập nhật')}</div>
+                <div><span>Quốc gia:</span> ${escapeHTML(movie.country && movie.country.length ? movie.country.map(c => c.name).join(', ') : 'Đang cập nhật')}</div>
+                <div><span>Năm phát hành:</span> ${escapeHTML(movie.year || 'Đang cập nhật')}</div>
+                <div><span>Thời lượng:</span> ${escapeHTML(movie.time || 'Đang cập nhật')}</div>
+                <div><span>Tập:</span> ${escapeHTML(movie.episode_current || '?')} / ${escapeHTML(movie.episode_total || '?')}</div>
+                <div><span>Định dạng:</span> ${escapeHTML(movie.quality || '')} ${escapeHTML(movie.lang ? '- ' + movie.lang : '')}</div>
             `;
             document.getElementById('movieDesc').innerHTML = sanitizeHTML(movie.content) || "Chưa có mô tả chi tiết.";
             let episodesArray = movie.episodes || resPhim.episodes;
@@ -337,7 +327,7 @@ async function fetchDetail() {
                     if (historyIndex !== -1) targetIndex = historyIndex;
                     function renderChunk(startIndex) {
                         episodeListDiv.innerHTML = '';
-                        let endIndex = Math.min(startIndex + 50, currentEpList.length);
+                        let endIndex = Math.min(startIndex + EP_CHUNK_SIZE, currentEpList.length);
                         for (let i = startIndex; i < endIndex; i++) {
                             let tap = currentEpList[i];
                             const btn = document.createElement('button');
@@ -347,11 +337,11 @@ async function fetchDetail() {
                             episodeListDiv.appendChild(btn);
                         }
                     }
-                    if (currentEpList.length > 50) {
+                    if (currentEpList.length > EP_CHUNK_SIZE) {
                         const rangeDiv = document.createElement('div');
                         rangeDiv.id = 'rangeSelector';
-                        for (let i = 0; i < currentEpList.length; i += 50) {
-                            let end = Math.min(i + 50, currentEpList.length);
+                        for (let i = 0; i < currentEpList.length; i += EP_CHUNK_SIZE) {
+                            let end = Math.min(i + EP_CHUNK_SIZE, currentEpList.length);
                             let btnRange = document.createElement('button');
                             btnRange.className = 'ep-btn';
                             let firstEpName = currentEpList[i].name || (i + 1);
@@ -376,7 +366,7 @@ async function fetchDetail() {
                             }, 50);
                         }
                     }
-                    let initialStart = Math.floor(targetIndex / 50) * 50;
+                    let initialStart = Math.floor(targetIndex / EP_CHUNK_SIZE) * EP_CHUNK_SIZE;
                     renderChunk(initialStart);
                     const targetBtn = episodeListDiv.children[targetIndex - initialStart];
                     if (targetBtn) playVideo(targetIndex);
@@ -431,13 +421,7 @@ async function fetchDetail() {
             }
             if (imagesHtml === '') {
                 let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
-                const getFullImg = (path) => {
-                    if (!path) return '';
-                    if (path.startsWith('http')) return path;
-                    if (!path.includes('uploads/movies/')) path = '/uploads/movies/' + path.replace(/^\//, '');
-                    else if (!path.startsWith('/')) path = '/' + path;
-                    return imgDomain + path;
-                };
+                const getFullImg = (path) => resolveThumbUrl(path, imgDomain);
                 let thumbFallback = getFullImg(movie.thumb_url);
                 let posterFallback = getFullImg(movie.poster_url);
                 if (thumbFallback) {
