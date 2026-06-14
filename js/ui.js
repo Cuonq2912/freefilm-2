@@ -43,7 +43,7 @@ export function renderMoviesGrid(movies, containerId) {
         let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${movie.episode_current}</span>` : '';
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="190" height="285" alt="${movie.name}" decoding="async" onerror="this.src='assets/icon.png'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
+                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="190" height="285" alt="${movie.name}" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
             </div>
             <h3 class="movie-title">${movie.name}</h3>
             <div class="movie-meta">
@@ -295,7 +295,7 @@ export function initSearch(onEnterCallback) {
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
                     return `
                         <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                            <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${m.name}" loading="lazy" decoding="async" onerror="this.src='assets/icon.png'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
+                            <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${m.name}" loading="lazy" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
                             <div class="search-result-info">
                                 <div class="search-result-title">${m.name}</div>
                                 <div class="search-result-meta">${year} • ${type}</div>

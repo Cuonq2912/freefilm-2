@@ -117,7 +117,7 @@ async function initPlayerIfNeeded() {
         const plyrContainer = document.querySelector('.plyr');
         if (plyrContainer && !document.querySelector('.plyr-logo')) {
             const logoImg = document.createElement('img');
-            logoImg.src = 'https://wsrv.nl/?url=freefilm.pp.ua/assets/logo.png&w=881&h=120&output=webp'; 
+            logoImg.src = 'assets/logo.webp'; 
             logoImg.alt = 'FreeFilm Watermark';
             logoImg.className = 'plyr-logo';
             plyrContainer.appendChild(logoImg);
