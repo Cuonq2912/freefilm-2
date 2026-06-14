@@ -2156,3 +2156,9 @@ body {
     font-size: 16px;
     border-radius: 12px;
 }
+
+.light-theme .logo img,
+.light-theme .intro-logo-anim,
+.light-theme .plyr-logo {
+    content: url('../assets/logo.webp');
+}

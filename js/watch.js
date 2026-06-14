@@ -117,7 +117,7 @@ async function initPlayerIfNeeded() {
         const plyrContainer = document.querySelector('.plyr');
         if (plyrContainer && !document.querySelector('.plyr-logo')) {
             const logoImg = document.createElement('img');
-            logoImg.src = 'assets/logo.webp'; 
+            logoImg.src = 'assets/logo-dark.webp'; 
             logoImg.alt = 'FreeFilm Watermark';
             logoImg.className = 'plyr-logo';
             plyrContainer.appendChild(logoImg);
