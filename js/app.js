@@ -1,6 +1,6 @@
-import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.js';
-import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle, renderSkeletonGrid, showToast } from './ui.js';
-import { fetchMoviesFromApi } from './api.js';
+import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.min.js';
+import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle, renderSkeletonGrid, showToast } from './ui.min.js';
+import { fetchMoviesFromApi } from './api.min.js';
 const AppState = {
     selectedFilters: { type: null, genre: [], country: [], year: null }
 };
@@ -15,13 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const hideIntro = () => {
                 intro.classList.add('hidden');
                 sessionStorage.setItem('introPlayed', 'true');
-                setTimeout(() => intro.remove(), 400); 
+                setTimeout(() => intro.remove(), 400);
             };
             const startTime = Date.now();
             window.addEventListener('load', () => {
                 const elapsed = Date.now() - startTime;
                 const waitTime = Math.max(0, 150 - elapsed);
-                setTimeout(hideIntro, waitTime); 
+                setTimeout(hideIntro, waitTime);
             });
             setTimeout(hideIntro, 800);
         } else {
@@ -53,7 +53,7 @@ function initGenres() {
     genreContainer.innerHTML = '';
     GENRES.forEach((genre) => {
         const pill = document.createElement('div');
-        pill.className = 'genre-pill'; 
+        pill.className = 'genre-pill';
         pill.innerText = genre.name;
         pill.onclick = () => {
             if (isLoading) return;
@@ -126,9 +126,9 @@ function initFilterModal() {
         modal.classList.remove('show');
         document.body.style.overflow = '';
     };
-    modal.onclick = (e) => { 
-        if(e.target === modal) {
-            modal.classList.remove('show'); 
+    modal.onclick = (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('show');
             document.body.style.overflow = '';
         }
     };
@@ -136,15 +136,15 @@ function initFilterModal() {
     createPills(GENRES, 'modalGenres', 'genre', true);
     createPills(COUNTRIES, 'modalCountries', 'country', true);
     createPills(YEARS, 'modalYears', 'year', false);
-    if(btnExecute) {
+    if (btnExecute) {
         btnExecute.onclick = () => {
-            modal.classList.remove('show'); 
+            modal.classList.remove('show');
             document.body.style.overflow = '';
             let titleParts = [];
-            if(AppState.selectedFilters.type) titleParts.push(AppState.selectedFilters.type.name);
-            if(AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) titleParts.push(AppState.selectedFilters.genre.map(g => g.name).join(', '));
-            if(AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) titleParts.push(AppState.selectedFilters.country.map(c => c.name).join(', '));
-            if(AppState.selectedFilters.year) titleParts.push(AppState.selectedFilters.year.name);
+            if (AppState.selectedFilters.type) titleParts.push(AppState.selectedFilters.type.name);
+            if (AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) titleParts.push(AppState.selectedFilters.genre.map(g => g.name).join(', '));
+            if (AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) titleParts.push(AppState.selectedFilters.country.map(c => c.name).join(', '));
+            if (AppState.selectedFilters.year) titleParts.push(AppState.selectedFilters.year.name);
             if (titleParts.length === 0) {
                 setMode('new', '', 'Tớ vừa chôm về');
                 return;
@@ -187,7 +187,7 @@ async function displayHomePage(page) {
             const wibuSection = document.querySelector('.wibu-section');
             if (page === 1) {
                 if (!isHeroRendered) {
-                    renderHero(items, 'heroGrid'); 
+                    renderHero(items, 'heroGrid');
                     isHeroRendered = true;
                 }
                 if (heroSection) heroSection.style.display = 'block';
@@ -214,7 +214,7 @@ async function displayHomePage(page) {
 async function displayPage(page) {
     if (isLoading) return;
     isLoading = true;
-    renderSkeletonGrid('movieGrid', 12);    
+    renderSkeletonGrid('movieGrid', 12);
     document.getElementById('pagination').innerHTML = '';
     const heroSection = document.querySelector('.hero-section');
     const cwBlock = document.getElementById('continueWatchingBlock');
@@ -234,22 +234,22 @@ async function displayPage(page) {
         }
         const { items, totalPages } = await fetchMoviesFromApi(currentMode, currentQuery, page, apiFilters);
         if (items.length > 0) {
-            renderMoviesGrid(items, 'movieGrid'); 
-            renderPagination(page, totalPages, 'pagination', displayPage); 
+            renderMoviesGrid(items, 'movieGrid');
+            renderPagination(page, totalPages, 'pagination', displayPage);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
             renderMoviesGrid([], 'movieGrid');
-            renderPagination(1, 1, 'pagination', displayPage); 
+            renderPagination(1, 1, 'pagination', displayPage);
         }
-    } catch (error) { 
-        console.error(error); 
+    } catch (error) {
+        console.error(error);
         renderMoviesGrid([], 'movieGrid');
         showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
     }
     isLoading = false;
 }
 async function loadWibuSection() {
-    const gridId = 'wibuMovieGrid'; 
+    const gridId = 'wibuMovieGrid';
     const container = document.getElementById(gridId);
     const btnMore = document.getElementById('btnMoreWibu');
     if (!container) return;
@@ -291,7 +291,7 @@ if (searchQuery) {
 } else if (categoryQuery) {
     document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(item => {
-        if(item.dataset.slug === categoryQuery) {
+        if (item.dataset.slug === categoryQuery) {
             item.classList.add('active');
         }
     });
@@ -299,4 +299,3 @@ if (searchQuery) {
 } else {
     setMode('new', '', 'Tớ vừa chôm về');
 }
-

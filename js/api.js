@@ -1,4 +1,4 @@
-import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl } from './constants.js';
+import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl } from './constants.min.js';
 export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}) {
     let apiUrl = '';
     let params = new URLSearchParams({ page: apiPageToFetch, limit: 24 });
@@ -34,7 +34,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         } else if (dataObj.pagination) {
             apiTotalPages = dataObj.pagination.totalPages || 1;
         }
-        let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, ''); 
+        let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
         const formattedItems = items.map(m => {
             let thumb = m.thumb_url || m.poster_url || '';
             let rawUrl = resolveThumbUrl(thumb, imgDomain);
@@ -47,4 +47,3 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         return { items: [], totalPages: 1 };
     }
 }
-

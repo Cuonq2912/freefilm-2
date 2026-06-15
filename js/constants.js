@@ -52,7 +52,7 @@ export const TYPES = [
     { name: '👥 Subteam', slug: 'subteam', mode: 'category' },
     { name: '🎟️ Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
 ];
-export const YEARS = Array.from({length: 2026 - 2003 + 1}, (_, i) => {
+export const YEARS = Array.from({ length: 2026 - 2003 + 1 }, (_, i) => {
     const y = (2026 - i).toString();
     return { name: y, slug: y };
 });
@@ -71,4 +71,3 @@ export function resolveThumbUrl(thumbUrl, imgDomain = 'https://img.ophim.live') 
     }
     return imgDomain.replace(/\/$/, '') + path;
 }
-

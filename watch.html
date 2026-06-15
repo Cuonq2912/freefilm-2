@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://img.ophim.live">
     <link rel="preconnect" href="https://wsrv.nl" crossorigin>
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
-    <link rel="stylesheet" href="css/style-min.css">
+    <link rel="stylesheet" href="css/style.min.css">
     <script>
         if (localStorage.getItem('theme') === 'light') {
             document.documentElement.classList.add('light-theme');
@@ -28,20 +28,25 @@
     <header class="glass-header">
         <div class="header-container">
             <a href="/" class="logo">
-                <img src="assets/logo.webp"
-                    alt="FreeFilm" width="649" height="88"
+                <img src="assets/logo.webp" alt="FreeFilm" width="649" height="88"
                     onerror="this.outerHTML='<span class=\'logo-text\'>FREEFILM</span>'">
             </a>
             <div class="nav-pill" id="navPill">
                 <nav class="nav-links" id="navLinks" aria-label="Danh mục phim">
-                    <span class="nav-item" data-slug="phim-bo" role="button" tabindex="0" aria-label="Xem phim bộ">Phim Bộ</span>
-                    <span class="nav-item" data-slug="phim-le" role="button" tabindex="0" aria-label="Xem phim lẻ">Phim Lẻ</span>
-                    <span class="nav-item" data-slug="hoat-hinh" role="button" tabindex="0" aria-label="Xem hoạt hình">Hoạt Hình</span>
-                    <span class="nav-item" data-slug="tv-shows" role="button" tabindex="0" aria-label="Xem TV Shows">TV Shows</span>
+                    <span class="nav-item" data-slug="phim-bo" role="button" tabindex="0" aria-label="Xem phim bộ">Phim
+                        Bộ</span>
+                    <span class="nav-item" data-slug="phim-le" role="button" tabindex="0" aria-label="Xem phim lẻ">Phim
+                        Lẻ</span>
+                    <span class="nav-item" data-slug="hoat-hinh" role="button" tabindex="0"
+                        aria-label="Xem hoạt hình">Hoạt Hình</span>
+                    <span class="nav-item" data-slug="tv-shows" role="button" tabindex="0" aria-label="Xem TV Shows">TV
+                        Shows</span>
                 </nav>
                 <div class="search-box" id="searchBox">
-                    <input type="text" id="searchInput" placeholder="Gõ đi, sau đó Enter nha 😉" aria-label="Tìm kiếm phim">
-                    <div id="liveSearchResults" class="live-search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+                    <input type="text" id="searchInput" placeholder="Gõ đi, sau đó Enter nha 😉"
+                        aria-label="Tìm kiếm phim">
+                    <div id="liveSearchResults" class="live-search-results" role="listbox"
+                        aria-label="Kết quả tìm kiếm"></div>
                     <button id="closeSearchBtn" class="close-search" aria-label="Đóng tìm kiếm">✕</button>
                 </div>
                 <button class="search-toggle-btn" id="searchToggleBtn" aria-label="Mở tìm kiếm">
@@ -103,7 +108,8 @@
         <div class="player-wrapper">
             <video id="myPlayer" controls crossorigin playsinline></video>
             <div class="iframe-fallback">Chờ xíu đi, sắp xem được rồi...</div>
-            <iframe id="iframePlayer" allowfullscreen scrolling="no" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
+            <iframe id="iframePlayer" allowfullscreen scrolling="no"
+                sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
         </div>
         <div class="controls-bar">
             <button class="control-btn" id="btnPrevEp">⏮️ Tập trước</button>
@@ -236,7 +242,8 @@
         <div class="footer-container">
             <div class="footer-col brand-col">
                 <a href="/" class="logo">
-                    <img src="assets/logo.webp" alt="FreeFilm" width="649" height="88" onerror="this.outerHTML='<span class=\'logo-text\' style=\'font-size: 24px; color: var(--text-color);\'>FREEFILM</span>'">
+                    <img src="assets/logo.webp" alt="FreeFilm" width="649" height="88"
+                        onerror="this.outerHTML='<span class=\'logo-text\' style=\'font-size: 24px; color: var(--text-color);\'>FREEFILM</span>'">
                 </a>
                 <p class="footer-desc">
                     Nền tảng cung cấp giao diện trải nghiệm điện ảnh trực tuyến chất lượng cao, mượt mà và hoàn toàn
@@ -264,8 +271,9 @@
             <p>&copy; 2026 Duc <span class="heart">❤️</span> Ngoc. All rights reserved.</p>
         </div>
     </footer>
-    <script type="module" src="js/watch.js"></script>
-    <script async src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
+    <script type="module" src="js/watch.min.js"></script>
+    <script async
+        src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
 </body>
 
 </html>

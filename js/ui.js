@@ -1,4 +1,4 @@
-import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, HERO_INTERVAL, SEARCH_DEBOUNCE } from './constants.js';
+import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, HERO_INTERVAL, SEARCH_DEBOUNCE } from './constants.min.js';
 export function initSmartHeader() {
     let lastScrollTop = 0;
     const header = document.querySelector('.glass-header');
@@ -13,7 +13,7 @@ export function initSmartHeader() {
                 } else {
                     header.classList.remove('hide');
                 }
-                lastScrollTop = scrollTop <= 0 ? 0 : scrollTop; 
+                lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
                 ticking = false;
             });
             ticking = true;
@@ -35,7 +35,7 @@ export function renderMoviesGrid(movies, containerId) {
         card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
-        let typeText = 'Phim Bộ'; 
+        let typeText = 'Phim Bộ';
         if (movie.tmdb && movie.tmdb.type) {
             typeText = movie.tmdb.type === 'movie' ? 'Phim Lẻ' : 'Phim Bộ';
         } else if (movie.type === 'single') {
@@ -99,7 +99,7 @@ export function renderHero(movies, containerId) {
         sliderContainer.appendChild(card);
         const dot = document.createElement('div');
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
-        dot.style.backgroundImage = `url(${movie.full_thumb})`;        
+        dot.style.backgroundImage = `url(${movie.full_thumb})`;
         dot.onclick = (e) => {
             e.stopPropagation();
             goToSlide(index);
@@ -125,7 +125,7 @@ export function renderHero(movies, containerId) {
     }
     function resetInterval() {
         clearInterval(heroInterval);
-        heroInterval = setInterval(nextSlide, HERO_INTERVAL); 
+        heroInterval = setInterval(nextSlide, HERO_INTERVAL);
     }
     if (heroObserver) {
         heroObserver.disconnect();
@@ -300,7 +300,7 @@ export function initSearch(onEnterCallback) {
                     return;
                 }
                 let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
-                    let html = items.slice(0, 4).map(m => {
+                let html = items.slice(0, 4).map(m => {
                     let thumb = m.thumb_url || m.poster_url || '';
                     thumb = resolveThumbUrl(thumb, imgDomain);
                     thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${WSRV_PARAMS}`;
@@ -321,7 +321,7 @@ export function initSearch(onEnterCallback) {
             } catch (err) {
                 console.error("Lỗi Live Search:", err);
             }
-        }, SEARCH_DEBOUNCE); 
+        }, SEARCH_DEBOUNCE);
     });
     searchInput.onkeypress = (e) => {
         if (e.key === 'Enter') {
@@ -435,7 +435,7 @@ export function sanitizeHTML(html) {
     return div.innerHTML;
 }
 export function escapeHTML(str) {
-    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 export function renderSkeletonGrid(containerId, count = 12) {
     const container = document.getElementById(containerId);
@@ -451,4 +451,3 @@ export function renderSkeletonGrid(containerId, count = 12) {
     }
     container.innerHTML = html;
 }
-
