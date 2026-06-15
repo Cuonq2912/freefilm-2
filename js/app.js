@@ -214,7 +214,6 @@ async function displayHomePage(page) {
 async function displayPage(page) {
     if (isLoading) return;
     isLoading = true;
-    const movieGridEl = document.getElementById('movieGrid');
     renderSkeletonGrid('movieGrid', 12);    
     document.getElementById('pagination').innerHTML = '';
     const heroSection = document.querySelector('.hero-section');

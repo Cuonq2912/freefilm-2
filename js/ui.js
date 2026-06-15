@@ -32,7 +32,7 @@ export function renderMoviesGrid(movies, containerId) {
         const card = document.createElement('a');
         card.className = 'movie-card';
         card.href = `watch.html?slug=${movie.slug}`;
-        card.setAttribute('aria-label', `Xem phim ${movie.name}`);
+        card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
         let typeText = 'Phim Bộ'; 
@@ -41,12 +41,12 @@ export function renderMoviesGrid(movies, containerId) {
         } else if (movie.type === 'single') {
             typeText = 'Phim Lẻ';
         }
-        let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${movie.episode_current}</span>` : '';
+        let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${escapeHTML(movie.episode_current)}</span>` : '';
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="190" height="285" alt="${movie.name}" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; this.style.padding='20px'; background: rgba(251, 203, 223, 0.1);">
+                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; this.style.padding='20px'; this.style.background='rgba(251, 203, 223, 0.1)';">
             </div>
-            <h3 class="movie-title">${movie.name}</h3>
+            <h3 class="movie-title">${escapeHTML(movie.name)}</h3>
             <div class="movie-meta">
                 <span class="movie-score">★ ${displayScore}</span>
                 <span class="movie-type-badge">${typeText}</span>
@@ -83,13 +83,13 @@ export function renderHero(movies, containerId) {
         const card = document.createElement('a');
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
         card.href = `watch.html?slug=${movie.slug}`;
-        card.setAttribute('aria-label', `Xem phim ${movie.name}`);
+        card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
         card.innerHTML = `
             <div class="hero-poster">
-                <img src="${movie.full_thumb}" decoding="async" width="160" height="240" alt="${movie.name}">
+                <img src="${movie.full_thumb}" decoding="async" width="160" height="240" alt="${escapeHTML(movie.name)}">
             </div>
             <div class="hero-details">
-                <h2 class="hero-title">${movie.name}</h2>
+                <h2 class="hero-title">${escapeHTML(movie.name)}</h2>
                 <span class="hero-score">⭐ ${displayScore}</span>
                 <div class="hero-actions">
                     <button class="btn-play">▶ Xem ngay</button>
@@ -175,10 +175,10 @@ export function renderContinueWatching() {
     block.innerHTML = `
         <div class="cw-banner">
             <div class="cw-info-wrapper">
-                <img data-src="${item.thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="cw-thumb lazy-load" width="50" height="75" alt="${item.name}" decoding="async">
+                <img data-src="${item.thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="cw-thumb lazy-load" width="50" height="75" alt="${escapeHTML(item.name)}" decoding="async">
                 <div class="cw-text">
-                    <h3 class="cw-title">${item.name}</h3>
-                    <span class="cw-ep">⏱️ Xem tiếp... ${item.epName}</span>
+                    <h3 class="cw-title">${escapeHTML(item.name)}</h3>
+                    <span class="cw-ep">⏱️ Xem tiếp... ${escapeHTML(item.epName)}</span>
                 </div>
             </div>
             <div class="cw-btn-wrapper">
@@ -300,7 +300,7 @@ export function initSearch(onEnterCallback) {
                     return;
                 }
                 let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
-                let html = items.slice(0, 4).map(m => {
+                    let html = items.slice(0, 4).map(m => {
                     let thumb = m.thumb_url || m.poster_url || '';
                     thumb = resolveThumbUrl(thumb, imgDomain);
                     thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${WSRV_PARAMS}`;
@@ -308,10 +308,10 @@ export function initSearch(onEnterCallback) {
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
                     return `
                         <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                            <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${m.name}" loading="lazy" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; background: rgba(251, 203, 223, 0.1);">
+                            <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${escapeHTML(m.name)}" loading="lazy" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; this.style.background='rgba(251, 203, 223, 0.1)';">
                             <div class="search-result-info">
-                                <div class="search-result-title">${m.name}</div>
-                                <div class="search-result-meta">${year} • ${type}</div>
+                                <div class="search-result-title">${escapeHTML(m.name)}</div>
+                                <div class="search-result-meta">${escapeHTML(String(year))} • ${type}</div>
                             </div>
                         </a>
                     `;
@@ -348,27 +348,30 @@ export function initSearch(onEnterCallback) {
         }
     });
 }
+let lazyObserver = null;
 export function initLazyLoad() {
-    const observer = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const img = entry.target;
-                if (img.dataset.src) {
-                    img.src = img.dataset.src;
-                    img.removeAttribute('data-src');
-                    img.onload = () => img.classList.add('loaded');
-                } else {
-                    img.classList.add('loaded');
+    if (!lazyObserver) {
+        lazyObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    if (img.dataset.src) {
+                        img.src = img.dataset.src;
+                        img.removeAttribute('data-src');
+                        img.onload = () => img.classList.add('loaded');
+                    } else {
+                        img.classList.add('loaded');
+                    }
+                    observer.unobserve(img);
                 }
-                observer.unobserve(img);
-            }
+            });
+        }, {
+            rootMargin: '100px 0px',
+            threshold: 0.1
         });
-    }, {
-        rootMargin: '100px 0px',
-        threshold: 0.1
-    });
+    }
     document.querySelectorAll('img.lazy-load:not(.loaded)').forEach(img => {
-        observer.observe(img);
+        lazyObserver.observe(img);
     });
 }
 export function initThemeToggle() {
@@ -408,7 +411,7 @@ export function showToast(message, type = 'info', duration = 3500) {
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
     const icons = { info: 'ℹ️', error: '❌', success: '✅', warning: '⚠️' };
-    toast.innerHTML = `<span class="toast-icon">${icons[type] || icons.info}</span><span class="toast-msg">${message}</span>`;
+    toast.innerHTML = `<span class="toast-icon">${icons[type] || icons.info}</span><span class="toast-msg">${escapeHTML(message)}</span>`;
     container.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('show'));
     setTimeout(() => {

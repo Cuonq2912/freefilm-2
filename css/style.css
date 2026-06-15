@@ -16,13 +16,15 @@
     --header-bg: rgba(0, 0, 0, 0.8);
     --footer-bg: rgba(10, 10, 10, 0.8);
     --font-main: 'Nunito', sans-serif;
+    --plyr-color-main: var(--primary-color);
+    --plyr-video-background: var(--bg-color);
 }
 
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Nunito', sans-serif;
+    font-family: var(--font-main);
 }
 
 body {
@@ -371,7 +373,6 @@ html.no-intro #siteIntro {
     font-size: 15px;
     width: 100%;
     padding: 0 10px;
-    font-family: 'Nunito', sans-serif;
 }
 
 .search-box input::placeholder {
@@ -1583,10 +1584,6 @@ html.no-intro #siteIntro {
     z-index: 1;
 }
 
-:root {
-    --plyr-color-main: var(--primary-color);
-    --plyr-video-background: var(--bg-color);
-}
 
 .plyr {
     position: absolute !important;

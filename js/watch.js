@@ -53,8 +53,10 @@ if (closeTrailerBtn) {
 }
 if (btnPrevEp) {
     btnPrevEp.onclick = () => { 
-        if(currentEpIndex > 0) playVideo(currentEpIndex - 1); 
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if(currentEpIndex > 0) {
+            playVideo(currentEpIndex - 1); 
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     };
 }
 if (btnNextEp) {
@@ -123,7 +125,6 @@ function initPlayerIfNeeded() {
     })();
     return playerInitPromise;
 }
-let lastSaveTime = 0;
 function saveLastWatched() {
     if (!currentMovieName) return;
     const lastWatched = {
@@ -137,11 +138,12 @@ function saveLastWatched() {
 async function playVideo(index) {
     currentEpIndex = index;
     const epData = currentEpList[index];
+    if (!epData) return;
     const fallback = document.querySelector('.iframe-fallback');
-    let chunkStart = Math.floor(index / 50) * 50;
+    let chunkStart = Math.floor(index / EP_CHUNK_SIZE) * EP_CHUNK_SIZE;
     const rangeDiv = document.getElementById('rangeSelector');
     if (rangeDiv) {
-        let chunkIndex = Math.floor(index / 50);
+        let chunkIndex = Math.floor(index / EP_CHUNK_SIZE);
         let rangeBtn = rangeDiv.children[chunkIndex];
         if (rangeBtn && !rangeBtn.classList.contains('active')) {
             rangeBtn.click(); 
@@ -150,7 +152,21 @@ async function playVideo(index) {
     if (epData.link_m3u8) {
         fallback.style.display = 'flex';
         fallback.innerText = 'Đang khởi tạo trình phát phim...';
-        await initPlayerIfNeeded();
+        try {
+            await initPlayerIfNeeded();
+        } catch (e) {
+            console.error('Player init failed, falling back to iframe:', e);
+            if (epData.link_embed) {
+                fallback.style.display = 'flex';
+                iframePlayer.style.display = 'block';
+                iframePlayer.src = epData.link_embed;
+                iframePlayer.onload = () => { fallback.style.display = 'none'; };
+                return;
+            }
+            showToast('Không thể khởi tạo trình phát. Vui lòng thử lại!', 'error');
+            fallback.style.display = 'none';
+            return;
+        }
         fallback.style.display = 'none';
         fallback.innerText = 'Chờ xíu đi, sắp xem được rồi...';
         const plyrWrapper = document.querySelector('.plyr');
@@ -394,10 +410,11 @@ async function fetchDetail() {
             if (resPeoples?.data?.peoples?.length > 0) {
                 let actorsHtml = '';
                 resPeoples.data.peoples.slice(0, 27).forEach(actor => {
+                    let escapedName = escapeHTML(actor.name);
                     actorsHtml += `
                         <div class="actor-card">
-                        ${actor.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" loading="lazy" decoding="async">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
-                            <div class="actor-name">${actor.name}</div>
+                        ${actor.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
+                            <div class="actor-name">${escapedName}</div>
                         </div>
                     `;
                 });
@@ -416,7 +433,7 @@ async function fetchDetail() {
                     }
                     let fullImgUrl = imgUrl.replace('w500', 'original');
                     let encUrl = encodeURIComponent(imgUrl);
-                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${fullImgUrl}', '_blank')">`;
+                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${encodeURI(fullImgUrl)}">`;
                 });
             }
             if (imagesHtml === '') {
@@ -426,11 +443,11 @@ async function fetchDetail() {
                 let posterFallback = getFullImg(movie.poster_url);
                 if (thumbFallback) {
                     let encUrl = encodeURIComponent(thumbFallback);
-                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${thumbFallback}', '_blank')">`;
+                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${encodeURI(thumbFallback)}">`;
                 }
                 if (posterFallback && posterFallback !== thumbFallback) {
                     let encUrl = encodeURIComponent(posterFallback);
-                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" onclick="window.open('${posterFallback}', '_blank')">`;
+                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${encodeURI(posterFallback)}">`;
                 }
             }
         if (imagesHtml !== '') {
@@ -441,6 +458,11 @@ async function fetchDetail() {
                     </div>
                 </div>
             `;
+            imagesList.querySelectorAll('.movie-image-item[data-fullimg]').forEach(img => {
+                img.addEventListener('click', () => {
+                    window.open(img.dataset.fullimg, '_blank', 'noopener,noreferrer');
+                });
+            });
             imagesPanel.style.display = 'block';
         }
         } else {
