@@ -417,6 +417,9 @@ html.no-intro #siteIntro {
     object-fit: cover;
     border-radius: 8px;
     border: 1px solid var(--glass-border);
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
 .search-result-info {
@@ -532,12 +535,15 @@ html.no-intro #siteIntro {
     border: 1px solid var(--glass-border);
     position: relative;
     z-index: 1;
+    transition: transform 0.4s, border-color 0.4s;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
 .cw-banner:hover .cw-thumb {
-    transform: scale(1.05);
+    transform: scale(1.05) translateZ(0);
     border-color: var(--primary-color);
-    transition: 0.4s;
     z-index: 10;
 }
 
@@ -1091,6 +1097,9 @@ html.no-intro #siteIntro {
     overflow: hidden;
     flex-shrink: 0;
     transition: border-color 0.4s ease;
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
+    mask-image: radial-gradient(white, black);
+    transform: translateZ(0);
 }
 
 .hero-poster img {
@@ -1098,6 +1107,9 @@ html.no-intro #siteIntro {
     height: 100%;
     object-fit: cover;
     transition: transform 0.4s ease;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
 .hero-slide:hover .hero-poster {
@@ -1105,7 +1117,7 @@ html.no-intro #siteIntro {
 }
 
 .hero-slide:hover .hero-poster img {
-    transform: scale(1.05);
+    transform: scale(1.05) translateZ(0);
 }
 
 .hero-details {
@@ -1182,6 +1194,9 @@ html.no-intro #siteIntro {
     border: 1px solid var(--glass-border);
     transition: 0.4s;
     position: relative;
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
+    mask-image: radial-gradient(white, black);
+    transform: translateZ(0);
 }
 
 .movie-thumb {
@@ -1189,6 +1204,9 @@ html.no-intro #siteIntro {
     height: 100%;
     object-fit: cover;
     transition: opacity 0.5s, transform 0.4s;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
 .movie-card:hover .thumb-wrapper {
@@ -1196,7 +1214,7 @@ html.no-intro #siteIntro {
 }
 
 .movie-card:hover .movie-thumb {
-    transform: scale(1.05);
+    transform: scale(1.05) translateZ(0);
 }
 
 .lazy-load {
