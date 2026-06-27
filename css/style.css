@@ -1337,6 +1337,7 @@ html.no-intro #siteIntro {
         display: flex;
         align-items: center;
         gap: 10px;
+        order: 2;
     }
 
     html body .user-auth-section {
@@ -1359,12 +1360,14 @@ html.no-intro #siteIntro {
         width: 50%;
         box-sizing: border-box;
         padding-right: 0;
+        order: 1;
     }
 
     html body .nav-pill {
         width: 100%;
         margin-top: 10px;
         justify-content: center;
+        order: 3;
     }
 
     html body a.logo img {
