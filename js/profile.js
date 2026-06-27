@@ -1,0 +1,89 @@
+import { db, collection, getDocs } from './firebase-config.min.js';
+import { getCurrentUser } from './auth.min.js';
+
+async function fetchProfileData() {
+    const user = getCurrentUser();
+    const historyGrid = document.getElementById('historyGrid');
+    const favoritesGrid = document.getElementById('favoritesGrid');
+
+    if (!user) {
+        historyGrid.innerHTML = '<div class="empty-state">Bạn cần đăng nhập để xem lịch sử.</div>';
+        favoritesGrid.innerHTML = '<div class="empty-state">Bạn cần đăng nhập để xem phim yêu thích.</div>';
+        return;
+    }
+
+    document.getElementById('mainProfileAvatar').src = user.photoURL || 'assets/icon.webp';
+    document.getElementById('mainProfileName').innerText = user.displayName || 'Thành viên FreeFilm';
+    document.getElementById('mainProfileEmail').innerText = user.email || '';
+
+    // Fetch History
+    try {
+        const historyRef = collection(db, `users/${user.uid}/history`);
+        const snapshot = await getDocs(historyRef);
+        let historyHTML = '';
+        if (snapshot.empty) {
+            historyHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+        } else {
+            const historyList = [];
+            snapshot.forEach(doc => {
+                historyList.push({ id: doc.id, ...doc.data() });
+            });
+            // Sort by timestamp descending
+            historyList.sort((a, b) => b.timestamp - a.timestamp);
+
+            historyList.forEach(item => {
+                historyHTML += `
+                    <a href="watch.html?slug=${item.id}" class="movie-card history-card">
+                        <div class="thumb-wrapper">
+                            <span class="history-ep-badge">${item.epName || 'Đang xem'}</span>
+                            <img src="${item.thumb}" class="movie-thumb loaded" alt="${item.name}">
+                        </div>
+                        <h3 class="movie-title">${item.name}</h3>
+                    </a>
+                `;
+            });
+        }
+        historyGrid.innerHTML = historyHTML;
+    } catch (error) {
+        console.error("Lỗi tải lịch sử:", error);
+        historyGrid.innerHTML = '<div class="empty-state">Lỗi khi tải lịch sử xem.</div>';
+    }
+
+    // Fetch Favorites
+    try {
+        const favRef = collection(db, `users/${user.uid}/favorites`);
+        const favSnapshot = await getDocs(favRef);
+        let favHTML = '';
+        if (favSnapshot.empty) {
+            favHTML = '<div class="empty-state">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>';
+        } else {
+            const favList = [];
+            favSnapshot.forEach(doc => {
+                favList.push({ id: doc.id, ...doc.data() });
+            });
+            favList.sort((a, b) => b.timestamp - a.timestamp);
+
+            favList.forEach(item => {
+                favHTML += `
+                    <a href="watch.html?slug=${item.id}" class="movie-card">
+                        <div class="thumb-wrapper">
+                            <img src="${item.thumb}" class="movie-thumb loaded" alt="${item.name}">
+                        </div>
+                        <h3 class="movie-title">${item.name}</h3>
+                    </a>
+                `;
+            });
+        }
+        favoritesGrid.innerHTML = favHTML;
+    } catch (error) {
+        console.error("Lỗi tải phim yêu thích:", error);
+        favoritesGrid.innerHTML = '<div class="empty-state">Lỗi khi tải danh sách yêu thích.</div>';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Wait for auth to initialize before fetching data
+    window.addEventListener('auth-changed', () => {
+        fetchProfileData();
+    });
+});

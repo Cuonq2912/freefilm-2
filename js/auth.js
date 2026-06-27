@@ -1,4 +1,4 @@
-import { auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged } from './firebase-config.js';
+import { auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged } from './firebase-config.min.js';
 import { showToast } from './ui.min.js';
 
 let currentUser = null;

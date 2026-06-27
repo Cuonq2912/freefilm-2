@@ -1,5 +1,7 @@
 import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, EP_CHUNK_SIZE } from './constants.min.js';
 import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML, escapeHTML } from './ui.min.js';
+import { db, doc, setDoc, deleteDoc, getDoc } from './firebase-config.min.js';
+import { getCurrentUser } from './auth.min.js';
 initSmartHeader();
 initBackToTop();
 initThemeToggle();
@@ -154,9 +156,16 @@ function saveLastWatched() {
         slug: slug,
         name: currentMovieName,
         thumb: currentMovieThumb,
-        epName: currentEpList[currentEpIndex]?.name || ''
+        epName: currentEpList[currentEpIndex]?.name || '',
+        timestamp: Date.now()
     };
     localStorage.setItem('ff_last_watched', JSON.stringify(lastWatched));
+
+    const user = getCurrentUser();
+    if (user) {
+        const historyRef = doc(db, `users/${user.uid}/history`, slug);
+        setDoc(historyRef, lastWatched, { merge: true }).catch(err => console.error(err));
+    }
 }
 async function playVideo(index) {
     let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
@@ -504,4 +513,56 @@ async function fetchDetail() {
         document.getElementById('movieDesc').innerHTML = "Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.";
     }
 }
+
+async function checkFavoriteStatus() {
+    const user = getCurrentUser();
+    const btnFav = document.getElementById('btnFavorite');
+    if (!user || !btnFav) return;
+    try {
+        const favRef = doc(db, `users/${user.uid}/favorites`, slug);
+        const snap = await getDoc(favRef);
+        if (snap.exists()) {
+            btnFav.innerHTML = '💔 Bỏ yêu thích';
+            btnFav.dataset.isFav = 'true';
+        } else {
+            btnFav.innerHTML = '❤️ Thêm vào yêu thích';
+            btnFav.dataset.isFav = 'false';
+        }
+    } catch (e) { console.error(e); }
+}
+
+const btnFav = document.getElementById('btnFavorite');
+if (btnFav) {
+    btnFav.onclick = async () => {
+        const user = getCurrentUser();
+        if (!user) {
+            showToast("Vui lòng đăng nhập để lưu phim!", "warning");
+            return;
+        }
+        const favRef = doc(db, `users/${user.uid}/favorites`, slug);
+        try {
+            if (btnFav.dataset.isFav === 'true') {
+                await deleteDoc(favRef);
+                btnFav.innerHTML = '❤️ Thêm vào yêu thích';
+                btnFav.dataset.isFav = 'false';
+                showToast("Đã xóa khỏi danh sách yêu thích");
+            } else {
+                await setDoc(favRef, {
+                    name: currentMovieName,
+                    thumb: currentMovieThumb,
+                    timestamp: Date.now()
+                });
+                btnFav.innerHTML = '💔 Bỏ yêu thích';
+                btnFav.dataset.isFav = 'true';
+                showToast("Đã thêm vào yêu thích!", "success");
+            }
+        } catch (e) {
+            showToast("Có lỗi xảy ra, thử lại sau!", "error");
+        }
+    };
+}
+
+window.addEventListener('auth-changed', checkFavoriteStatus);
+checkFavoriteStatus();
+
 fetchDetail();

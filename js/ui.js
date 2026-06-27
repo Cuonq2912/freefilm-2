@@ -1,4 +1,7 @@
 import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, HERO_INTERVAL, SEARCH_DEBOUNCE } from './constants.min.js';
+import { db, collection, getDocs } from './firebase-config.min.js';
+import { getCurrentUser } from './auth.min.js';
+
 export function initSmartHeader() {
     let lastScrollTop = 0;
     const header = document.querySelector('.glass-header');
@@ -153,17 +156,39 @@ export function renderHero(movies, containerId) {
         }
     });
 }
-export function renderContinueWatching() {
+export async function renderContinueWatching() {
     let item = null;
-    try {
-        const storedData = localStorage.getItem('ff_last_watched');
-        if (storedData) item = JSON.parse(storedData);
-    } catch (error) {
-        console.error("Dữ liệu lịch sử xem bị hỏng:", error);
-        localStorage.removeItem('ff_last_watched');
+    const user = getCurrentUser();
+    if (user) {
+        try {
+            const historyRef = collection(db, `users/${user.uid}/history`);
+            const snapshot = await getDocs(historyRef);
+            let historyList = [];
+            snapshot.forEach(doc => {
+                historyList.push({ id: doc.id, ...doc.data() });
+            });
+            if (historyList.length > 0) {
+                historyList.sort((a, b) => b.timestamp - a.timestamp);
+                item = historyList[0];
+            }
+        } catch (e) { console.error(e); }
     }
-    if (!item) return;
+
+    if (!item) {
+        try {
+            const storedData = localStorage.getItem('ff_last_watched');
+            if (storedData) item = JSON.parse(storedData);
+        } catch (error) {
+            console.error("Dữ liệu lịch sử xem bị hỏng:", error);
+            localStorage.removeItem('ff_last_watched');
+        }
+    }
+
     let block = document.getElementById('continueWatchingBlock');
+    if (!item) {
+        if (block) block.style.display = 'none';
+        return;
+    }
     if (!block) {
         block = document.createElement('div');
         block.id = 'continueWatchingBlock';
@@ -172,6 +197,7 @@ export function renderContinueWatching() {
             heroSection.parentNode.insertBefore(block, heroSection.nextSibling);
         }
     }
+    block.style.display = 'block';
     block.innerHTML = `
         <div class="cw-banner">
             <div class="cw-info-wrapper">
@@ -451,3 +477,9 @@ export function renderSkeletonGrid(containerId, count = 12) {
     }
     container.innerHTML = html;
 }
+
+window.addEventListener('auth-changed', () => {
+    if (document.getElementById('continueWatchingBlock') || document.querySelector('.hero-section')) {
+        renderContinueWatching();
+    }
+});
