@@ -58,7 +58,7 @@ export function renderMoviesGrid(movies, containerId) {
         const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; this.style.padding='20px'; this.style.background='rgba(251, 203, 223, 0.1)';">
+                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.onerror=null;">
                 <div class="${favClass}" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}">${heartIcon}</div>
             </div>
             <h3 class="movie-title">${escapeHTML(movie.name)}</h3>
@@ -221,7 +221,7 @@ export async function renderContinueWatching() {
     block.innerHTML = `
         <div class="cw-banner">
             <div class="cw-info-wrapper">
-                <img data-src="${item.thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="cw-thumb lazy-load" width="50" height="75" alt="${escapeHTML(item.name)}" decoding="async">
+                <img data-src="${item.thumb}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="cw-thumb lazy-load" width="50" height="75" alt="${escapeHTML(item.name)}" decoding="async">
                 <div class="cw-text">
                     <h3 class="cw-title">${escapeHTML(item.name)}</h3>
                     <span class="cw-ep">⏱️ Xem tiếp... ${escapeHTML(item.epName)}</span>
@@ -353,7 +353,7 @@ export function initSearch(onEnterCallback) {
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
                     return `
                         <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                            <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${escapeHTML(m.name)}" loading="lazy" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; this.style.background='rgba(251, 203, 223, 0.1)';">
+                            <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${escapeHTML(m.name)}" loading="lazy" decoding="async" onerror="this.src='assets/icon.webp'; this.onerror=null;">
                             <div class="search-result-info">
                                 <div class="search-result-title">${escapeHTML(m.name)}</div>
                                 <div class="search-result-meta">${escapeHTML(String(year))} • ${type}</div>
