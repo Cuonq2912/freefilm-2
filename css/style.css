@@ -1320,19 +1320,27 @@ html.no-intro #siteIntro {
     }
 
     html body .header-container {
-        position: relative;
-        flex-direction: column;
-        gap: 5px;
-        padding: 0 10px;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
         width: 100%;
         box-sizing: border-box;
-        align-items: center;
     }
 
     html body .header-right {
-        position: absolute;
-        right: 15px;
-        top: 10px;
+        position: relative;
+        top: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    html body .user-auth-section {
+        margin-right: 0;
     }
 
     html body .theme-toggle-btn {
@@ -1348,9 +1356,15 @@ html.no-intro #siteIntro {
     html body a.logo {
         display: flex;
         justify-content: flex-start;
-        width: 100%;
+        width: 50%;
         box-sizing: border-box;
-        padding-right: 50px;
+        padding-right: 0;
+    }
+
+    html body .nav-pill {
+        width: 100%;
+        margin-top: 10px;
+        justify-content: center;
     }
 
     html body a.logo img {
@@ -2312,19 +2326,7 @@ html.no-intro #siteIntro {
     }
 }
 
-.movie-ep-badge {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    background: rgba(225, 25, 94, 0.9);
-    color: white;
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    z-index: 10;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
+
 
 .fav-badge {
     position: absolute;
