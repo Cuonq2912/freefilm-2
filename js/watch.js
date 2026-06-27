@@ -127,12 +127,28 @@ function initPlayerIfNeeded() {
         player.on('ended', () => {
             if (currentEpIndex < currentEpList.length - 1) {
                 let countdown = 5;
-                showToast(`Chuyển tập tiếp theo sau ${countdown}s...`, 'success', 5000);
+                const plyrContainer = document.querySelector('.plyr');
+                let countdownOverlay = document.getElementById('plyrNextCountdown');
+                if (!countdownOverlay && plyrContainer) {
+                    countdownOverlay = document.createElement('div');
+                    countdownOverlay.id = 'plyrNextCountdown';
+                    countdownOverlay.style.cssText = 'position:absolute;bottom:70px;right:20px;z-index:20;background:rgba(0,0,0,0.85);color:#fff;padding:10px 20px;border-radius:8px;font-size:15px;border:1px solid var(--primary-color);display:flex;align-items:center;gap:15px;cursor:pointer;transition:opacity 0.3s;';
+                    countdownOverlay.onclick = () => { if (btnNextEp) btnNextEp.click(); };
+                    plyrContainer.appendChild(countdownOverlay);
+                }
+                if (countdownOverlay) {
+                    countdownOverlay.style.display = 'flex';
+                    countdownOverlay.innerHTML = `<span>Tập tiếp theo sẽ phát sau <b>${countdown}s</b></span> <button style="background:var(--primary-color);border:none;color:var(--bg-color);padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;">Chuyển ngay</button>`;
+                }
                 if (autoNextTimer) clearInterval(autoNextTimer);
                 autoNextTimer = setInterval(() => {
                     countdown--;
+                    if (countdownOverlay) {
+                        countdownOverlay.innerHTML = `<span>Tập tiếp theo sẽ phát sau <b>${countdown}s</b></span> <button style="background:var(--primary-color);border:none;color:var(--bg-color);padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;">Chuyển ngay</button>`;
+                    }
                     if (countdown <= 0) {
                         clearInterval(autoNextTimer);
+                        if (countdownOverlay) countdownOverlay.style.display = 'none';
                         if (btnNextEp) btnNextEp.click();
                     }
                 }, 1000);
@@ -140,6 +156,8 @@ function initPlayerIfNeeded() {
         });
         player.on('play', () => {
             if (autoNextTimer) clearInterval(autoNextTimer);
+            let countdownOverlay = document.getElementById('plyrNextCountdown');
+            if (countdownOverlay) countdownOverlay.style.display = 'none';
         });
     })();
     return playerInitPromise;
@@ -156,6 +174,8 @@ function saveLastWatched() {
 }
 async function playVideo(index) {
     if (autoNextTimer) clearInterval(autoNextTimer);
+    let countdownOverlay = document.getElementById('plyrNextCountdown');
+    if (countdownOverlay) countdownOverlay.style.display = 'none';
     currentEpIndex = index;
     const epData = currentEpList[index];
     if (!epData) return;
