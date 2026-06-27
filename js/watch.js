@@ -129,7 +129,7 @@ function initPlayerIfNeeded() {
             if (!currentEpList || currentEpList.length <= 1 || currentEpIndex >= currentEpList.length - 1) return;
             const timeLeft = player.duration - player.currentTime;
             let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
-            if (timeLeft <= 90 && timeLeft > 0) {
+            if (timeLeft <= 300 && timeLeft > 0) {
                 if (!nextBtnOverlay) {
                     const plyrContainer = document.querySelector('.plyr');
                     if (plyrContainer) {

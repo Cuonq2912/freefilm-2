@@ -47,6 +47,10 @@ export function initAuth() {
     onAuthStateChanged(auth, (user) => {
         currentUser = user;
         if (user) {
+            localStorage.setItem('freefilm_user', JSON.stringify({
+                displayName: user.displayName,
+                photoURL: user.photoURL
+            }));
             if (btnLogin) btnLogin.style.display = 'none';
             if (userProfileBtn) {
                 userProfileBtn.style.display = 'flex';
@@ -58,6 +62,7 @@ export function initAuth() {
             }
             window.dispatchEvent(new CustomEvent('auth-changed', { detail: { user } }));
         } else {
+            localStorage.removeItem('freefilm_user');
             if (btnLogin) btnLogin.style.display = 'block';
             if (userProfileBtn) userProfileBtn.style.display = 'none';
             window.dispatchEvent(new CustomEvent('auth-changed', { detail: { user: null } }));
