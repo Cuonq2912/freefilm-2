@@ -46,6 +46,12 @@ document.querySelectorAll('.nav-item').forEach(item => {
         item.classList.add('active');
         setMode('category', item.dataset.slug, item.innerText);
     };
+    item.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            item.click();
+        }
+    });
 });
 function initGenres() {
     const genreContainer = document.getElementById('genresScroll');

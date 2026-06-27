@@ -1,4 +1,4 @@
-import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, EP_CHUNK_SIZE } from './constants.min.js';
+import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, EP_CHUNK_SIZE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
 import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML, escapeHTML } from './ui.min.js';
 import { db, doc, setDoc, deleteDoc, getDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
@@ -129,7 +129,7 @@ function initPlayerIfNeeded() {
             if (!currentEpList || currentEpList.length <= 1 || currentEpIndex >= currentEpList.length - 1) return;
             const timeLeft = player.duration - player.currentTime;
             let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
-            if (timeLeft <= 300 && timeLeft > 0) {
+            if (timeLeft <= 90 && timeLeft > 0) {
                 if (!nextBtnOverlay) {
                     const plyrContainer = document.querySelector('.plyr');
                     if (plyrContainer) {
@@ -159,7 +159,7 @@ function saveLastWatched() {
         epName: currentEpList[currentEpIndex]?.name || '',
         timestamp: Date.now()
     };
-    localStorage.setItem('ff_last_watched', JSON.stringify(lastWatched));
+    localStorage.setItem(STORAGE_LAST_WATCHED, JSON.stringify(lastWatched));
 
     const user = getCurrentUser();
     if (user) {
@@ -237,7 +237,7 @@ async function playVideo(index) {
             videoElement.src = epData.link_m3u8;
             videoElement.play();
         }
-        localStorage.setItem(`ff_history_${slug}`, epData.link_m3u8);
+        localStorage.setItem(`${STORAGE_HISTORY_PREFIX}${slug}`, epData.link_m3u8);
     }
     else {
         if (player) player.pause();
@@ -249,7 +249,7 @@ async function playVideo(index) {
         fallback.style.display = 'flex';
         iframePlayer.src = epData.link_embed;
         iframePlayer.onload = () => { fallback.style.display = 'none'; };
-        localStorage.setItem(`ff_history_${slug}`, epData.link_embed);
+        localStorage.setItem(`${STORAGE_HISTORY_PREFIX}${slug}`, epData.link_embed);
     }
     saveLastWatched();
     episodeListDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
@@ -268,12 +268,15 @@ async function fetchRelatedMovies(catSlug) {
         let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
         related = related.map(m => {
             let thumb = m.thumb_url || m.poster_url || '';
-            thumb = resolveThumbUrl(thumb, imgDomain);
-            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${WSRV_PARAMS}`;
+            m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
             return m;
         });
         renderMoviesGrid(related, 'relatedMoviesGrid');
-    } catch (e) { console.error(e); document.getElementById('relatedMoviesGrid').innerHTML = '<p style="color:#aaa; text-align:center; width:100%;">Tạm thời không tải được gợi ý 🥲</p>'; }
+    } catch (e) {
+        console.error('Lỗi tải phim gợi ý:', e);
+        const relGrid = document.getElementById('relatedMoviesGrid');
+        if (relGrid) relGrid.innerHTML = '<p style="color:#aaa; text-align:center; width:100%;">Tạm thời không tải được gợi ý 🥲</p>';
+    }
 }
 async function fetchDetail() {
     if (!slug) {
@@ -290,9 +293,7 @@ async function fetchDetail() {
             let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
             let detailThumb = movie.thumb_url || movie.poster_url || '';
             detailThumb = resolveThumbUrl(detailThumb, imgDomain);
-            if (detailThumb !== '') {
-                detailThumb = `https://wsrv.nl/?url=${encodeURIComponent(detailThumb)}&output=webp${WSRV_PARAMS}`;
-            }
+            detailThumb = buildProxiedThumbUrl(detailThumb, imgDomain);
             document.getElementById('movieDetailThumb').src = detailThumb;
             currentMovieName = movie.name;
             currentMovieThumb = detailThumb;
@@ -369,7 +370,7 @@ async function fetchDetail() {
                 function renderEpisodes(serverIndex) {
                     episodeListDiv.innerHTML = '';
                     currentEpList = episodesArray[serverIndex].server_data || [];
-                    const savedEp = localStorage.getItem(`ff_history_${slug}`);
+                    const savedEp = localStorage.getItem(`${STORAGE_HISTORY_PREFIX}${slug}`);
                     let oldRangeDiv = document.getElementById('rangeSelector');
                     if (oldRangeDiv) oldRangeDiv.remove();
                     let targetIndex = currentEpIndex >= currentEpList.length ? 0 : currentEpIndex;

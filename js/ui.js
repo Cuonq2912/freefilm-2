@@ -1,8 +1,14 @@
-import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, HERO_INTERVAL, SEARCH_DEBOUNCE } from './constants.min.js';
+import { API_BASE, fetchOptions, HERO_INTERVAL, SEARCH_DEBOUNCE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED } from './constants.min.js';
 import { db, collection, getDocs, doc, deleteDoc, setDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 
-window.userFavorites = new Set();
+let userFavorites = new Set();
+
+export function getFavorites() { return userFavorites; }
+export function hasFavorite(slug) { return userFavorites.has(slug); }
+export function addFavorite(slug) { userFavorites.add(slug); }
+export function removeFavorite(slug) { userFavorites.delete(slug); }
+export function clearFavorites() { userFavorites.clear(); }
 
 export function initSmartHeader() {
     let lastScrollTop = 0;
@@ -47,7 +53,7 @@ export function renderMoviesGrid(movies, containerId) {
             typeText = 'Phim Lẻ';
         }
         let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${escapeHTML(movie.episode_current)}</span>` : '';
-        const isFav = window.userFavorites && window.userFavorites.has(movie.slug);
+        const isFav = hasFavorite(movie.slug);
         const heartIcon = isFav ? '❤️' : '🤍';
         const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
         card.innerHTML = `
@@ -190,11 +196,11 @@ export async function renderContinueWatching() {
 
     if (!item) {
         try {
-            const storedData = localStorage.getItem('ff_last_watched');
+            const storedData = localStorage.getItem(STORAGE_LAST_WATCHED);
             if (storedData) item = JSON.parse(storedData);
         } catch (error) {
             console.error("Dữ liệu lịch sử xem bị hỏng:", error);
-            localStorage.removeItem('ff_last_watched');
+            localStorage.removeItem(STORAGE_LAST_WATCHED);
         }
     }
 
@@ -342,8 +348,7 @@ export function initSearch(onEnterCallback) {
                 let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
                 let html = items.slice(0, 4).map(m => {
                     let thumb = m.thumb_url || m.poster_url || '';
-                    thumb = resolveThumbUrl(thumb, imgDomain);
-                    thumb = `https://wsrv.nl/?url=${encodeURIComponent(thumb)}&output=webp${WSRV_PARAMS}`;
+                    thumb = buildProxiedThumbUrl(thumb, imgDomain);
                     let year = m.year || 'Đang cập nhật';
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
                     return `
@@ -501,17 +506,17 @@ window.addEventListener('auth-changed', async (e) => {
         try {
             const favRef = collection(db, `users/${user.uid}/favorites`);
             const snap = await getDocs(favRef);
-            window.userFavorites.clear();
-            snap.forEach(d => window.userFavorites.add(d.id));
+            clearFavorites();
+            snap.forEach(d => addFavorite(d.id));
             document.querySelectorAll('.fav-badge').forEach(b => {
-                if (window.userFavorites.has(b.dataset.slug)) {
+                if (hasFavorite(b.dataset.slug)) {
                     b.classList.add('is-fav');
                     b.innerText = '❤️';
                 }
             });
-        } catch (e) { }
+        } catch (e) { console.error('Lỗi tải favorites:', e); }
     } else {
-        window.userFavorites.clear();
+        clearFavorites();
         document.querySelectorAll('.fav-badge').forEach(b => {
             b.classList.remove('is-fav');
             b.innerText = '🤍';
@@ -542,13 +547,13 @@ document.addEventListener('click', async (e) => {
             await deleteDoc(favRef);
             favBtn.classList.remove('is-fav');
             favBtn.innerText = '🤍';
-            window.userFavorites.delete(slug);
+            removeFavorite(slug);
             showToast("Đã bỏ yêu thích");
         } else {
             await setDoc(favRef, { name: name, thumb: thumb, timestamp: Date.now() });
             favBtn.classList.add('is-fav');
             favBtn.innerText = '❤️';
-            window.userFavorites.add(slug);
+            addFavorite(slug);
             showToast("Đã thêm vào yêu thích!", "success");
         }
     } catch (err) {

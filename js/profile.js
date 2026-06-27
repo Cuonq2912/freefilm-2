@@ -1,6 +1,6 @@
 import { db, collection, getDocs } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
-import { initSmartHeader, initThemeToggle, initSearch } from './ui.min.js';
+import { initSmartHeader, initThemeToggle, initSearch, escapeHTML } from './ui.min.js';
 
 initSmartHeader();
 initThemeToggle();
@@ -45,12 +45,12 @@ async function fetchProfileData() {
 
             historyList.forEach(item => {
                 historyHTML += `
-                    <a href="watch.html?slug=${item.id}" class="movie-card history-card">
+                    <a href="watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card history-card">
                         <div class="thumb-wrapper">
-                            <span class="history-ep-badge">${item.epName || 'Đang xem'}</span>
-                            <img src="${item.thumb}" class="movie-thumb loaded" alt="${item.name}">
+                            <span class="history-ep-badge">${escapeHTML(item.epName || 'Đang xem')}</span>
+                            <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                         </div>
-                        <h3 class="movie-title">${item.name}</h3>
+                        <h3 class="movie-title">${escapeHTML(item.name)}</h3>
                     </a>
                 `;
             });
@@ -77,11 +77,11 @@ async function fetchProfileData() {
 
             favList.forEach(item => {
                 favHTML += `
-                    <a href="watch.html?slug=${item.id}" class="movie-card">
+                    <a href="watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card">
                         <div class="thumb-wrapper">
-                            <img src="${item.thumb}" class="movie-thumb loaded" alt="${item.name}">
+                            <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                         </div>
-                        <h3 class="movie-title">${item.name}</h3>
+                        <h3 class="movie-title">${escapeHTML(item.name)}</h3>
                     </a>
                 `;
             });

@@ -1,4 +1,30 @@
-import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl } from './constants.min.js';
+import { API_BASE, fetchOptions, buildProxiedThumbUrl, API_CACHE_TTL } from './constants.min.js';
+
+const apiCache = new Map();
+const pendingRequests = new Map();
+
+function getCacheKey(url) {
+    return url;
+}
+
+function getCachedResponse(key) {
+    const cached = apiCache.get(key);
+    if (cached && (Date.now() - cached.timestamp < API_CACHE_TTL)) {
+        return cached.data;
+    }
+    if (cached) apiCache.delete(key);
+    return null;
+}
+
+function setCachedResponse(key, data) {
+    // Limit cache size to prevent memory leaks
+    if (apiCache.size > 100) {
+        const firstKey = apiCache.keys().next().value;
+        apiCache.delete(firstKey);
+    }
+    apiCache.set(key, { data, timestamp: Date.now() });
+}
+
 export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}) {
     let apiUrl = '';
     let params = new URLSearchParams({ page: apiPageToFetch, limit: 24 });
@@ -23,27 +49,48 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         apiUrl = `${API_BASE}/tim-kiem`;
         params.append('keyword', query);
     }
-    try {
-        const res = await fetch(`${apiUrl}?${params.toString()}`, fetchOptions);
-        const json = await res.json();
-        const dataObj = json.data || json;
-        const items = dataObj.items || json.items || [];
-        let apiTotalPages = 1;
-        if (dataObj.params && dataObj.params.pagination) {
-            apiTotalPages = dataObj.params.pagination.totalPages || Math.ceil(dataObj.params.pagination.totalItems / dataObj.params.pagination.totalItemsPerPage) || 1;
-        } else if (dataObj.pagination) {
-            apiTotalPages = dataObj.pagination.totalPages || 1;
-        }
-        let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
-        const formattedItems = items.map(m => {
-            let thumb = m.thumb_url || m.poster_url || '';
-            let rawUrl = resolveThumbUrl(thumb, imgDomain);
-            m.full_thumb = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp${WSRV_PARAMS}`;
-            return m;
-        });
-        return { items: formattedItems, totalPages: apiTotalPages };
-    } catch (error) {
-        console.error('Lỗi khi gọi API:', error);
-        return { items: [], totalPages: 1 };
+    const fullUrl = `${apiUrl}?${params.toString()}`;
+    const cacheKey = getCacheKey(fullUrl);
+
+    // Check cache first
+    const cached = getCachedResponse(cacheKey);
+    if (cached) return cached;
+
+    // Request deduplication: if same URL is already being fetched, return that promise
+    if (pendingRequests.has(cacheKey)) {
+        return pendingRequests.get(cacheKey);
     }
+
+    const requestPromise = (async () => {
+        try {
+            const res = await fetch(fullUrl, fetchOptions);
+            const json = await res.json();
+            const dataObj = json.data || json;
+            const items = dataObj.items || json.items || [];
+            let apiTotalPages = 1;
+            if (dataObj.params && dataObj.params.pagination) {
+                apiTotalPages = dataObj.params.pagination.totalPages || Math.ceil(dataObj.params.pagination.totalItems / dataObj.params.pagination.totalItemsPerPage) || 1;
+            } else if (dataObj.pagination) {
+                apiTotalPages = dataObj.pagination.totalPages || 1;
+            }
+            let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+            const formattedItems = items.map(m => {
+                let thumb = m.thumb_url || m.poster_url || '';
+                m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
+                return m;
+            });
+            const result = { items: formattedItems, totalPages: apiTotalPages };
+            setCachedResponse(cacheKey, result);
+            return result;
+        } catch (error) {
+            console.error('Lỗi khi gọi API:', error);
+            return { items: [], totalPages: 1 };
+        } finally {
+            pendingRequests.delete(cacheKey);
+        }
+    })();
+
+    pendingRequests.set(cacheKey, requestPromise);
+    return requestPromise;
 }
+

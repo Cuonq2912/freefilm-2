@@ -61,6 +61,10 @@ export const SEARCH_DEBOUNCE = 400;
 export const HERO_INTERVAL = 5000;
 export const EP_CHUNK_SIZE = 50;
 export const WSRV_PARAMS = '&w=190&h=285&q=80';
+export const API_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+export const STORAGE_LAST_WATCHED = 'ff_last_watched';
+export const STORAGE_HISTORY_PREFIX = 'ff_history_';
 
 export function resolveThumbUrl(thumbUrl, imgDomain = 'https://img.ophim.live') {
     if (!thumbUrl) return '';
@@ -71,3 +75,10 @@ export function resolveThumbUrl(thumbUrl, imgDomain = 'https://img.ophim.live') 
     }
     return imgDomain.replace(/\/$/, '') + path;
 }
+
+export function buildProxiedThumbUrl(rawThumbUrl, imgDomain, wsrvParams = WSRV_PARAMS) {
+    let resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
+    if (!resolvedUrl) return '';
+    return `https://wsrv.nl/?url=${encodeURIComponent(resolvedUrl)}&output=webp${wsrvParams}`;
+}
+
