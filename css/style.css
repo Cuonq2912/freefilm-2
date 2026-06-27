@@ -528,8 +528,8 @@ html.no-intro #siteIntro {
 }
 
 .cw-thumb {
-    width: 50px;
-    height: 75px;
+    height: 100%;
+    aspect-ratio: 2/3;
     object-fit: cover;
     border-radius: 12px;
     border: 1px solid var(--glass-border);
@@ -919,8 +919,7 @@ html.no-intro #siteIntro {
     }
 
     .cw-thumb {
-        width: 42px;
-        height: 64px;
+        height: 100%;
     }
 
     .cw-text {
@@ -1092,7 +1091,7 @@ html.no-intro #siteIntro {
 
 .hero-poster {
     width: 160px;
-    height: 240px;
+    aspect-ratio: 2/3;
     border-radius: 12px;
     border: 1px solid var(--glass-border);
     overflow: hidden;
@@ -1195,8 +1194,6 @@ html.no-intro #siteIntro {
     overflow: hidden;
     border-radius: 16px;
     margin-bottom: 12px;
-    padding-top: 150%;
-    height: 0;
     border: 1px solid var(--glass-border);
     transition: 0.4s;
     position: relative;
@@ -1206,12 +1203,10 @@ html.no-intro #siteIntro {
 }
 
 .movie-thumb {
-    position: absolute;
-    top: 0;
-    left: 0;
     width: 100%;
-    height: 100%;
+    aspect-ratio: 2/3;
     object-fit: cover;
+    display: block;
     transition: opacity 0.5s, transform 0.4s;
     transform: translateZ(0);
     backface-visibility: hidden;
@@ -1467,7 +1462,6 @@ html.no-intro #siteIntro {
 
     .hero-poster {
         width: 90px;
-        height: 135px;
     }
 
     .hero-details {
