@@ -71,7 +71,6 @@ if (btnReload) {
 let player = null;
 let hls = null;
 let playerInitPromise = null;
-let autoNextTimer = null;
 function loadScript(src) {
     return new Promise((resolve, reject) => {
         if (document.querySelector(`script[src="${src}"]`)) return resolve();
@@ -124,40 +123,29 @@ function initPlayerIfNeeded() {
                 plyrContainer.appendChild(logoImg);
             }
         });
-        player.on('ended', () => {
-            if (currentEpIndex < currentEpList.length - 1) {
-                let countdown = 5;
-                const plyrContainer = document.querySelector('.plyr');
-                let countdownOverlay = document.getElementById('plyrNextCountdown');
-                if (!countdownOverlay && plyrContainer) {
-                    countdownOverlay = document.createElement('div');
-                    countdownOverlay.id = 'plyrNextCountdown';
-                    countdownOverlay.style.cssText = 'position:absolute;bottom:70px;right:20px;z-index:20;background:rgba(0,0,0,0.85);color:#fff;padding:10px 20px;border-radius:8px;font-size:15px;border:1px solid var(--primary-color);display:flex;align-items:center;gap:15px;cursor:pointer;transition:opacity 0.3s;';
-                    countdownOverlay.onclick = () => { if (btnNextEp) btnNextEp.click(); };
-                    plyrContainer.appendChild(countdownOverlay);
-                }
-                if (countdownOverlay) {
-                    countdownOverlay.style.display = 'flex';
-                    countdownOverlay.innerHTML = `<span>Tập tiếp theo sẽ phát sau <b>${countdown}s</b></span> <button style="background:var(--primary-color);border:none;color:var(--bg-color);padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;">Chuyển ngay</button>`;
-                }
-                if (autoNextTimer) clearInterval(autoNextTimer);
-                autoNextTimer = setInterval(() => {
-                    countdown--;
-                    if (countdownOverlay) {
-                        countdownOverlay.innerHTML = `<span>Tập tiếp theo sẽ phát sau <b>${countdown}s</b></span> <button style="background:var(--primary-color);border:none;color:var(--bg-color);padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;">Chuyển ngay</button>`;
+        player.on('timeupdate', () => {
+            if (!currentEpList || currentEpList.length <= 1 || currentEpIndex >= currentEpList.length - 1) return;
+            const timeLeft = player.duration - player.currentTime;
+            let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
+            if (timeLeft <= 300 && timeLeft > 0) {
+                if (!nextBtnOverlay) {
+                    const plyrContainer = document.querySelector('.plyr');
+                    if (plyrContainer) {
+                        nextBtnOverlay = document.createElement('button');
+                        nextBtnOverlay.id = 'plyrNextBtnOverlay';
+                        nextBtnOverlay.innerHTML = '⏭️ Chuyển Tập';
+                        nextBtnOverlay.style.cssText = 'position:absolute;bottom:70px;right:20px;z-index:20;background:var(--primary-color);color:var(--bg-color);padding:10px 20px;border-radius:8px;font-size:15px;border:none;cursor:pointer;font-weight:bold;transition:transform 0.3s;box-shadow:0 4px 10px rgba(0,0,0,0.5);';
+                        nextBtnOverlay.onmouseover = () => nextBtnOverlay.style.transform = 'scale(1.05)';
+                        nextBtnOverlay.onmouseout = () => nextBtnOverlay.style.transform = 'scale(1)';
+                        nextBtnOverlay.onclick = () => { if (btnNextEp) btnNextEp.click(); };
+                        plyrContainer.appendChild(nextBtnOverlay);
                     }
-                    if (countdown <= 0) {
-                        clearInterval(autoNextTimer);
-                        if (countdownOverlay) countdownOverlay.style.display = 'none';
-                        if (btnNextEp) btnNextEp.click();
-                    }
-                }, 1000);
+                } else {
+                    nextBtnOverlay.style.display = 'block';
+                }
+            } else {
+                if (nextBtnOverlay) nextBtnOverlay.style.display = 'none';
             }
-        });
-        player.on('play', () => {
-            if (autoNextTimer) clearInterval(autoNextTimer);
-            let countdownOverlay = document.getElementById('plyrNextCountdown');
-            if (countdownOverlay) countdownOverlay.style.display = 'none';
         });
     })();
     return playerInitPromise;
@@ -173,9 +161,8 @@ function saveLastWatched() {
     localStorage.setItem('ff_last_watched', JSON.stringify(lastWatched));
 }
 async function playVideo(index) {
-    if (autoNextTimer) clearInterval(autoNextTimer);
-    let countdownOverlay = document.getElementById('plyrNextCountdown');
-    if (countdownOverlay) countdownOverlay.style.display = 'none';
+    let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
+    if (nextBtnOverlay) nextBtnOverlay.style.display = 'none';
     currentEpIndex = index;
     const epData = currentEpList[index];
     if (!epData) return;
