@@ -413,6 +413,7 @@ html.no-intro #siteIntro {
 
 .search-result-thumb {
     width: 50px;
+    height: auto;
     aspect-ratio: 2/3;
     object-fit: cover;
     border-radius: 8px;
@@ -528,6 +529,7 @@ html.no-intro #siteIntro {
 }
 
 .cw-thumb {
+    width: auto;
     height: 100%;
     aspect-ratio: 2/3;
     object-fit: cover;
@@ -1105,6 +1107,7 @@ html.no-intro #siteIntro {
 
 .hero-poster img {
     width: 100%;
+    height: 100%;
     aspect-ratio: 2/3;
     object-fit: cover;
     display: block;
@@ -1203,6 +1206,7 @@ html.no-intro #siteIntro {
 
 .movie-thumb {
     width: 100%;
+    height: 100%;
     aspect-ratio: 2/3;
     object-fit: cover;
     display: block;
@@ -1837,6 +1841,7 @@ html.no-intro #siteIntro {
 
 .info-poster img {
     width: 100%;
+    height: 100%;
     aspect-ratio: 2/3;
     display: block;
     object-fit: cover;
