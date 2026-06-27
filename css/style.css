@@ -2169,7 +2169,6 @@ html.no-intro #siteIntro {
     content: url('../assets/logo-dark.webp');
 }
 
-/* Toast Notifications */
 .toast-container {
     position: fixed;
     bottom: 30px;
@@ -2236,7 +2235,6 @@ html.no-intro #siteIntro {
     border-color: var(--primary-color);
 }
 
-/* Skeleton Loading */
 .skeleton-card {
     pointer-events: none;
 }
@@ -2267,7 +2265,6 @@ html.no-intro #siteIntro {
     }
 }
 
-/* Error State */
 .error-state {
     text-align: center;
     padding: 40px 20px;

@@ -133,10 +133,9 @@ function initPlayerIfNeeded() {
                     if (plyrContainer) {
                         nextBtnOverlay = document.createElement('button');
                         nextBtnOverlay.id = 'plyrNextBtnOverlay';
+                        nextBtnOverlay.className = 'page-btn active';
+                        nextBtnOverlay.style.cssText = 'position:absolute;bottom:70px;right:20px;z-index:20;transition:opacity 0.3s;';
                         nextBtnOverlay.innerHTML = '⏭️ Chuyển Tập';
-                        nextBtnOverlay.style.cssText = 'position:absolute;bottom:70px;right:20px;z-index:20;background:var(--primary-color);color:var(--bg-color);padding:10px 20px;border-radius:8px;font-size:15px;border:none;cursor:pointer;font-weight:bold;transition:transform 0.3s;box-shadow:0 4px 10px rgba(0,0,0,0.5);';
-                        nextBtnOverlay.onmouseover = () => nextBtnOverlay.style.transform = 'scale(1.05)';
-                        nextBtnOverlay.onmouseout = () => nextBtnOverlay.style.transform = 'scale(1)';
                         nextBtnOverlay.onclick = () => { if (btnNextEp) btnNextEp.click(); };
                         plyrContainer.appendChild(nextBtnOverlay);
                     }
@@ -146,6 +145,14 @@ function initPlayerIfNeeded() {
             } else {
                 if (nextBtnOverlay) nextBtnOverlay.style.display = 'none';
             }
+        });
+        player.on('controlshidden', () => {
+            let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
+            if (nextBtnOverlay) { nextBtnOverlay.style.opacity = '0'; nextBtnOverlay.style.pointerEvents = 'none'; }
+        });
+        player.on('controlsshown', () => {
+            let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
+            if (nextBtnOverlay) { nextBtnOverlay.style.opacity = '1'; nextBtnOverlay.style.pointerEvents = 'auto'; }
         });
     })();
     return playerInitPromise;
