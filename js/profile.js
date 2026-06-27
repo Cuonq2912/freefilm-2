@@ -1,6 +1,6 @@
 import { db, collection, getDocs } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
-import { initSmartHeader, initThemeToggle, initSearch, escapeHTML } from './ui.min.js';
+import { initSmartHeader, initThemeToggle, initSearch, escapeHTML, hasFavorite } from './ui.min.js';
 
 initSmartHeader();
 initThemeToggle();
@@ -34,7 +34,7 @@ async function fetchProfileData() {
         const snapshot = await getDocs(historyRef);
         let historyHTML = '';
         if (snapshot.empty) {
-            historyHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+            historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
         } else {
             const historyList = [];
             snapshot.forEach(doc => {
@@ -44,10 +44,14 @@ async function fetchProfileData() {
             historyList.sort((a, b) => b.timestamp - a.timestamp);
 
             historyList.forEach(item => {
+                const isFav = hasFavorite(item.id);
+                const heartIcon = isFav ? '❤️' : '🤍';
+                const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
                 historyHTML += `
                     <a href="watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card history-card">
                         <div class="thumb-wrapper">
                             <span class="history-ep-badge">${escapeHTML(item.epName || 'Đang xem')}</span>
+                            <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb)}">${heartIcon}</div>
                             <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                         </div>
                         <h3 class="movie-title">${escapeHTML(item.name)}</h3>
@@ -67,7 +71,7 @@ async function fetchProfileData() {
         const favSnapshot = await getDocs(favRef);
         let favHTML = '';
         if (favSnapshot.empty) {
-            favHTML = '<div class="empty-state">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>';
+            favoritesGrid.innerHTML = '<div class="empty-state">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>';
         } else {
             const favList = [];
             favSnapshot.forEach(doc => {
@@ -76,9 +80,13 @@ async function fetchProfileData() {
             favList.sort((a, b) => b.timestamp - a.timestamp);
 
             favList.forEach(item => {
+                const isFav = hasFavorite(item.id);
+                const heartIcon = isFav ? '❤️' : '🤍';
+                const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
                 favHTML += `
                     <a href="watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card">
                         <div class="thumb-wrapper">
+                            <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb)}">${heartIcon}</div>
                             <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                         </div>
                         <h3 class="movie-title">${escapeHTML(item.name)}</h3>
