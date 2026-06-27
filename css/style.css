@@ -1100,9 +1100,13 @@ html.no-intro #siteIntro {
     -webkit-mask-image: -webkit-radial-gradient(white, black);
     mask-image: radial-gradient(white, black);
     transform: translateZ(0);
+    position: relative;
 }
 
 .hero-poster img {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -1200,6 +1204,9 @@ html.no-intro #siteIntro {
 }
 
 .movie-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
