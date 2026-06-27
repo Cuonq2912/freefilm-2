@@ -1,6 +1,7 @@
-import { db, collection, getDocs } from './firebase-config.min.js';
+import { db, collection, getDocs, doc, deleteDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
-import { initSmartHeader, initThemeToggle, initSearch, escapeHTML, hasFavorite } from './ui.min.js';
+import { initSmartHeader, initThemeToggle, initSearch, escapeHTML, hasFavorite, showToast } from './ui.min.js';
+import { STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
 
 initSmartHeader();
 initThemeToggle();
@@ -33,12 +34,14 @@ async function fetchProfileData() {
         const historyRef = collection(db, `users/${user.uid}/history`);
         const snapshot = await getDocs(historyRef);
         let historyHTML = '';
+        const btnClearHistory = document.getElementById('btnClearHistory');
         if (snapshot.empty) {
             historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+            if (btnClearHistory) btnClearHistory.style.display = 'none';
         } else {
             const historyList = [];
-            snapshot.forEach(doc => {
-                historyList.push({ id: doc.id, ...doc.data() });
+            snapshot.forEach(d => {
+                historyList.push({ id: d.id, ...d.data() });
             });
             // Sort by timestamp descending
             historyList.sort((a, b) => b.timestamp - a.timestamp);
@@ -58,6 +61,33 @@ async function fetchProfileData() {
                     </a>
                 `;
             });
+
+            if (btnClearHistory) {
+                btnClearHistory.style.display = 'block';
+                btnClearHistory.onclick = async () => {
+                    if (confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử xem phim?")) {
+                        btnClearHistory.innerText = 'Đang xóa...';
+                        btnClearHistory.disabled = true;
+                        try {
+                            const deletePromises = historyList.map(item => {
+                                localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${item.id}`);
+                                return deleteDoc(doc(db, `users/${user.uid}/history`, item.id));
+                            });
+                            await Promise.all(deletePromises);
+                            localStorage.removeItem(STORAGE_LAST_WATCHED);
+                            historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+                            btnClearHistory.style.display = 'none';
+                            showToast("Đã xóa toàn bộ lịch sử xem", "success");
+                        } catch (err) {
+                            console.error("Lỗi khi xóa lịch sử:", err);
+                            showToast("Có lỗi xảy ra khi xóa", "error");
+                        } finally {
+                            btnClearHistory.innerText = 'Xóa lịch sử 🗑️';
+                            btnClearHistory.disabled = false;
+                        }
+                    }
+                };
+            }
         }
         historyGrid.innerHTML = historyHTML;
     } catch (error) {

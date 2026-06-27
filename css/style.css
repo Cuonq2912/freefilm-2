@@ -2154,7 +2154,8 @@ html.no-intro #siteIntro {
     margin-top: 20px;
 }
 
-#btnMoreWibu {
+#btnMoreWibu,
+#btnClearHistory {
     padding: 10px 25px;
     font-size: 15px;
     border-radius: 12px;
