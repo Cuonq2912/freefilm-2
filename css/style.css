@@ -2312,6 +2312,210 @@ html.no-intro #siteIntro {
     }
 }
 
+.movie-ep-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(225, 25, 94, 0.9);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.fav-badge {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 14px;
+    cursor: pointer;
+    z-index: 10;
+    transition: 0.3s;
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.fav-badge:hover {
+    background: rgba(225, 25, 94, 0.8);
+    transform: scale(1.1);
+}
+
+.fav-badge.is-fav {
+    color: #ff4757;
+    border-color: #ff4757;
+}
+
+/* User Auth Header Styles */
+.user-auth-section {
+    display: flex;
+    align-items: center;
+    margin-right: 15px;
+}
+
+.btn-login {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.user-profile-btn {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    position: relative;
+}
+
+.user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--primary-color);
+}
+
+.user-name {
+    font-size: 14px;
+    font-weight: bold;
+    display: none;
+    color: var(--text-color);
+}
+
+.user-dropdown {
+    display: none;
+    position: absolute;
+    top: 45px;
+    right: 0;
+    background: var(--bg-color);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    min-width: 160px;
+    z-index: 1000;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+}
+
+.user-dropdown a,
+.user-dropdown div {
+    display: block;
+    padding: 12px 15px;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.user-dropdown a {
+    color: var(--text-color);
+    text-decoration: none;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.user-dropdown div {
+    color: #ff4757;
+    cursor: pointer;
+}
+
+.user-dropdown a:hover,
+.user-dropdown div:hover {
+    background: var(--glass-bg);
+}
+
+/* Watch Page Specific */
+.btn-favorite {
+    margin-top: 15px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--primary-color);
+}
+
+/* Profile Page Styles */
+.profile-container {
+    max-width: 1200px;
+    margin: 100px auto 40px auto;
+    padding: 0 15px;
+    min-height: 60vh;
+}
+
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 40px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+}
+
+.profile-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: 3px solid var(--primary-color);
+}
+
+.profile-info h1 {
+    margin: 0 0 5px 0;
+    font-size: 24px;
+}
+
+.profile-info p {
+    margin: 0;
+    color: #aaa;
+}
+
+.section-title {
+    font-size: 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-color);
+}
+
+.section-title span {
+    color: var(--primary-color);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #888;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 8px;
+    margin-bottom: 40px;
+}
+
+.history-grid,
+.favorites-grid {
+    margin-bottom: 40px;
+}
+
+/* Custom history card to show episode */
+.history-card {
+    position: relative;
+}
+
+.history-ep-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(225, 25, 94, 0.9);
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    z-index: 10;
+}
+
 .plyr-next-btn {
     position: absolute;
     bottom: 70px;

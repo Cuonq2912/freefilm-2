@@ -14,87 +14,7 @@
             document.documentElement.classList.add('light-theme');
         }
     </script>
-    <style>
-        .profile-container {
-            max-width: 1200px;
-            margin: 100px auto 40px auto;
-            padding: 0 15px;
-            min-height: 60vh;
-        }
 
-        .profile-header {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            margin-bottom: 40px;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid var(--glass-border);
-        }
-
-        .profile-avatar {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
-            border: 3px solid var(--primary-color);
-        }
-
-        .profile-info h1 {
-            margin: 0 0 5px 0;
-            font-size: 24px;
-        }
-
-        .profile-info p {
-            margin: 0;
-            color: #aaa;
-        }
-
-        .section-title {
-            font-size: 20px;
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: var(--text-color);
-        }
-
-        .section-title span {
-            color: var(--primary-color);
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 40px;
-            color: #888;
-            background: rgba(255, 255, 255, 0.02);
-            border-radius: 8px;
-            margin-bottom: 40px;
-        }
-
-        .history-grid,
-        .favorites-grid {
-            margin-bottom: 40px;
-        }
-
-        /* Custom history card to show episode */
-        .history-card {
-            position: relative;
-        }
-
-        .history-ep-badge {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            background: rgba(225, 25, 94, 0.9);
-            color: #fff;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: bold;
-            z-index: 10;
-        }
-    </style>
 </head>
 
 <body>
@@ -112,26 +32,15 @@
                     <a href="/?category=tv-shows&title=TV%20Shows" class="nav-item">TV Shows</a>
                 </nav>
             </div>
-            <div class="header-right" style="display:flex; align-items:center;">
-                <div class="user-auth-section" style="display:flex; align-items:center; margin-right: 15px;">
-                    <button id="btnLogin" class="btn-play" style="padding: 6px 12px; font-size: 13px;">Đăng
-                        nhập</button>
-                    <div id="userProfileBtn"
-                        style="display: none; align-items: center; gap: 8px; cursor: pointer; position: relative;">
-                        <img id="userAvatar" src="assets/icon.webp"
-                            style="width:32px; height:32px; border-radius:50%; border:2px solid var(--primary-color);">
-                        <span id="userName"
-                            style="font-size:14px; font-weight:bold; display:none; color: var(--text-color);">User</span>
-                        <div id="userDropdown" class="user-dropdown"
-                            style="display: none; position: absolute; top: 45px; right: 0; background: var(--bg-color); border: 1px solid var(--glass-border); border-radius: 8px; min-width: 160px; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.5); overflow:hidden;">
-                            <a href="profile.html"
-                                style="display: block; padding: 12px 15px; color: var(--text-color); text-decoration: none; border-bottom: 1px solid var(--glass-border); font-size: 14px; transition: 0.3s;"
-                                onmouseover="this.style.background='var(--glass-bg)'"
-                                onmouseout="this.style.background='transparent'">Hồ sơ của tôi</a>
-                            <div id="btnLogout"
-                                style="padding: 12px 15px; color: #ff4757; cursor: pointer; font-size: 14px; transition: 0.3s;"
-                                onmouseover="this.style.background='var(--glass-bg)'"
-                                onmouseout="this.style.background='transparent'">Đăng xuất</div>
+            <div class="header-right">
+                <div class="user-auth-section">
+                    <button id="btnLogin" class="btn-play btn-login">Đăng nhập</button>
+                    <div id="userProfileBtn" class="user-profile-btn">
+                        <img id="userAvatar" src="assets/icon.webp" class="user-avatar">
+                        <span id="userName" class="user-name">User</span>
+                        <div id="userDropdown" class="user-dropdown">
+                            <a href="profile.html">Hồ sơ của tôi</a>
+                            <div id="btnLogout">Đăng xuất</div>
                         </div>
                     </div>
                 </div>

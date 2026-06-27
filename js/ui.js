@@ -1,6 +1,8 @@
 import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, HERO_INTERVAL, SEARCH_DEBOUNCE } from './constants.min.js';
-import { db, collection, getDocs } from './firebase-config.min.js';
+import { db, collection, getDocs, doc, deleteDoc, setDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
+
+window.userFavorites = new Set();
 
 export function initSmartHeader() {
     let lastScrollTop = 0;
@@ -45,9 +47,13 @@ export function renderMoviesGrid(movies, containerId) {
             typeText = 'Phim Lẻ';
         }
         let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${escapeHTML(movie.episode_current)}</span>` : '';
+        const isFav = window.userFavorites && window.userFavorites.has(movie.slug);
+        const heartIcon = isFav ? '❤️' : '🤍';
+        const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
         card.innerHTML = `
             <div class="thumb-wrapper">
                 ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.style.objectFit='contain'; this.style.padding='20px'; this.style.background='rgba(251, 203, 223, 0.1)';">
+                <div class="${favClass}" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}">${heartIcon}</div>
             </div>
             <h3 class="movie-title">${escapeHTML(movie.name)}</h3>
             <div class="movie-meta">
@@ -170,6 +176,14 @@ export async function renderContinueWatching() {
             if (historyList.length > 0) {
                 historyList.sort((a, b) => b.timestamp - a.timestamp);
                 item = historyList[0];
+
+                // Cleanup old history (keep only 18 items)
+                if (historyList.length > 18) {
+                    const toDelete = historyList.slice(18);
+                    toDelete.forEach(oldItem => {
+                        deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)).catch(e => console.error(e));
+                    });
+                }
             }
         } catch (e) { console.error(e); }
     }
@@ -478,8 +492,66 @@ export function renderSkeletonGrid(containerId, count = 12) {
     container.innerHTML = html;
 }
 
-window.addEventListener('auth-changed', () => {
+window.addEventListener('auth-changed', async (e) => {
     if (document.getElementById('continueWatchingBlock') || document.querySelector('.hero-section')) {
         renderContinueWatching();
+    }
+    const user = e.detail?.user;
+    if (user) {
+        try {
+            const favRef = collection(db, `users/${user.uid}/favorites`);
+            const snap = await getDocs(favRef);
+            window.userFavorites.clear();
+            snap.forEach(d => window.userFavorites.add(d.id));
+            document.querySelectorAll('.fav-badge').forEach(b => {
+                if (window.userFavorites.has(b.dataset.slug)) {
+                    b.classList.add('is-fav');
+                    b.innerText = '❤️';
+                }
+            });
+        } catch (e) { }
+    } else {
+        window.userFavorites.clear();
+        document.querySelectorAll('.fav-badge').forEach(b => {
+            b.classList.remove('is-fav');
+            b.innerText = '🤍';
+        });
+    }
+});
+
+document.addEventListener('click', async (e) => {
+    const favBtn = e.target.closest('.fav-badge');
+    if (!favBtn) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const user = getCurrentUser();
+    if (!user) {
+        showToast("Vui lòng đăng nhập để lưu phim!", "warning");
+        return;
+    }
+
+    const slug = favBtn.dataset.slug;
+    const name = favBtn.dataset.name;
+    const thumb = favBtn.dataset.thumb;
+    const isFav = favBtn.classList.contains('is-fav');
+
+    const favRef = doc(db, `users/${user.uid}/favorites`, slug);
+    try {
+        if (isFav) {
+            await deleteDoc(favRef);
+            favBtn.classList.remove('is-fav');
+            favBtn.innerText = '🤍';
+            window.userFavorites.delete(slug);
+            showToast("Đã bỏ yêu thích");
+        } else {
+            await setDoc(favRef, { name: name, thumb: thumb, timestamp: Date.now() });
+            favBtn.classList.add('is-fav');
+            favBtn.innerText = '❤️';
+            window.userFavorites.add(slug);
+            showToast("Đã thêm vào yêu thích!", "success");
+        }
+    } catch (err) {
+        showToast("Lỗi khi lưu phim", "error");
     }
 });

@@ -562,7 +562,12 @@ if (btnFav) {
     };
 }
 
-window.addEventListener('auth-changed', checkFavoriteStatus);
+window.addEventListener('auth-changed', () => {
+    checkFavoriteStatus();
+    if (typeof currentMovieName !== 'undefined' && currentMovieName) {
+        saveLastWatched();
+    }
+});
 checkFavoriteStatus();
 
 fetchDetail();
