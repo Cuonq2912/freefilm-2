@@ -413,7 +413,7 @@ html.no-intro #siteIntro {
 
 .search-result-thumb {
     width: 50px;
-    height: 75px;
+    aspect-ratio: 2/3;
     object-fit: cover;
     border-radius: 8px;
     border: 1px solid var(--glass-border);
@@ -1104,12 +1104,10 @@ html.no-intro #siteIntro {
 }
 
 .hero-poster img {
-    position: absolute;
-    top: 0;
-    left: 0;
     width: 100%;
-    height: 100%;
+    aspect-ratio: 2/3;
     object-fit: cover;
+    display: block;
     transition: transform 0.4s ease;
     transform: translateZ(0);
     backface-visibility: hidden;
@@ -1192,6 +1190,7 @@ html.no-intro #siteIntro {
 
 .thumb-wrapper {
     overflow: hidden;
+    aspect-ratio: 2/3;
     border-radius: 16px;
     margin-bottom: 12px;
     border: 1px solid var(--glass-border);
@@ -1588,7 +1587,7 @@ html.no-intro #siteIntro {
 .watch-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 100px 20px 50px 20px;
+    padding: 130px 20px 50px 20px;
     width: 100%;
 }
 
@@ -1838,6 +1837,7 @@ html.no-intro #siteIntro {
 
 .info-poster img {
     width: 100%;
+    aspect-ratio: 2/3;
     display: block;
     object-fit: cover;
 }
@@ -2020,7 +2020,7 @@ html.no-intro #siteIntro {
 
 @media (max-width: 820px) {
     .watch-container {
-        padding-top: 80px;
+        padding-top: 120px;
     }
 
     .control-btn {
