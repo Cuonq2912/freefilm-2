@@ -71,6 +71,7 @@ if (btnReload) {
 let player = null;
 let hls = null;
 let playerInitPromise = null;
+let autoNextTimer = null;
 function loadScript(src) {
     return new Promise((resolve, reject) => {
         if (document.querySelector(`script[src="${src}"]`)) return resolve();
@@ -105,6 +106,7 @@ function initPlayerIfNeeded() {
         player = new Plyr(videoElement, {
             controls: ['play-large', 'rewind', 'play', 'fast-forward', 'progress', 'current-time', 'duration', 'settings', 'pip', 'airplay', 'fullscreen'],
             seekTime: 10,
+            keyboard: { focused: true, global: true },
             fullscreen: { iosNative: true },
             i18n: {
                 speed: 'Tốc độ', quality: 'Chất lượng', normal: 'Bình thường', rewind: 'Tua lại 10s', fastForward: 'Tua tới 10s',
@@ -122,6 +124,23 @@ function initPlayerIfNeeded() {
                 plyrContainer.appendChild(logoImg);
             }
         });
+        player.on('ended', () => {
+            if (currentEpIndex < currentEpList.length - 1) {
+                let countdown = 5;
+                showToast(`Chuyển tập tiếp theo sau ${countdown}s...`, 'success', 5000);
+                if (autoNextTimer) clearInterval(autoNextTimer);
+                autoNextTimer = setInterval(() => {
+                    countdown--;
+                    if (countdown <= 0) {
+                        clearInterval(autoNextTimer);
+                        if (btnNextEp) btnNextEp.click();
+                    }
+                }, 1000);
+            }
+        });
+        player.on('play', () => {
+            if (autoNextTimer) clearInterval(autoNextTimer);
+        });
     })();
     return playerInitPromise;
 }
@@ -136,6 +155,7 @@ function saveLastWatched() {
     localStorage.setItem('ff_last_watched', JSON.stringify(lastWatched));
 }
 async function playVideo(index) {
+    if (autoNextTimer) clearInterval(autoNextTimer);
     currentEpIndex = index;
     const epData = currentEpList[index];
     if (!epData) return;
