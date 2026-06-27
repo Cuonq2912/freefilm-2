@@ -1,6 +1,18 @@
 import { db, collection, getDocs } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
+import { initSmartHeader, initThemeToggle, initSearch } from './ui.min.js';
 
+initSmartHeader();
+initThemeToggle();
+initSearch();
+
+document.querySelectorAll('.nav-item').forEach(item => {
+    item.onclick = () => {
+        const catSlug = item.dataset.slug;
+        const title = item.innerText;
+        window.location.href = `/?category=${catSlug}&title=${encodeURIComponent(title)}`;
+    };
+});
 async function fetchProfileData() {
     const user = getCurrentUser();
     const historyGrid = document.getElementById('historyGrid');

@@ -58,6 +58,17 @@
                 </button>
             </div>
             <div class="header-right">
+                <div class="user-auth-section">
+                    <button id="btnLogin" class="btn-play btn-login">Đăng nhập</button>
+                    <div id="userProfileBtn" class="user-profile-btn">
+                        <img id="userAvatar" src="assets/icon.webp" class="user-avatar">
+                        <span id="userName" class="user-name">User</span>
+                        <div id="userDropdown" class="user-dropdown">
+                            <a href="profile.html">Hồ sơ của tôi</a>
+                            <div id="btnLogout">Đăng xuất</div>
+                        </div>
+                    </div>
+                </div>
                 <button id="themeToggleBtn" class="theme-toggle-btn" aria-label="Đổi giao diện">
                     <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -233,11 +244,13 @@
             <p>&copy; 2026 Duc <span class="heart">❤️</span> Ngoc. All rights reserved.</p>
         </div>
     </footer>
+    <script type="module" src="js/auth.min.js"></script>
     <script type="module">
-        import { initSmartHeader, initBackToTop, initThemeToggle } from './js/ui.js';
+        import { initSmartHeader, initBackToTop, initThemeToggle, initSearch } from './js/ui.min.js';
         initSmartHeader();
         initBackToTop();
         initThemeToggle();
+        initSearch();
         document.querySelectorAll('.nav-item[data-slug]').forEach(item => {
             item.onclick = () => {
                 window.location.href = `/?category=${item.dataset.slug}&title=${encodeURIComponent(item.innerText)}`;
