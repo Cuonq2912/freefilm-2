@@ -77,7 +77,18 @@
                     </svg>
                 </button>
             </div>
-            <div class="header-right">
+            <div class="header-right" style="display:flex; align-items:center;">
+                <div class="user-auth-section" style="display:flex; align-items:center; margin-right: 15px;">
+                    <button id="btnLogin" class="btn-play" style="padding: 6px 12px; font-size: 13px;">Đăng nhập</button>
+                    <div id="userProfileBtn" style="display: none; align-items: center; gap: 8px; cursor: pointer; position: relative;">
+                        <img id="userAvatar" src="assets/icon.webp" style="width:32px; height:32px; border-radius:50%; border:2px solid var(--primary-color);">
+                        <span id="userName" style="font-size:14px; font-weight:bold; display:none; color: var(--text-color);">User</span>
+                        <div id="userDropdown" class="user-dropdown" style="display: none; position: absolute; top: 45px; right: 0; background: var(--bg-color); border: 1px solid var(--glass-border); border-radius: 8px; min-width: 160px; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.5); overflow:hidden;">
+                            <a href="profile.html" style="display: block; padding: 12px 15px; color: var(--text-color); text-decoration: none; border-bottom: 1px solid var(--glass-border); font-size: 14px; transition: 0.3s;" onmouseover="this.style.background='var(--glass-bg)'" onmouseout="this.style.background='transparent'">Hồ sơ của tôi</a>
+                            <div id="btnLogout" style="padding: 12px 15px; color: #ff4757; cursor: pointer; font-size: 14px; transition: 0.3s;" onmouseover="this.style.background='var(--glass-bg)'" onmouseout="this.style.background='transparent'">Đăng xuất</div>
+                        </div>
+                    </div>
+                </div>
                 <button id="themeToggleBtn" class="theme-toggle-btn" aria-label="Đổi giao diện">
                     <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -272,6 +283,7 @@
             <p>&copy; 2026 Duc <span class="heart">❤️</span> Ngoc. All rights reserved.</p>
         </div>
     </footer>
+    <script type="module" src="js/auth.js"></script>
     <script type="module" src="js/app.min.js"></script>
     <script async
         src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
