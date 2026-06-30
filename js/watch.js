@@ -373,6 +373,12 @@ async function fetchDetail() {
                 <div><span>Định dạng:</span> ${escapeHTML(movie.quality || '')} ${escapeHTML(movie.lang ? '- ' + movie.lang : '')}</div>
             `;
             document.getElementById('movieDesc').innerHTML = sanitizeHTML(movie.content) || "Chưa có mô tả chi tiết.";
+
+            let isTrailerOnly = movie.episode_current && movie.episode_current.toLowerCase() === 'trailer';
+            if (isTrailerOnly) {
+                showToast("Phim này hiện tại mới chỉ có trailer, bạn thông cảm nhé!", "info", 6000);
+            }
+
             let episodesArray = movie.episodes || resPhim.episodes;
             if (episodesArray && episodesArray.length > 0) {
                 let newServers = [];
@@ -384,7 +390,11 @@ async function fetchDetail() {
                 episodesArray = newServers;
             }
             if (!episodesArray || episodesArray.length === 0) {
-                episodeListDiv.innerHTML = '<p>Chưa cập nhật link xem.</p>';
+                if (isTrailerOnly) {
+                    episodeListDiv.innerHTML = '<p>Hiện tại phim mới chỉ có trailer. Bạn có thể xem Trailer ở nút bên trên hoặc quay lại sau nhé!</p>';
+                } else {
+                    episodeListDiv.innerHTML = '<p>Chưa cập nhật link xem.</p>';
+                }
             } else {
                 function renderEpisodes(serverIndex) {
                     episodeListDiv.innerHTML = '';
