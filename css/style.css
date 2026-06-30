@@ -2532,6 +2532,14 @@ html.no-intro #siteIntro {
     margin-bottom: 40px;
 }
 
+@media (min-width: 1024px) {
+
+    .history-grid,
+    .favorites-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
 
 .history-card {
     position: relative;
