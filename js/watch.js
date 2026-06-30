@@ -1,6 +1,6 @@
 import { API_BASE, fetchOptions, resolveThumbUrl, EP_CHUNK_SIZE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
 import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML, escapeHTML } from './ui.min.js';
-import { db, doc, setDoc, deleteDoc, getDoc } from './firebase-config.min.js';
+import { db, doc, setDoc, deleteDoc, getDoc, collection, getDocs } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 initSmartHeader();
 initBackToTop();
@@ -187,7 +187,7 @@ function initPlayerIfNeeded() {
     })();
     return playerInitPromise;
 }
-function saveLastWatched() {
+async function saveLastWatched() {
     if (!currentMovieName) return;
     const lastWatched = {
         slug: slug,
@@ -200,8 +200,24 @@ function saveLastWatched() {
 
     const user = getCurrentUser();
     if (user) {
-        const historyRef = doc(db, `users/${user.uid}/history`, slug);
-        setDoc(historyRef, lastWatched, { merge: true }).catch(err => console.error(err));
+        try {
+            const historyRef = doc(db, `users/${user.uid}/history`, slug);
+            await setDoc(historyRef, lastWatched, { merge: true });
+
+            const colRef = collection(db, `users/${user.uid}/history`);
+            const snapshot = await getDocs(colRef);
+            if (snapshot.size > 18) {
+                let historyList = [];
+                snapshot.forEach(d => historyList.push({ id: d.id, ...d.data() }));
+                historyList.sort((a, b) => b.timestamp - a.timestamp);
+                const toDelete = historyList.slice(18);
+                toDelete.forEach(oldItem => {
+                    deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)).catch(e => console.error(e));
+                });
+            }
+        } catch (err) {
+            console.error(err);
+        }
     }
 }
 async function playVideo(index) {

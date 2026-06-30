@@ -48,6 +48,14 @@ async function fetchProfileData() {
             });
             historyList.sort((a, b) => b.timestamp - a.timestamp);
 
+            if (historyList.length > 18) {
+                const toDelete = historyList.slice(18);
+                toDelete.forEach(oldItem => {
+                    deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)).catch(e => console.error(e));
+                });
+                historyList.length = 18; // Trim the array so we only render 18
+            }
+
             historyList.forEach(item => {
                 const isFav = hasFavorite(item.id);
                 const heartIcon = isFav ? '❤️' : '🤍';
