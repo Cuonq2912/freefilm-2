@@ -1527,7 +1527,6 @@ html.no-intro #siteIntro {
     .hero-slide {
         padding: 15px;
         gap: 15px;
-        align-items: flex-start;
     }
 
     .hero-poster {
@@ -1536,12 +1535,30 @@ html.no-intro #siteIntro {
 
     .hero-details {
         justify-content: flex-start;
+        overflow: hidden;
     }
 
     .hero-title {
         font-size: 16px;
         margin-bottom: 5px;
         line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hero-meta {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 4px !important;
+        margin-bottom: 10px !important;
+    }
+
+    .hero-extra-meta {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
     }
 
     .hero-score {
