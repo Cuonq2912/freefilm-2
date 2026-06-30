@@ -798,8 +798,8 @@ html.no-intro #siteIntro {
 }
 
 .interest-card {
-    flex: 0 0 144px;
-    height: 256px;
+    flex: 0 0 256px;
+    height: 144px;
     border-radius: 12px;
     background-size: cover;
     background-position: center;
@@ -2654,4 +2654,13 @@ html.no-intro #siteIntro {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+}
+
+.draggable {
+    cursor: grab;
+}
+
+.draggable.dragging {
+    cursor: grabbing;
+    user-select: none;
 }

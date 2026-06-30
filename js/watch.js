@@ -1,5 +1,5 @@
 import { API_BASE, fetchOptions, resolveThumbUrl, EP_CHUNK_SIZE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
-import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML, escapeHTML } from './ui.min.js';
+import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML, escapeHTML, makeDraggable } from './ui.min.js';
 import { db, doc, setDoc, deleteDoc, getDoc, collection, getDocs } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 initSmartHeader();
@@ -468,6 +468,7 @@ async function fetchDetail() {
                             }
                         }
                         episodeListDiv.parentNode.insertBefore(rangeDiv, episodeListDiv);
+                        makeDraggable(rangeDiv);
                         let activeRangeBtn = rangeDiv.querySelector('.active');
                         if (activeRangeBtn) {
                             setTimeout(() => {
@@ -571,6 +572,7 @@ async function fetchDetail() {
                     });
                 });
                 imagesPanel.style.display = 'block';
+                makeDraggable(document.getElementById('imgSliderTrack'));
             }
         } else {
             document.title = "FreeFilm - Không tìm thấy phim";

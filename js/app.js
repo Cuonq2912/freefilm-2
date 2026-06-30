@@ -1,5 +1,5 @@
 import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.min.js';
-import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle, renderSkeletonGrid, showToast } from './ui.min.js';
+import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle, renderSkeletonGrid, showToast, makeDraggable } from './ui.min.js';
 import { fetchMoviesFromApi } from './api.min.js';
 const AppState = {
     selectedFilters: { type: null, genre: [], country: [], year: null }
@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initBackToTop();
     renderContinueWatching();
     loadWibuSection();
+    makeDraggable(document.querySelector('.interest-section .movie-images-track'));
     const intro = document.getElementById('siteIntro');
     if (intro) {
         if (!sessionStorage.getItem('introPlayed')) {
@@ -86,6 +87,7 @@ function initGenres() {
         };
         genreContainer.appendChild(pill);
     });
+    makeDraggable(genreContainer);
 }
 function initCountries() {
     const countryContainer = document.getElementById('countriesScroll');
@@ -103,6 +105,7 @@ function initCountries() {
         };
         countryContainer.appendChild(pill);
     });
+    makeDraggable(countryContainer);
 }
 function createPills(dataArray, containerId, filterKey, isMulti = false) {
     const container = document.getElementById(containerId);

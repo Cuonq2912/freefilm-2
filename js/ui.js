@@ -31,6 +31,58 @@ export function initSmartHeader() {
         }
     }, { passive: true });
 }
+
+export function makeDraggable(slider) {
+    if (!slider) return;
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+    let isDragging = false;
+
+    slider.classList.add('draggable');
+
+    slider.addEventListener('mousedown', (e) => {
+        isDown = true;
+        isDragging = false;
+        slider.style.scrollBehavior = 'auto';
+        startX = e.pageX - slider.offsetLeft;
+        scrollLeft = slider.scrollLeft;
+    });
+
+    const stopDragging = () => {
+        if (!isDown) return;
+        isDown = false;
+        slider.classList.remove('dragging');
+        slider.style.scrollBehavior = '';
+        setTimeout(() => {
+            isDragging = false;
+        }, 50);
+    };
+
+    slider.addEventListener('mouseleave', stopDragging);
+    slider.addEventListener('mouseup', stopDragging);
+
+    slider.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        const x = e.pageX - slider.offsetLeft;
+        const walk = (x - startX) * 1.5;
+        if (Math.abs(walk) > 10) {
+            isDragging = true;
+            slider.classList.add('dragging');
+        }
+        if (isDragging) {
+            e.preventDefault();
+            slider.scrollLeft = scrollLeft - walk;
+        }
+    });
+
+    slider.addEventListener('click', (e) => {
+        if (isDragging) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+}
 export function renderMoviesGrid(movies, containerId) {
     const movieGrid = document.getElementById(containerId);
     if (!movieGrid) return;
