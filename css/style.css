@@ -1941,6 +1941,10 @@ html.no-intro #siteIntro {
     font-size: 13px;
 }
 
+.interest-section {
+    margin: 25px 0;
+}
+
 .movie-images-container {
     position: relative;
     display: flex;
@@ -1953,9 +1957,10 @@ html.no-intro #siteIntro {
     gap: 15px;
     overflow-x: auto;
     scroll-behavior: smooth;
-    padding: 15px 0 20px 0;
+    padding: 15px 10px 20px 10px;
     width: 100%;
     -webkit-overflow-scrolling: touch;
+    box-sizing: border-box;
 }
 
 .movie-images-track::-webkit-scrollbar {
@@ -2599,8 +2604,10 @@ html.no-intro #siteIntro {
 
 @media (min-width: 1024px) {
 
-    .history-grid,
-    .favorites-grid {
+    .movies-grid,
+    .ff-grid,
+    #moviesGrid,
+    .related-grid {
         grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 }

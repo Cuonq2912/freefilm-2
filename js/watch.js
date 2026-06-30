@@ -211,9 +211,8 @@ async function saveLastWatched() {
                 snapshot.forEach(d => historyList.push({ id: d.id, ...d.data() }));
                 historyList.sort((a, b) => b.timestamp - a.timestamp);
                 const toDelete = historyList.slice(18);
-                toDelete.forEach(oldItem => {
-                    deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)).catch(e => console.error(e));
-                });
+                const deletePromises = toDelete.map(oldItem => deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)));
+                await Promise.all(deletePromises);
             }
         } catch (err) {
             console.error(err);

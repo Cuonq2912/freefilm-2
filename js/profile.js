@@ -50,9 +50,8 @@ async function fetchProfileData() {
 
             if (historyList.length > 18) {
                 const toDelete = historyList.slice(18);
-                toDelete.forEach(oldItem => {
-                    deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)).catch(e => console.error(e));
-                });
+                const deletePromises = toDelete.map(oldItem => deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)));
+                await Promise.all(deletePromises);
                 historyList.length = 18; // Trim the array so we only render 18
             }
 
