@@ -56,6 +56,20 @@ document.querySelectorAll('.nav-item').forEach(item => {
         }
     });
 });
+document.querySelectorAll('.interest-card').forEach(card => {
+    card.onclick = () => {
+        if (isLoading) return;
+        document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
+        setMode(card.dataset.type, card.dataset.slug, card.dataset.title);
+        const moviesSection = document.querySelector('.movies-section');
+        if (moviesSection) {
+            const headerOffset = 60;
+            const elementPosition = moviesSection.getBoundingClientRect().top;
+            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+            window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+        }
+    };
+});
 function initGenres() {
     const genreContainer = document.getElementById('genresScroll');
     if (!genreContainer) return;
