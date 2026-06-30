@@ -798,8 +798,8 @@ html.no-intro #siteIntro {
 }
 
 .interest-card {
-    flex: 0 0 260px;
-    height: 110px;
+    flex: 0 0 144px;
+    height: 256px;
     border-radius: 12px;
     background-size: cover;
     background-position: center;
@@ -819,7 +819,7 @@ html.no-intro #siteIntro {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to right, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.3) 60%, rgba(0, 0, 0, 0) 100%);
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.4) 50%, rgba(0, 0, 0, 0) 100%);
     z-index: 1;
 }
 
