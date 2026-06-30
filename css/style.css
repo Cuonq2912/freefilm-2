@@ -417,7 +417,7 @@ html.no-intro #siteIntro {
     height: auto;
     aspect-ratio: 2/3;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: 12px;
     border: 1px solid var(--glass-border);
     transform: translateZ(0);
     backface-visibility: hidden;
@@ -791,7 +791,7 @@ html.no-intro #siteIntro {
 
 .movie-image-item {
     flex: 0 0 auto;
-    border-radius: 8px;
+    border-radius: 12px;
     cursor: pointer;
     transition: transform 0.2s ease, opacity 0.2s ease;
     background: var(--glass-badge-bg);
@@ -836,7 +836,7 @@ html.no-intro #siteIntro {
 .interest-icon {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: 12px;
     background: rgba(255, 255, 255, 0.15);
     backdrop-filter: blur(4px);
     display: flex;
@@ -1260,7 +1260,7 @@ html.no-intro #siteIntro {
 .thumb-wrapper {
     overflow: hidden;
     aspect-ratio: 2/3;
-    border-radius: 16px;
+    border-radius: 12px;
     margin-bottom: 12px;
     border: 1px solid var(--glass-border);
     transition: 0.4s;
@@ -2389,7 +2389,7 @@ html.no-intro #siteIntro {
     height: 16px;
     width: 75%;
     margin-top: 10px;
-    border-radius: 8px;
+    border-radius: 12px;
     background: linear-gradient(110deg, var(--glass-bg) 8%, var(--glass-bg-hover) 18%, var(--glass-bg) 33%);
     background-size: 200% 100%;
     animation: shimmer 1.5s linear infinite;
@@ -2525,7 +2525,7 @@ html.no-intro #siteIntro {
     right: 0;
     background: var(--bg-color);
     border: 1px solid var(--glass-border);
-    border-radius: 8px;
+    border-radius: 12px;
     min-width: 160px;
     z-index: 1000;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
@@ -2617,7 +2617,7 @@ html.no-intro #siteIntro {
     padding: 40px;
     color: #888;
     background: rgba(255, 255, 255, 0.02);
-    border-radius: 8px;
+    border-radius: 12px;
     margin-bottom: 40px;
 }
 
@@ -2648,7 +2648,7 @@ html.no-intro #siteIntro {
     background: rgba(225, 25, 94, 0.9);
     color: #fff;
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: 12px;
     font-size: 12px;
     font-weight: bold;
     z-index: 10;
@@ -2662,7 +2662,7 @@ html.no-intro #siteIntro {
     background: rgba(255, 255, 255, 0.15);
     color: #fff;
     padding: 7px 12px;
-    border-radius: 6px;
+    border-radius: 12px;
     font-size: 13px;
     border: 1px solid rgba(255, 255, 255, 0.2);
     cursor: pointer;
