@@ -12,7 +12,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const intro = document.getElementById('siteIntro');
     if (intro) {
         if (!sessionStorage.getItem('introPlayed')) {
+            let introHidden = false;
             const hideIntro = () => {
+                if (introHidden) return;
+                introHidden = true;
                 intro.classList.add('hidden');
                 sessionStorage.setItem('introPlayed', 'true');
                 setTimeout(() => intro.remove(), 400);
@@ -123,7 +126,7 @@ function initFilterModal() {
     const btnOpen = document.getElementById('openFilterBtn');
     const btnClose = document.getElementById('closeFilterBtn');
     const btnExecute = document.getElementById('btnExecuteFilter');
-    if (!modal || !btnOpen) return;
+    if (!modal || !btnOpen || !btnClose) return;
     btnOpen.onclick = () => {
         modal.classList.add('show');
         document.body.style.overflow = 'hidden';
@@ -214,14 +217,16 @@ async function displayHomePage(page) {
         console.error("Lỗi tải trang chủ:", error);
         renderMoviesGrid([], 'movieGrid');
         showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
+    } finally {
+        isLoading = false;
     }
-    isLoading = false;
 }
 async function displayPage(page) {
     if (isLoading) return;
     isLoading = true;
     renderSkeletonGrid('movieGrid', 12);
-    document.getElementById('pagination').innerHTML = '';
+    const paginationEl = document.getElementById('pagination');
+    if (paginationEl) paginationEl.innerHTML = '';
     const heroSection = document.querySelector('.hero-section');
     const cwBlock = document.getElementById('continueWatchingBlock');
     const wibuSection = document.querySelector('.wibu-section');
@@ -251,8 +256,9 @@ async function displayPage(page) {
         console.error(error);
         renderMoviesGrid([], 'movieGrid');
         showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
+    } finally {
+        isLoading = false;
     }
-    isLoading = false;
 }
 async function loadWibuSection() {
     const gridId = 'wibuMovieGrid';

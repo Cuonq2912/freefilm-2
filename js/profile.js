@@ -1,11 +1,12 @@
 import { db, collection, getDocs, doc, deleteDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
-import { initSmartHeader, initThemeToggle, initSearch, escapeHTML, hasFavorite, showToast } from './ui.min.js';
+import { initSmartHeader, initThemeToggle, initSearch, initBackToTop, escapeHTML, hasFavorite, showToast } from './ui.min.js';
 import { STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
 
 initSmartHeader();
 initThemeToggle();
 initSearch();
+initBackToTop();
 
 document.querySelectorAll('.nav-item').forEach(item => {
     item.onclick = () => {
@@ -25,11 +26,13 @@ async function fetchProfileData() {
         return;
     }
 
-    document.getElementById('mainProfileAvatar').src = user.photoURL || 'assets/icon.webp';
-    document.getElementById('mainProfileName').innerText = user.displayName || 'Thành viên FreeFilm';
-    document.getElementById('mainProfileEmail').innerText = user.email || '';
+    const mainAvatar = document.getElementById('mainProfileAvatar');
+    const mainName = document.getElementById('mainProfileName');
+    const mainEmail = document.getElementById('mainProfileEmail');
+    if (mainAvatar) mainAvatar.src = user.photoURL || 'assets/icon.webp';
+    if (mainName) mainName.innerText = user.displayName || 'Thành viên FreeFilm';
+    if (mainEmail) mainEmail.innerText = user.email || '';
 
-    // Fetch History
     try {
         const historyRef = collection(db, `users/${user.uid}/history`);
         const snapshot = await getDocs(historyRef);
@@ -43,7 +46,6 @@ async function fetchProfileData() {
             snapshot.forEach(d => {
                 historyList.push({ id: d.id, ...d.data() });
             });
-            // Sort by timestamp descending
             historyList.sort((a, b) => b.timestamp - a.timestamp);
 
             historyList.forEach(item => {
@@ -88,14 +90,13 @@ async function fetchProfileData() {
                     }
                 };
             }
+            historyGrid.innerHTML = historyHTML;
         }
-        historyGrid.innerHTML = historyHTML;
     } catch (error) {
         console.error("Lỗi tải lịch sử:", error);
         historyGrid.innerHTML = '<div class="empty-state">Lỗi khi tải lịch sử xem.</div>';
     }
 
-    // Fetch Favorites
     try {
         const favRef = collection(db, `users/${user.uid}/favorites`);
         const favSnapshot = await getDocs(favRef);
@@ -104,8 +105,8 @@ async function fetchProfileData() {
             favoritesGrid.innerHTML = '<div class="empty-state">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>';
         } else {
             const favList = [];
-            favSnapshot.forEach(doc => {
-                favList.push({ id: doc.id, ...doc.data() });
+            favSnapshot.forEach(docSnap => {
+                favList.push({ id: docSnap.id, ...docSnap.data() });
             });
             favList.sort((a, b) => b.timestamp - a.timestamp);
 
@@ -123,8 +124,8 @@ async function fetchProfileData() {
                     </a>
                 `;
             });
+            favoritesGrid.innerHTML = favHTML;
         }
-        favoritesGrid.innerHTML = favHTML;
     } catch (error) {
         console.error("Lỗi tải phim yêu thích:", error);
         favoritesGrid.innerHTML = '<div class="empty-state">Lỗi khi tải danh sách yêu thích.</div>';
@@ -132,7 +133,6 @@ async function fetchProfileData() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Wait for auth to initialize before fetching data
     window.addEventListener('auth-changed', () => {
         fetchProfileData();
     });

@@ -1,6 +1,7 @@
 @font-face {
     font-family: 'Nunito';
     src: url('../assets/Nunito-ExtraBold.ttf') format('truetype');
+    font-weight: 800;
     font-style: normal;
     font-display: swap;
 }
@@ -2389,7 +2390,7 @@ html.no-intro #siteIntro {
     border-color: #ff4757;
 }
 
-/* User Auth Header Styles */
+
 .user-auth-section {
     display: flex;
     align-items: center;
@@ -2461,14 +2462,14 @@ html.no-intro #siteIntro {
     background: var(--glass-bg);
 }
 
-/* Watch Page Specific */
+
 .btn-favorite {
     margin-top: 15px;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid var(--primary-color);
 }
 
-/* Profile Page Styles */
+
 .profile-container {
     max-width: 1200px;
     margin: 0 auto;
@@ -2531,7 +2532,7 @@ html.no-intro #siteIntro {
     margin-bottom: 40px;
 }
 
-/* Custom history card to show episode */
+
 .history-card {
     position: relative;
 }

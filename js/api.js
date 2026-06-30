@@ -17,7 +17,6 @@ function getCachedResponse(key) {
 }
 
 function setCachedResponse(key, data) {
-    // Limit cache size to prevent memory leaks
     if (apiCache.size > 100) {
         const firstKey = apiCache.keys().next().value;
         apiCache.delete(firstKey);
@@ -52,11 +51,9 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
     const fullUrl = `${apiUrl}?${params.toString()}`;
     const cacheKey = getCacheKey(fullUrl);
 
-    // Check cache first
     const cached = getCachedResponse(cacheKey);
     if (cached) return cached;
 
-    // Request deduplication: if same URL is already being fetched, return that promise
     if (pendingRequests.has(cacheKey)) {
         return pendingRequests.get(cacheKey);
     }

@@ -3,6 +3,13 @@
 
 <head>
     <meta name="referrer" content="no-referrer" />
+    <script>
+        if (window.location.search.indexOf('fbclid=') !== -1) {
+            var cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('fbclid');
+            window.history.replaceState(null, document.title, cleanUrl.toString());
+        }
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">

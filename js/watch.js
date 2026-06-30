@@ -1,4 +1,4 @@
-import { API_BASE, fetchOptions, WSRV_PARAMS, resolveThumbUrl, EP_CHUNK_SIZE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
+import { API_BASE, fetchOptions, resolveThumbUrl, EP_CHUNK_SIZE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
 import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML, escapeHTML } from './ui.min.js';
 import { db, doc, setDoc, deleteDoc, getDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
@@ -6,6 +6,16 @@ initSmartHeader();
 initBackToTop();
 initThemeToggle();
 const slug = new URLSearchParams(window.location.search).get('slug');
+if (!slug) {
+    const titleEl = document.getElementById('movieTitle');
+    const descEl = document.getElementById('movieDesc');
+    const serverSection = document.getElementById('serverSection');
+    const playerWrapper = document.querySelector('.player-wrapper');
+    if (titleEl) titleEl.innerText = "Lỗi đường dẫn! Không tìm thấy slug phim.";
+    if (descEl) descEl.innerHTML = "Vui lòng quay lại trang chủ và chọn phim khác nhé!";
+    if (serverSection) serverSection.style.display = 'none';
+    if (playerWrapper) playerWrapper.style.display = 'none';
+}
 const iframePlayer = document.getElementById('iframePlayer');
 const episodeListDiv = document.getElementById('episodeList');
 const serverListDiv = document.getElementById('serverList');
@@ -53,6 +63,14 @@ if (closeTrailerBtn) {
         trailerIframe.src = '';
     };
 }
+if (trailerModal) {
+    trailerModal.onclick = (e) => {
+        if (e.target === trailerModal) {
+            trailerModal.classList.remove('show');
+            trailerIframe.src = '';
+        }
+    };
+}
 if (btnPrevEp) {
     btnPrevEp.onclick = () => {
         if (currentEpIndex > 0) {
@@ -63,8 +81,10 @@ if (btnPrevEp) {
 }
 if (btnNextEp) {
     btnNextEp.onclick = () => {
-        if (currentEpIndex < currentEpList.length - 1) playVideo(currentEpIndex + 1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (currentEpIndex < currentEpList.length - 1) {
+            playVideo(currentEpIndex + 1);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     };
 }
 if (btnReload) {
@@ -129,7 +149,7 @@ function initPlayerIfNeeded() {
             if (!currentEpList || currentEpList.length <= 1 || currentEpIndex >= currentEpList.length - 1) return;
             const timeLeft = player.duration - player.currentTime;
             let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
-            if (timeLeft <= 300 && timeLeft > 0) {
+            if (timeLeft <= 30 && timeLeft > 0) {
                 if (!nextBtnOverlay) {
                     const plyrContainer = document.querySelector('.plyr');
                     if (plyrContainer) {
@@ -235,7 +255,7 @@ async function playVideo(index) {
             });
         } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
             videoElement.src = epData.link_m3u8;
-            videoElement.play();
+            videoElement.play().catch(() => { });
         }
         localStorage.setItem(`${STORAGE_HISTORY_PREFIX}${slug}`, epData.link_m3u8);
     }
@@ -256,8 +276,8 @@ async function playVideo(index) {
     let buttonIndexInChunk = index - chunkStart;
     let currentButtonEl = episodeListDiv.children[buttonIndexInChunk];
     if (currentButtonEl) currentButtonEl.classList.add('active');
-    document.getElementById('btnPrevEp').disabled = (index === 0);
-    document.getElementById('btnNextEp').disabled = (index === currentEpList.length - 1);
+    if (btnPrevEp) btnPrevEp.disabled = (index === 0);
+    if (btnNextEp) btnNextEp.disabled = (index === currentEpList.length - 1);
 }
 async function fetchRelatedMovies(catSlug) {
     try {
@@ -292,7 +312,6 @@ async function fetchDetail() {
             document.getElementById('movieTitle').innerText = movie.name;
             let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
             let detailThumb = movie.thumb_url || movie.poster_url || '';
-            detailThumb = resolveThumbUrl(detailThumb, imgDomain);
             detailThumb = buildProxiedThumbUrl(detailThumb, imgDomain);
             document.getElementById('movieDetailThumb').src = detailThumb;
             currentMovieName = movie.name;
@@ -466,7 +485,7 @@ async function fetchDetail() {
                     if (imgUrl.startsWith('/')) {
                         imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
                     }
-                    let fullImgUrl = imgUrl.replace('w500', 'original');
+                    let fullImgUrl = imgUrl.replace('/w500/', '/original/');
                     let encUrl = encodeURIComponent(imgUrl);
                     imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${encodeURI(fullImgUrl)}">`;
                 });

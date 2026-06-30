@@ -42,7 +42,7 @@ export function renderMoviesGrid(movies, containerId) {
     movies.forEach(movie => {
         const card = document.createElement('a');
         card.className = 'movie-card';
-        card.href = `watch.html?slug=${movie.slug}`;
+        card.href = `watch.html?slug=${encodeURIComponent(movie.slug)}`;
         card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
@@ -97,7 +97,7 @@ export function renderHero(movies, containerId) {
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
         const card = document.createElement('a');
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
-        card.href = `watch.html?slug=${movie.slug}`;
+        card.href = `watch.html?slug=${encodeURIComponent(movie.slug)}`;
         card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
         card.innerHTML = `
             <div class="hero-poster">
@@ -168,6 +168,10 @@ export function renderHero(movies, containerId) {
         }
     });
 }
+export function cleanupHero() {
+    if (heroInterval) clearInterval(heroInterval);
+    if (heroObserver) heroObserver.disconnect();
+}
 export async function renderContinueWatching() {
     let item = null;
     const user = getCurrentUser();
@@ -176,14 +180,13 @@ export async function renderContinueWatching() {
             const historyRef = collection(db, `users/${user.uid}/history`);
             const snapshot = await getDocs(historyRef);
             let historyList = [];
-            snapshot.forEach(doc => {
-                historyList.push({ id: doc.id, ...doc.data() });
+            snapshot.forEach(docSnap => {
+                historyList.push({ id: docSnap.id, ...docSnap.data() });
             });
             if (historyList.length > 0) {
                 historyList.sort((a, b) => b.timestamp - a.timestamp);
                 item = historyList[0];
 
-                // Cleanup old history (keep only 18 items)
                 if (historyList.length > 18) {
                     const toDelete = historyList.slice(18);
                     toDelete.forEach(oldItem => {
@@ -424,6 +427,7 @@ export function initThemeToggle() {
     if (!themeToggleBtn) return;
     const sunIcon = themeToggleBtn.querySelector('.sun-icon');
     const moonIcon = themeToggleBtn.querySelector('.moon-icon');
+    if (!sunIcon || !moonIcon) return;
     const isLight = document.documentElement.classList.contains('light-theme');
     if (isLight) {
         sunIcon.style.display = 'none';
@@ -462,7 +466,11 @@ export function showToast(message, type = 'info', duration = 3500) {
     setTimeout(() => {
         toast.classList.remove('show');
         toast.classList.add('hide');
-        toast.addEventListener('transitionend', () => toast.remove(), { once: true });
+        const cleanupTimeout = setTimeout(() => toast.remove(), 500);
+        toast.addEventListener('transitionend', () => {
+            clearTimeout(cleanupTimeout);
+            toast.remove();
+        }, { once: true });
     }, duration);
 }
 export function sanitizeHTML(html) {
@@ -514,7 +522,7 @@ window.addEventListener('auth-changed', async (e) => {
                     b.innerText = '❤️';
                 }
             });
-        } catch (e) { console.error('Lỗi tải favorites:', e); }
+        } catch (err) { console.error('Lỗi tải favorites:', err); }
     } else {
         clearFavorites();
         document.querySelectorAll('.fav-badge').forEach(b => {
