@@ -374,7 +374,7 @@ async function fetchDetail() {
             `;
             document.getElementById('movieDesc').innerHTML = sanitizeHTML(movie.content) || "Chưa có mô tả chi tiết.";
 
-            let isTrailerOnly = movie.episode_current && movie.episode_current.toLowerCase() === 'trailer';
+            let isTrailerOnly = movie.episode_current && movie.episode_current.toLowerCase().includes('trailer');
             if (isTrailerOnly) {
                 showToast("Phim này hiện tại mới chỉ có trailer, bạn thông cảm nhé!", "info", 6000);
             }
@@ -390,11 +390,7 @@ async function fetchDetail() {
                 episodesArray = newServers;
             }
             if (!episodesArray || episodesArray.length === 0) {
-                if (isTrailerOnly) {
-                    episodeListDiv.innerHTML = '<p>Hiện tại phim mới chỉ có trailer. Bạn có thể xem Trailer ở nút bên trên hoặc quay lại sau nhé!</p>';
-                } else {
-                    episodeListDiv.innerHTML = '<p>Chưa cập nhật link xem.</p>';
-                }
+                episodeListDiv.innerHTML = '<p>Chưa cập nhật link xem.</p>';
             } else {
                 function renderEpisodes(serverIndex) {
                     episodeListDiv.innerHTML = '';
@@ -464,7 +460,21 @@ async function fetchDetail() {
                     serverListDiv.appendChild(btn);
                     if (i === 0) btn.click();
                 });
+
             }
+
+            if (isTrailerOnly) {
+                let trailerMsg = document.getElementById('trailerOnlyMsg');
+                if (!trailerMsg) {
+                    trailerMsg = document.createElement('p');
+                    trailerMsg.id = 'trailerOnlyMsg';
+                    trailerMsg.style.textAlign = 'center';
+                    trailerMsg.style.marginTop = '15px';
+                    trailerMsg.innerHTML = 'Hiện tại phim mới chỉ có trailer. Bạn có thể xem Trailer ở nút bên trên hoặc quay lại sau nhé!';
+                    episodeListDiv.parentNode.appendChild(trailerMsg);
+                }
+            }
+
             if (movie.category && movie.category.length > 0) fetchRelatedMovies(movie.category[0].slug);
             const pPeoples = fetch(`${API_BASE}/phim/${slug}/peoples`, fetchOptions).then(r => r.json()).catch(() => null);
             const pImages = fetch(`${API_BASE}/phim/${slug}/images`, fetchOptions).then(r => r.json()).catch(() => null);
