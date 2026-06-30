@@ -3,7 +3,7 @@ import { showToast } from './ui.min.js';
 
 let currentUser = null;
 
-export function initAuth() {
+function initAuth() {
     const btnLogin = document.getElementById('btnLogin');
     const btnLogout = document.getElementById('btnLogout');
     const userProfileBtn = document.getElementById('userProfileBtn');

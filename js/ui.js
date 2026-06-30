@@ -4,7 +4,7 @@ import { getCurrentUser } from './auth.min.js';
 
 let userFavorites = new Set();
 
-export function getFavorites() { return userFavorites; }
+
 export function hasFavorite(slug) { return userFavorites.has(slug); }
 export function addFavorite(slug) { userFavorites.add(slug); }
 export function removeFavorite(slug) { userFavorites.delete(slug); }
@@ -246,10 +246,7 @@ export async function renderHero(movies, containerId) {
         }
     });
 }
-export function cleanupHero() {
-    if (heroInterval) clearInterval(heroInterval);
-    if (heroObserver) heroObserver.disconnect();
-}
+
 export async function renderContinueWatching() {
     let item = null;
     const user = getCurrentUser();

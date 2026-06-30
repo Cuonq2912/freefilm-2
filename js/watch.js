@@ -38,7 +38,6 @@ const btnTrailer = document.getElementById('btnTrailer');
 const closeTrailerBtn = document.getElementById('closeTrailerBtn');
 const btnPrevEp = document.getElementById('btnPrevEp');
 const btnNextEp = document.getElementById('btnNextEp');
-const btnReload = document.getElementById('btnReload');
 if (btnTrailer) {
     btnTrailer.onclick = () => {
         if (movieTrailerUrl) {
@@ -104,9 +103,6 @@ if (btnNextEp) {
         }
     };
 }
-if (btnReload) {
-    btnReload.onclick = () => { playVideo(currentEpIndex); };
-}
 let player = null;
 let hls = null;
 let playerInitPromise = null;
@@ -166,7 +162,7 @@ function initPlayerIfNeeded() {
             if (!currentEpList || currentEpList.length <= 1 || currentEpIndex >= currentEpList.length - 1) return;
             const timeLeft = player.duration - player.currentTime;
             let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
-            if (timeLeft <= 30 && timeLeft > 0) {
+            if (timeLeft <= 300 && timeLeft > 0) {
                 if (!nextBtnOverlay) {
                     const plyrContainer = document.querySelector('.plyr');
                     if (plyrContainer) {
