@@ -1211,7 +1211,44 @@ html.no-intro #siteIntro {
 .hero-score {
     font-size: 16px;
     color: #ffcc36;
-    margin-bottom: 25px;
+    margin-bottom: 0;
+}
+
+.hero-meta {
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.hero-extra-meta {
+    font-size: 0.9em;
+    opacity: 0.8;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-hero-fav {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    backdrop-filter: blur(5px);
+}
+
+.btn-hero-fav:hover {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    transform: scale(1.05);
 }
 
 .hero-dots {

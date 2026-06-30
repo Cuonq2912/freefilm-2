@@ -179,13 +179,13 @@ export async function renderHero(movies, containerId) {
             </div>
             <div class="hero-details">
                 <h2 class="hero-title">${escapeHTML(movie.name)}</h2>
-                <div class="hero-meta" style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <span class="hero-score" style="margin-bottom: 0;">⭐ ${displayScore}</span>
-                    ${metaInfo ? `<span class="hero-extra-meta" style="font-size: 0.9em; opacity: 0.8;">${escapeHTML(metaInfo)}</span>` : ''}
+                <div class="hero-meta">
+                    <span class="hero-score">⭐ ${displayScore}</span>
+                    ${metaInfo ? `<span class="hero-extra-meta">${escapeHTML(metaInfo)}</span>` : ''}
                 </div>
-                <div class="hero-actions" style="display:flex; gap: 10px; flex-wrap: wrap;">
+                <div class="hero-actions">
                     <button class="btn-play" tabindex="-1">▶ Xem ngay</button>
-                    <button class="btn-hero-fav" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.3s; backdrop-filter: blur(5px);" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}" data-isfav="${isFav}">${favText}</button>
+                    <button class="btn-hero-fav" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}" data-isfav="${isFav}">${favText}</button>
                 </div>
             </div>
         `;
