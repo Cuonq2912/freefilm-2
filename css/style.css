@@ -1528,6 +1528,7 @@ html.no-intro #siteIntro {
         padding: 15px;
         gap: 15px;
         align-items: flex-start;
+        min-width: 0;
     }
 
     .hero-poster {
@@ -1544,11 +1545,12 @@ html.no-intro #siteIntro {
         font-size: 16px;
         margin-bottom: 5px;
         line-height: 1.2;
-        white-space: nowrap;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
+        white-space: normal;
         max-width: 100%;
-        display: block;
     }
 
     .hero-meta {
@@ -1582,7 +1584,7 @@ html.no-intro #siteIntro {
 
     .hero-dots {
         right: 15px;
-        bottom: 20px;
+        bottom: 15px;
         gap: 6px;
     }
 
