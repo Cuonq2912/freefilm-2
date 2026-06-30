@@ -1527,6 +1527,7 @@ html.no-intro #siteIntro {
     .hero-slide {
         padding: 15px;
         gap: 15px;
+        align-items: flex-start;
     }
 
     .hero-poster {
@@ -1536,6 +1537,7 @@ html.no-intro #siteIntro {
     .hero-details {
         justify-content: flex-start;
         overflow: hidden;
+        min-width: 0;
     }
 
     .hero-title {
@@ -1545,6 +1547,8 @@ html.no-intro #siteIntro {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        max-width: 100%;
+        display: block;
     }
 
     .hero-meta {
