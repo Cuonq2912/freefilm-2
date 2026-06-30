@@ -87,7 +87,6 @@ function initGenres() {
         };
         genreContainer.appendChild(pill);
     });
-    makeDraggable(genreContainer);
 }
 function initCountries() {
     const countryContainer = document.getElementById('countriesScroll');
@@ -105,7 +104,6 @@ function initCountries() {
         };
         countryContainer.appendChild(pill);
     });
-    makeDraggable(countryContainer);
 }
 function createPills(dataArray, containerId, filterKey, isMulti = false) {
     const container = document.getElementById(containerId);

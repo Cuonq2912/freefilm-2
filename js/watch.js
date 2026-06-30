@@ -572,7 +572,6 @@ async function fetchDetail() {
                     });
                 });
                 imagesPanel.style.display = 'block';
-                makeDraggable(document.getElementById('imgSliderTrack'));
             }
         } else {
             document.title = "FreeFilm - Không tìm thấy phim";
