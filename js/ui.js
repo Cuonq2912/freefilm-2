@@ -73,7 +73,7 @@ export function renderMoviesGrid(movies, containerId) {
 }
 let heroInterval = null;
 let heroObserver = null;
-export function renderHero(movies, containerId) {
+export async function renderHero(movies, containerId) {
     const heroGrid = document.getElementById(containerId);
     if (!heroGrid) return;
     if (heroInterval) {
@@ -88,13 +88,35 @@ export function renderHero(movies, containerId) {
     if (heroSection) heroSection.style.display = 'block';
     const shuffled = [...movies].sort(() => 0.5 - Math.random());
     const top5 = shuffled.slice(0, 5);
+
+    const top5Full = await Promise.all(top5.map(async (m) => {
+        try {
+            const res = await fetch(`${API_BASE}/phim/${m.slug}`, fetchOptions).then(r => r.json());
+            const data = res.data || res;
+            const item = data.item || data.movie;
+            if (item) {
+                return { ...m, ...item };
+            }
+        } catch (e) { }
+        return m;
+    }));
+
     const sliderContainer = document.createElement('div');
     sliderContainer.className = 'hero-slider';
     const dotsContainer = document.createElement('div');
     dotsContainer.className = 'hero-dots';
-    top5.forEach((movie, index) => {
+    top5Full.forEach((movie, index) => {
         let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
+
+        let countryStr = movie.country && movie.country.length ? movie.country[0].name : '';
+        let yearStr = movie.year || '';
+        let categoryStr = movie.category && movie.category.length ? movie.category[0].name : '';
+        let metaInfo = [countryStr, yearStr, categoryStr].filter(Boolean).join(' • ');
+
+        const isFav = hasFavorite(movie.slug);
+        const favText = isFav ? '💔 Bỏ thích' : '❤️ Yêu thích';
+
         const card = document.createElement('a');
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
         card.href = `watch.html?slug=${encodeURIComponent(movie.slug)}`;
@@ -105,10 +127,14 @@ export function renderHero(movies, containerId) {
             </div>
             <div class="hero-details">
                 <h2 class="hero-title">${escapeHTML(movie.name)}</h2>
-                <span class="hero-score">⭐ ${displayScore}</span>
-                <div class="hero-actions">
-                    <button class="btn-play">▶ Xem ngay</button>
-                    </div>
+                <div class="hero-meta" style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span class="hero-score" style="margin-bottom: 0;">⭐ ${displayScore}</span>
+                    ${metaInfo ? `<span class="hero-extra-meta" style="font-size: 0.9em; opacity: 0.8;">${escapeHTML(metaInfo)}</span>` : ''}
+                </div>
+                <div class="hero-actions" style="display:flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn-play" tabindex="-1">▶ Xem ngay</button>
+                    <button class="btn-hero-fav" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.3s; backdrop-filter: blur(5px);" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}" data-isfav="${isFav}">${favText}</button>
+                </div>
             </div>
         `;
         sliderContainer.appendChild(card);
@@ -522,19 +548,32 @@ window.addEventListener('auth-changed', async (e) => {
                     b.innerText = '❤️';
                 }
             });
-        } catch (err) { console.error('Lỗi tải favorites:', err); }
+            document.querySelectorAll('.btn-hero-fav').forEach(b => {
+                if (hasFavorite(b.dataset.slug)) {
+                    b.dataset.isfav = 'true';
+                    b.innerText = '💔 Bỏ thích';
+                }
+            });
+        } catch (e) {
+        }
     } else {
         clearFavorites();
         document.querySelectorAll('.fav-badge').forEach(b => {
             b.classList.remove('is-fav');
             b.innerText = '🤍';
         });
+        document.querySelectorAll('.btn-hero-fav').forEach(b => {
+            b.dataset.isfav = 'false';
+            b.innerText = '❤️ Yêu thích';
+        });
     }
 });
 
 document.addEventListener('click', async (e) => {
     const favBtn = e.target.closest('.fav-badge');
-    if (!favBtn) return;
+    const heroFavBtn = e.target.closest('.btn-hero-fav');
+
+    if (!favBtn && !heroFavBtn) return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -544,27 +583,66 @@ document.addEventListener('click', async (e) => {
         return;
     }
 
-    const slug = favBtn.dataset.slug;
-    const name = favBtn.dataset.name;
-    const thumb = favBtn.dataset.thumb;
-    const isFav = favBtn.classList.contains('is-fav');
+    if (favBtn) {
+        const slug = favBtn.dataset.slug;
+        const name = favBtn.dataset.name;
+        const thumb = favBtn.dataset.thumb;
+        const isFav = favBtn.classList.contains('is-fav');
 
-    const favRef = doc(db, `users/${user.uid}/favorites`, slug);
-    try {
-        if (isFav) {
-            await deleteDoc(favRef);
-            favBtn.classList.remove('is-fav');
-            favBtn.innerText = '🤍';
-            removeFavorite(slug);
-            showToast("Đã bỏ yêu thích");
-        } else {
-            await setDoc(favRef, { name: name, thumb: thumb, timestamp: Date.now() });
-            favBtn.classList.add('is-fav');
-            favBtn.innerText = '❤️';
-            addFavorite(slug);
-            showToast("Đã thêm vào yêu thích!", "success");
+        const favRef = doc(db, `users/${user.uid}/favorites`, slug);
+        try {
+            if (isFav) {
+                await deleteDoc(favRef);
+                favBtn.classList.remove('is-fav');
+                favBtn.innerText = '🤍';
+                removeFavorite(slug);
+                showToast("Đã bỏ yêu thích");
+            } else {
+                await setDoc(favRef, { name: name, thumb: thumb, timestamp: Date.now() });
+                favBtn.classList.add('is-fav');
+                favBtn.innerText = '❤️';
+                addFavorite(slug);
+                showToast("Đã thêm vào yêu thích!", "success");
+            }
+            document.querySelectorAll(`.btn-hero-fav[data-slug="${slug}"]`).forEach(b => {
+                b.dataset.isfav = isFav ? 'false' : 'true';
+                b.innerText = isFav ? '❤️ Yêu thích' : '💔 Bỏ thích';
+            });
+        } catch (err) {
+            showToast("Lỗi khi lưu phim", "error");
         }
-    } catch (err) {
-        showToast("Lỗi khi lưu phim", "error");
+    } else if (heroFavBtn) {
+        const slug = heroFavBtn.dataset.slug;
+        const name = heroFavBtn.dataset.name;
+        const thumb = heroFavBtn.dataset.thumb;
+        const isFav = heroFavBtn.dataset.isfav === 'true';
+
+        const favRef = doc(db, `users/${user.uid}/favorites`, slug);
+        try {
+            if (isFav) {
+                await deleteDoc(favRef);
+                heroFavBtn.dataset.isfav = 'false';
+                heroFavBtn.innerText = '❤️ Yêu thích';
+                removeFavorite(slug);
+                showToast("Đã bỏ yêu thích");
+            } else {
+                await setDoc(favRef, { name: name, thumb: thumb, timestamp: Date.now() });
+                heroFavBtn.dataset.isfav = 'true';
+                heroFavBtn.innerText = '💔 Bỏ thích';
+                addFavorite(slug);
+                showToast("Đã thêm vào yêu thích!", "success");
+            }
+            document.querySelectorAll(`.fav-badge[data-slug="${slug}"]`).forEach(b => {
+                if (isFav) {
+                    b.classList.remove('is-fav');
+                    b.innerText = '🤍';
+                } else {
+                    b.classList.add('is-fav');
+                    b.innerText = '❤️';
+                }
+            });
+        } catch (err) {
+            showToast("Lỗi khi lưu phim", "error");
+        }
     }
 });

@@ -579,10 +579,10 @@ async function checkFavoriteStatus() {
         const favRef = doc(db, `users/${user.uid}/favorites`, slug);
         const snap = await getDoc(favRef);
         if (snap.exists()) {
-            btnFav.innerHTML = '💔 Bỏ yêu thích';
+            btnFav.innerHTML = '💔 Bỏ thích';
             btnFav.dataset.isFav = 'true';
         } else {
-            btnFav.innerHTML = '❤️ Thêm vào yêu thích';
+            btnFav.innerHTML = '❤️ Yêu thích';
             btnFav.dataset.isFav = 'false';
         }
     } catch (e) { console.error(e); }
@@ -600,7 +600,7 @@ if (btnFav) {
         try {
             if (btnFav.dataset.isFav === 'true') {
                 await deleteDoc(favRef);
-                btnFav.innerHTML = '❤️ Thêm vào yêu thích';
+                btnFav.innerHTML = '❤️ Yêu thích';
                 btnFav.dataset.isFav = 'false';
                 showToast("Đã xóa khỏi danh sách yêu thích");
             } else {
@@ -609,7 +609,7 @@ if (btnFav) {
                     thumb: currentMovieThumb,
                     timestamp: Date.now()
                 });
-                btnFav.innerHTML = '💔 Bỏ yêu thích';
+                btnFav.innerHTML = '💔 Bỏ thích';
                 btnFav.dataset.isFav = 'true';
                 showToast("Đã thêm vào yêu thích!", "success");
             }
