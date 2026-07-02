@@ -315,7 +315,6 @@ html.no-intro #siteIntro {
     margin-bottom: 5px;
 }
 
-
 .nav-pill {
     background: var(--glass-bg);
     border: 1px solid var(--glass-border);
@@ -924,8 +923,6 @@ html.no-intro #siteIntro {
     transform: translateY(-5px) scale(1.05);
 }
 
-
-
 .glass-header {
     position: fixed;
     top: 0;
@@ -1298,8 +1295,6 @@ html.no-intro #siteIntro {
     margin-bottom: 15px;
 }
 
-
-
 .watch-container {
     max-width: 1200px;
     margin: 0 auto;
@@ -1337,7 +1332,6 @@ html.no-intro #siteIntro {
     color: #888;
     z-index: 1;
 }
-
 
 .plyr {
     position: absolute !important;
@@ -1734,11 +1728,6 @@ html.no-intro #siteIntro {
     width: 100%;
 }
 
-
-
-
-
-
 @media (max-width: 1180px) and (min-width: 768px) {
 
     .app-layout,
@@ -1746,11 +1735,60 @@ html.no-intro #siteIntro {
     .watch-container {
         padding-left: 20px;
         padding-right: 20px;
+        padding-top: 140px;
         box-sizing: border-box;
     }
 
+    header.glass-header {
+        padding: 0;
+        height: auto;
+    }
+
     .header-container {
-        padding: 0 20px;
+        padding: 10px 20px;
+        flex-wrap: wrap;
+    }
+
+    .header-right {
+        order: 2;
+    }
+
+    a.logo {
+        order: 1;
+    }
+
+    .nav-pill-container,
+    div.nav-pill {
+        width: 100%;
+        max-width: 100%;
+        margin-top: 10px;
+        padding: 4px;
+        justify-content: center;
+        order: 3;
+        box-sizing: border-box;
+    }
+
+    div.nav-pill.searching .search-box {
+        width: 100%;
+    }
+
+    nav.nav-links {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+        gap: 8px;
+    }
+
+    nav.nav-links::-webkit-scrollbar {
+        display: none;
+    }
+
+    nav.nav-links .nav-item {
+        font-size: 13px;
+        padding: 8px 12px;
+        white-space: nowrap;
     }
 
     .movies-grid,
@@ -1896,8 +1934,6 @@ html.no-intro #siteIntro {
         width: 18px;
         height: 18px;
     }
-
-
 
     .genres-scroll {
         display: flex;
@@ -2204,8 +2240,6 @@ html.no-intro #siteIntro {
         display: block;
     }
 
-
-
     .watch-container {
         padding-top: 120px;
     }
@@ -2228,8 +2262,6 @@ html.no-intro #siteIntro {
         width: 220px;
     }
 
-
-
     .toast-container {
         bottom: 20px;
         right: 15px;
@@ -2241,8 +2273,6 @@ html.no-intro #siteIntro {
         font-size: 13px;
         padding: 12px 15px;
     }
-
-
 
     .movie-images-container {
         padding: 0 10px;
@@ -2551,10 +2581,6 @@ html.no-intro #siteIntro {
     transform: scale(1.05);
 }
 
-
-
-
-
 .fav-badge {
     position: absolute;
     bottom: 10px;
@@ -2584,7 +2610,6 @@ html.no-intro #siteIntro {
     color: #ff4757;
     border-color: #ff4757;
 }
-
 
 .user-auth-section {
     display: flex;
@@ -2657,13 +2682,11 @@ html.no-intro #siteIntro {
     background: var(--glass-bg);
 }
 
-
 .btn-favorite {
     margin-top: 15px;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid var(--primary-color);
 }
-
 
 .profile-container {
     max-width: 1200px;
@@ -2736,7 +2759,6 @@ html.no-intro #siteIntro {
         grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 }
-
 
 .history-card {
     position: relative;
