@@ -18,7 +18,7 @@
     --footer-bg: rgba(10, 10, 10, 0.8);
     --font-main: 'Nunito', sans-serif;
     --plyr-color-main: var(--primary-color);
-    --plyr-video-background: var(--bg-color);
+    --plyr-video-background: #000;
 }
 
 * {
@@ -2447,7 +2447,6 @@ html.no-intro #siteIntro {
 }
 
 .light-theme .logo img,
-.light-theme .intro-logo-anim,
 .light-theme .plyr-logo {
     content: url('../assets/logo-dark.webp');
 }
