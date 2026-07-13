@@ -297,6 +297,9 @@ export async function renderContinueWatching() {
     }
     block.style.display = 'block';
     block.innerHTML = `
+        <div class="section-header flex-between" style="margin-bottom: 15px;">
+            <h2 style="font-size: 20px;">Đang Xem Dở Nè 👀</h2>
+        </div>
         <div class="cw-banner">
             <div class="cw-info-wrapper">
                 <img data-src="${item.thumb}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="cw-thumb lazy-load" width="50" height="75" alt="${escapeHTML(item.name)}" decoding="async">

@@ -955,7 +955,7 @@ html.no-intro #siteIntro {
     background: var(--header-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--glass-border);
+    border-bottom: none;
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
     transition: transform 0.3s ease-in-out;
 }
