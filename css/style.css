@@ -555,9 +555,9 @@ html.no-intro #siteIntro {
 .cw-thumb {
     width: auto;
     height: 100%;
-    aspect-ratio: 2/3;
+    aspect-ratio: 1/1;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: 50%;
     border: 1px solid var(--glass-border);
     position: relative;
     z-index: 1;
