@@ -532,17 +532,14 @@ html.no-intro #siteIntro {
     width: 100%;
     height: 100px;
     background: transparent;
-    border: 1px solid var(--glass-border);
+    border: none;
     border-radius: 12px;
-    padding: 12px 20px;
+    padding: 12px 20px 12px 0;
     cursor: pointer;
     transition: background 0.3s ease;
     box-sizing: border-box;
 }
 
-.cw-banner:hover {
-    border: 1px solid var(--primary-color);
-}
 
 .cw-info-wrapper {
     display: flex;
@@ -1043,14 +1040,13 @@ html.no-intro #siteIntro {
     display: grid;
     width: 100%;
     border-radius: 12px;
-    border: 1px solid var(--glass-border);
+    border: none;
     overflow: hidden;
     background: transparent;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .hero-slider:hover {
-    border-color: var(--primary-color);
     box-shadow: 0 4px 24px rgba(210, 188, 255, 0.1);
 }
 
@@ -1058,7 +1054,7 @@ html.no-intro #siteIntro {
     grid-area: 1 / 1;
     display: flex;
     align-items: center;
-    padding: 30px;
+    padding: 30px 30px 30px 0;
     gap: 30px;
     opacity: 0;
     visibility: hidden;
@@ -1831,7 +1827,7 @@ html.no-intro #siteIntro {
     }
 
     .hero-slide {
-        padding: 30px 20px;
+        padding: 30px 20px 30px 0;
         gap: 20px;
     }
 
@@ -1906,7 +1902,7 @@ html.no-intro #siteIntro {
 
     .cw-banner {
         height: 80px;
-        padding: 8px;
+        padding: 8px 8px 8px 0;
         border-radius: 12px;
     }
 
@@ -2117,7 +2113,7 @@ html.no-intro #siteIntro {
     }
 
     .hero-slide {
-        padding: 15px;
+        padding: 15px 15px 15px 0;
         gap: 15px;
         align-items: flex-start;
         min-width: 0;
