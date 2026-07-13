@@ -8,14 +8,18 @@
 
 :root {
     --bg-color: #050505;
-    --text-color: #fbcbdf;
+    --text-color: #f4dde5;
     --primary-color: #ff75a0;
-    --glass-bg: #ff75a155;
-    --glass-bg-hover: #ff75a188;
-    --glass-border: #fbcbdf80;
-    --glass-badge-bg: #05050555;
-    --header-bg: rgba(0, 0, 0, 0.8);
-    --footer-bg: rgba(10, 10, 10, 0.8);
+    --accent-purple: #d2bcff;
+    --glass-bg: rgba(26, 20, 28, 0.5);
+    --glass-bg-hover: rgba(210, 188, 255, 0.12);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-badge-bg: rgba(5, 5, 5, 0.6);
+    --header-bg: rgba(5, 5, 5, 0.85);
+    --footer-bg: rgba(5, 5, 5, 0.9);
+    --surface-container: #291c22;
+    --outline-variant: #59404b;
+    --text-muted: #B3B3B3;
     --font-main: 'Nunito', sans-serif;
     --plyr-color-main: var(--primary-color);
     --plyr-video-background: #000;
@@ -36,6 +40,24 @@ body {
     padding-bottom: 50px;
     position: relative;
     z-index: 0;
+    scroll-behavior: smooth;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0e0e0e;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--outline-variant);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-purple);
 }
 
 .site-intro {
@@ -91,6 +113,9 @@ html.no-intro #siteIntro {
     font-size: 22px;
     margin-bottom: 0;
     color: var(--text-color);
+    border-left: 4px solid var(--accent-purple);
+    padding-left: 12px;
+    letter-spacing: -0.01em;
 }
 
 .main-footer {
@@ -517,7 +542,7 @@ html.no-intro #siteIntro {
 }
 
 .cw-banner:hover {
-    border: 1px solid var(--primary-color);
+    border: 1px solid var(--accent-purple);
 }
 
 .cw-info-wrapper {
@@ -545,7 +570,7 @@ html.no-intro #siteIntro {
 
 .cw-banner:hover .cw-thumb {
     transform: scale(1.05) translateZ(0);
-    border-color: var(--primary-color);
+    border-color: var(--accent-purple);
     z-index: 10;
 }
 
@@ -573,7 +598,7 @@ html.no-intro #siteIntro {
 
 .cw-banner:hover .cw-title,
 .cw-banner:hover .cw-ep {
-    color: var(--primary-color);
+    color: var(--accent-purple);
     transition: 0.3s;
 }
 
@@ -676,7 +701,7 @@ html.no-intro #siteIntro {
 .filter-modal-content {
     background: var(--bg-color);
     border: 1px solid var(--glass-border);
-    border-radius: 12px;
+    border-radius: 16px;
     padding: 30px;
     width: 90%;
     max-width: 900px;
@@ -687,6 +712,8 @@ html.no-intro #siteIntro {
     transition: 0.3s ease;
     -ms-overflow-style: none;
     scrollbar-width: none;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
 }
 
 .filter-modal-content::-webkit-scrollbar {
@@ -799,19 +826,20 @@ html.no-intro #siteIntro {
 .interest-card {
     flex: 0 0 256px;
     height: 144px;
-    border-radius: 12px;
+    border-radius: 14px;
     background-size: cover;
     background-position: center;
     position: relative;
     cursor: pointer;
     overflow: hidden;
-    transition: transform 0.3s ease;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     border: 1px solid var(--glass-border);
 }
 
 .interest-card:hover {
-    transform: translateY(-5px);
-    border-color: var(--primary-color);
+    transform: translateY(-5px) scale(1.02);
+    border-color: var(--accent-purple);
+    box-shadow: 0 8px 32px rgba(210, 188, 255, 0.15);
 }
 
 .interest-card::before {
@@ -857,16 +885,16 @@ html.no-intro #siteIntro {
     background: transparent;
     border: 1px solid var(--glass-border);
     color: var(--text-color);
-    padding: 10px 15px;
-    border-radius: 12px;
+    padding: 10px 18px;
+    border-radius: 9999px;
     cursor: pointer;
-    transition: 0.3s;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .page-btn:hover:not(:disabled) {
     background: var(--glass-bg-hover);
     color: var(--text-color);
-    border-color: var(--primary-color);
+    border-color: var(--accent-purple);
 }
 
 .page-btn.active {
@@ -918,8 +946,8 @@ html.no-intro #siteIntro {
 
 .back-to-top:hover {
     background: var(--glass-bg-hover);
-    border-color: var(--primary-color);
-    color: var(--bg-color);
+    border-color: var(--accent-purple);
+    color: var(--accent-purple);
     transform: translateY(-5px) scale(1.05);
 }
 
@@ -931,6 +959,10 @@ html.no-intro #siteIntro {
     padding: 20px 0;
     z-index: 1000;
     background: var(--header-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
     transition: transform 0.3s ease-in-out;
 }
 
@@ -963,12 +995,16 @@ html.no-intro #siteIntro {
     --bg-color: #fcf4f7;
     --text-color: #2a1b21;
     --primary-color: #ff75a0;
-    --glass-bg: #ff75a133;
-    --glass-bg-hover: #ff75a155;
-    --glass-border: #ff75a066;
-    --glass-badge-bg: #ffffffaa;
-    --header-bg: rgba(252, 244, 247, 0.95);
+    --accent-purple: #694fa3;
+    --glass-bg: rgba(255, 117, 160, 0.1);
+    --glass-bg-hover: rgba(105, 79, 163, 0.12);
+    --glass-border: rgba(105, 79, 163, 0.18);
+    --glass-badge-bg: rgba(255, 255, 255, 0.7);
+    --header-bg: rgba(252, 244, 247, 0.9);
     --footer-bg: rgba(240, 230, 235, 0.95);
+    --surface-container: #f0e6eb;
+    --outline-variant: #c9aeb8;
+    --text-muted: #666666;
 }
 
 .theme-toggle-btn {
@@ -1010,15 +1046,16 @@ html.no-intro #siteIntro {
 .hero-slider {
     display: grid;
     width: 100%;
-    border-radius: 12px;
+    border-radius: 16px;
     border: 1px solid var(--glass-border);
     overflow: hidden;
     background: transparent;
-    transition: border-color 0.3s ease;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .hero-slider:hover {
-    border-color: var(--primary-color);
+    border-color: var(--accent-purple);
+    box-shadow: 0 4px 24px rgba(210, 188, 255, 0.1);
 }
 
 .hero-slide {
@@ -1069,7 +1106,8 @@ html.no-intro #siteIntro {
 }
 
 .hero-slide:hover .hero-poster {
-    border-color: var(--primary-color);
+    border-color: var(--accent-purple);
+    box-shadow: 0 4px 20px rgba(210, 188, 255, 0.2);
 }
 
 .hero-slide:hover .hero-poster img {
@@ -1090,7 +1128,7 @@ html.no-intro #siteIntro {
 }
 
 .hero-slide:hover .hero-title {
-    color: var(--primary-color);
+    color: var(--accent-purple);
 }
 
 .hero-score {
@@ -1182,10 +1220,10 @@ html.no-intro #siteIntro {
 .thumb-wrapper {
     overflow: hidden;
     aspect-ratio: 2/3;
-    border-radius: 12px;
+    border-radius: 14px;
     margin-bottom: 12px;
     border: 1px solid var(--glass-border);
-    transition: 0.4s;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     -webkit-mask-image: -webkit-radial-gradient(white, black);
     mask-image: radial-gradient(white, black);
@@ -1205,7 +1243,8 @@ html.no-intro #siteIntro {
 }
 
 .movie-card:hover .thumb-wrapper {
-    border-color: var(--primary-color);
+    border-color: var(--accent-purple);
+    box-shadow: 0 8px 24px rgba(210, 188, 255, 0.15);
 }
 
 .movie-card:hover .movie-thumb {
@@ -1261,7 +1300,8 @@ html.no-intro #siteIntro {
 }
 
 .movie-card:hover .movie-title {
-    transition: 0.3s;
+    color: var(--accent-purple);
+    transition: color 0.3s ease;
 }
 
 .ads-responsive-container {
@@ -1420,17 +1460,20 @@ html.no-intro #siteIntro {
     font-size: 20px;
     color: var(--text-color);
     margin-bottom: 15px;
-    border-left: 4px solid var(--text-color);
+    border-left: 4px solid var(--accent-purple);
     padding-left: 10px;
+    letter-spacing: -0.01em;
 }
 
 .glass-panel {
     background: var(--glass-bg);
     border: 1px solid var(--glass-border);
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 25px;
     margin-bottom: 30px;
     color: var(--text-color);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
 }
 
 #serverList {
@@ -1631,7 +1674,8 @@ html.no-intro #siteIntro {
 
 .movie-image-item:hover {
     transform: scale(1.05);
-    border-color: var(--primary-color);
+    border-color: var(--accent-purple);
+    box-shadow: 0 4px 16px rgba(210, 188, 255, 0.12);
 }
 
 .slider-nav-btn {
@@ -2407,7 +2451,7 @@ html.no-intro #siteIntro {
 
 .wibu-section {
     margin-top: 40px;
-    border-top: 1px solid var(--glass-border);
+    border-top: 1px solid var(--outline-variant);
     padding-top: 30px;
 }
 
