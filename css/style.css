@@ -1046,10 +1046,6 @@ html.no-intro #siteIntro {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.hero-slider:hover {
-    box-shadow: 0 4px 24px rgba(210, 188, 255, 0.1);
-}
-
 .hero-slide {
     grid-area: 1 / 1;
     display: flex;
