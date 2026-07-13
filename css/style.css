@@ -10,7 +10,6 @@
     --bg-color: #050505;
     --text-color: #fbcbdf;
     --primary-color: #ff75a0;
-    --accent-purple: #d2bcff;
     --glass-bg: #ff75a155;
     --glass-bg-hover: #ff75a188;
     --glass-border: #fbcbdf80;
@@ -57,7 +56,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: var(--accent-purple);
+    background: var(--primary-color);
 }
 
 .site-intro {
@@ -113,7 +112,7 @@ html.no-intro #siteIntro {
     font-size: 22px;
     margin-bottom: 0;
     color: var(--text-color);
-    border-left: 4px solid var(--accent-purple);
+    border-left: 4px solid var(--primary-color);
     padding-left: 12px;
     letter-spacing: -0.01em;
 }
@@ -542,7 +541,7 @@ html.no-intro #siteIntro {
 }
 
 .cw-banner:hover {
-    border: 1px solid var(--accent-purple);
+    border: 1px solid var(--primary-color);
 }
 
 .cw-info-wrapper {
@@ -570,7 +569,7 @@ html.no-intro #siteIntro {
 
 .cw-banner:hover .cw-thumb {
     transform: scale(1.05) translateZ(0);
-    border-color: var(--accent-purple);
+    border-color: var(--primary-color);
     z-index: 10;
 }
 
@@ -598,7 +597,7 @@ html.no-intro #siteIntro {
 
 .cw-banner:hover .cw-title,
 .cw-banner:hover .cw-ep {
-    color: var(--accent-purple);
+    color: var(--primary-color);
     transition: 0.3s;
 }
 
@@ -892,7 +891,7 @@ html.no-intro #siteIntro {
 .page-btn:hover:not(:disabled) {
     background: var(--glass-bg-hover);
     color: var(--text-color);
-    border-color: var(--accent-purple);
+    border-color: var(--primary-color);
 }
 
 .page-btn.active {
@@ -944,8 +943,8 @@ html.no-intro #siteIntro {
 
 .back-to-top:hover {
     background: var(--glass-bg-hover);
-    border-color: var(--accent-purple);
-    color: var(--accent-purple);
+    border-color: var(--primary-color);
+    color: var(--bg-color);
     transform: translateY(-5px) scale(1.05);
 }
 
@@ -993,7 +992,6 @@ html.no-intro #siteIntro {
     --bg-color: #fcf4f7;
     --text-color: #2a1b21;
     --primary-color: #ff75a0;
-    --accent-purple: #694fa3;
     --glass-bg: #ff75a133;
     --glass-bg-hover: #ff75a155;
     --glass-border: #ff75a066;
@@ -1052,7 +1050,7 @@ html.no-intro #siteIntro {
 }
 
 .hero-slider:hover {
-    border-color: var(--accent-purple);
+    border-color: var(--primary-color);
     box-shadow: 0 4px 24px rgba(210, 188, 255, 0.1);
 }
 
@@ -1104,7 +1102,7 @@ html.no-intro #siteIntro {
 }
 
 .hero-slide:hover .hero-poster {
-    border-color: var(--accent-purple);
+    border-color: var(--primary-color);
     box-shadow: 0 4px 20px rgba(210, 188, 255, 0.2);
 }
 
@@ -1126,7 +1124,7 @@ html.no-intro #siteIntro {
 }
 
 .hero-slide:hover .hero-title {
-    color: var(--accent-purple);
+    color: var(--primary-color);
 }
 
 .hero-score {
@@ -1296,8 +1294,7 @@ html.no-intro #siteIntro {
 }
 
 .movie-card:hover .movie-title {
-    color: var(--accent-purple);
-    transition: color 0.3s ease;
+    transition: 0.3s;
 }
 
 .ads-responsive-container {
@@ -1456,7 +1453,7 @@ html.no-intro #siteIntro {
     font-size: 20px;
     color: var(--text-color);
     margin-bottom: 15px;
-    border-left: 4px solid var(--accent-purple);
+    border-left: 4px solid var(--text-color);
     padding-left: 10px;
     letter-spacing: -0.01em;
 }
