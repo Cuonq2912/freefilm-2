@@ -8,15 +8,15 @@
 
 :root {
     --bg-color: #050505;
-    --text-color: #f4dde5;
+    --text-color: #fbcbdf;
     --primary-color: #ff75a0;
     --accent-purple: #d2bcff;
-    --glass-bg: rgba(26, 20, 28, 0.5);
-    --glass-bg-hover: rgba(210, 188, 255, 0.12);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --glass-badge-bg: rgba(5, 5, 5, 0.6);
-    --header-bg: rgba(5, 5, 5, 0.85);
-    --footer-bg: rgba(5, 5, 5, 0.9);
+    --glass-bg: #ff75a155;
+    --glass-bg-hover: #ff75a188;
+    --glass-border: #fbcbdf80;
+    --glass-badge-bg: #05050555;
+    --header-bg: rgba(0, 0, 0, 0.8);
+    --footer-bg: rgba(10, 10, 10, 0.8);
     --surface-container: #291c22;
     --outline-variant: #59404b;
     --text-muted: #B3B3B3;
@@ -833,12 +833,10 @@ html.no-intro #siteIntro {
     cursor: pointer;
     overflow: hidden;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 1px solid var(--glass-border);
 }
 
 .interest-card:hover {
     transform: translateY(-5px) scale(1.02);
-    border-color: var(--accent-purple);
     box-shadow: 0 8px 32px rgba(210, 188, 255, 0.15);
 }
 
@@ -996,11 +994,11 @@ html.no-intro #siteIntro {
     --text-color: #2a1b21;
     --primary-color: #ff75a0;
     --accent-purple: #694fa3;
-    --glass-bg: rgba(255, 117, 160, 0.1);
-    --glass-bg-hover: rgba(105, 79, 163, 0.12);
-    --glass-border: rgba(105, 79, 163, 0.18);
-    --glass-badge-bg: rgba(255, 255, 255, 0.7);
-    --header-bg: rgba(252, 244, 247, 0.9);
+    --glass-bg: #ff75a133;
+    --glass-bg-hover: #ff75a155;
+    --glass-border: #ff75a066;
+    --glass-badge-bg: #ffffffaa;
+    --header-bg: rgba(252, 244, 247, 0.95);
     --footer-bg: rgba(240, 230, 235, 0.95);
     --surface-container: #f0e6eb;
     --outline-variant: #c9aeb8;
@@ -1222,7 +1220,6 @@ html.no-intro #siteIntro {
     aspect-ratio: 2/3;
     border-radius: 14px;
     margin-bottom: 12px;
-    border: 1px solid var(--glass-border);
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     -webkit-mask-image: -webkit-radial-gradient(white, black);
@@ -1243,7 +1240,6 @@ html.no-intro #siteIntro {
 }
 
 .movie-card:hover .thumb-wrapper {
-    border-color: var(--accent-purple);
     box-shadow: 0 8px 24px rgba(210, 188, 255, 0.15);
 }
 
@@ -1666,7 +1662,6 @@ html.no-intro #siteIntro {
     height: auto;
     aspect-ratio: 16/9;
     border-radius: 12px;
-    border: 1px solid var(--glass-border);
     object-fit: cover;
     cursor: pointer;
     transition: 0.3s;
@@ -1674,7 +1669,6 @@ html.no-intro #siteIntro {
 
 .movie-image-item:hover {
     transform: scale(1.05);
-    border-color: var(--accent-purple);
     box-shadow: 0 4px 16px rgba(210, 188, 255, 0.12);
 }
 
