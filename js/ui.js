@@ -110,8 +110,11 @@ export function renderMoviesGrid(movies, containerId) {
         const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
         card.innerHTML = `
             <div class="thumb-wrapper">
-                ${episodeInfo} <img data-src="${movie.full_thumb}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.onerror=null;">
-                <div class="${favClass}" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}">${heartIcon}</div>
+                <img data-src="${movie.full_thumb}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.onerror=null;">
+                <div class="thumb-bottom-actions">
+                    <div class="${favClass}" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}">${heartIcon}</div>
+                    ${episodeInfo}
+                </div>
             </div>
             <h3 class="movie-title">${escapeHTML(movie.name)}</h3>
             ${movie.origin_name ? `<h4 class="movie-origin-title" title="${escapeHTML(movie.origin_name)}">${escapeHTML(movie.origin_name)}</h4>` : ''}

@@ -61,9 +61,11 @@ async function fetchProfileData() {
                 historyHTML += `
                     <a href="watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card history-card">
                         <div class="thumb-wrapper">
-                            <span class="history-ep-badge">${escapeHTML(item.epName || 'Đang xem')}</span>
-                            <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb)}">${heartIcon}</div>
                             <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
+                            <div class="thumb-bottom-actions">
+                                <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb)}">${heartIcon}</div>
+                                <span class="movie-ep-badge">${escapeHTML(item.epName || 'Đang xem')}</span>
+                            </div>
                         </div>
                         <h3 class="movie-title">${escapeHTML(item.name)}</h3>
                     </a>
@@ -123,8 +125,10 @@ async function fetchProfileData() {
                 favHTML += `
                     <a href="watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card">
                         <div class="thumb-wrapper">
-                            <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb)}">${heartIcon}</div>
                             <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
+                            <div class="thumb-bottom-actions">
+                                <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb)}">${heartIcon}</div>
+                            </div>
                         </div>
                         <h3 class="movie-title">${escapeHTML(item.name)}</h3>
                     </a>
