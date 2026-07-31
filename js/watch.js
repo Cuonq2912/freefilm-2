@@ -392,6 +392,8 @@ async function fetchDetail() {
             let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
             document.getElementById('movieTmdbScore').innerText = `⭐ Điểm đánh giá: ${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}`;
             document.getElementById('movieMetaInfo').innerHTML = `
+                <div><span>Tên gốc:</span> ${escapeHTML(movie.origin_name || 'Đang cập nhật')}</div>
+                ${movie.alternative_names && movie.alternative_names.length > 0 ? `<div><span>Tên khác:</span> ${escapeHTML(movie.alternative_names.join(', '))}</div>` : ''}
                 <div><span>Đạo diễn:</span> ${escapeHTML(movie.director && movie.director.length ? movie.director.join(', ') : 'Đang cập nhật')}</div>
                 <div><span>Quốc gia:</span> ${escapeHTML(movie.country && movie.country.length ? movie.country.map(c => c.name).join(', ') : 'Đang cập nhật')}</div>
                 <div><span>Năm phát hành:</span> ${escapeHTML(movie.year || 'Đang cập nhật')}</div>
