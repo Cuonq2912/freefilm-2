@@ -1,5 +1,5 @@
-import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.min.js';
-import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, initThemeToggle, renderSkeletonGrid, showToast, makeDraggable } from './ui.min.js';
+import { GENRES, COUNTRIES, TYPES, YEARS } from './constants.min.js';
+import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, renderSkeletonGrid, showToast, makeDraggable } from './ui.min.js';
 import { fetchMoviesFromApi } from './api.min.js';
 const AppState = {
     selectedFilters: { type: null, genre: [], country: [], year: null }
@@ -33,7 +33,6 @@ document.addEventListener('DOMContentLoaded', () => {
             intro.remove();
         }
     }
-    initThemeToggle();
 });
 const sectionTitle = document.getElementById('sectionTitle');
 let currentMode = 'new';

@@ -1,10 +1,9 @@
 import { db, collection, getDocs, doc, deleteDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
-import { initSmartHeader, initThemeToggle, initSearch, initBackToTop, escapeHTML, hasFavorite, showToast } from './ui.min.js';
+import { initSmartHeader, initSearch, initBackToTop, escapeHTML, hasFavorite, showToast } from './ui.min.js';
 import { STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
 
 initSmartHeader();
-initThemeToggle();
 initSearch();
 initBackToTop();
 

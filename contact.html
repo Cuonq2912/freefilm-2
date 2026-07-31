@@ -19,9 +19,6 @@
     <link rel="canonical" href="https://freefilm.pp.ua/contact.html" />
     <link rel="stylesheet" href="css/style.min.css">
     <script>
-        if (localStorage.getItem('theme') === 'light') {
-            document.documentElement.classList.add('light-theme');
-        }
     </script>
     <script src="js/components.min.js"></script>
 </head>
@@ -97,10 +94,9 @@
     <app-footer></app-footer>
     <script type="module" src="js/auth.min.js"></script>
     <script type="module">
-        import { initSmartHeader, initBackToTop, initThemeToggle, initSearch } from './js/ui.min.js';
+        import { initSmartHeader, initBackToTop, initSearch } from './js/ui.min.js';
         initSmartHeader();
         initBackToTop();
-        initThemeToggle();
         initSearch();
         document.querySelectorAll('.nav-item[data-slug]').forEach(item => {
             item.onclick = () => {

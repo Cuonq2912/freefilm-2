@@ -985,40 +985,8 @@ html.no-intro #siteIntro {
     gap: 15px;
 }
 
-:root.light-theme {
-    --bg-color: #fcf4f7;
-    --text-color: #2a1b21;
-    --primary-color: #ff75a0;
-    --glass-bg: #ff75a133;
-    --glass-bg-hover: #ff75a155;
-    --glass-border: #ff75a066;
-    --glass-badge-bg: #ffffffaa;
-    --header-bg: rgba(252, 244, 247, 0.95);
-    --footer-bg: rgba(240, 230, 235, 0.95);
-    --surface-container: #f0e6eb;
-    --outline-variant: #c9aeb8;
-    --text-muted: #666666;
-}
 
-.theme-toggle-btn {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    color: var(--text-color);
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
 
-.theme-toggle-btn:hover {
-    background: var(--glass-bg-hover);
-    transform: scale(1.05);
-    border-color: var(--primary-color);
-}
 
 .main-container {
     max-width: 1400px;
@@ -1893,12 +1861,12 @@ html.no-intro #siteIntro {
 
     #continueWatchingBlock {
         margin: 10px 0 5px 0;
-        padding: 0 10px;
+        padding: 0;
     }
 
     .cw-banner {
         height: 80px;
-        padding: 8px 8px 8px 0;
+        padding: 8px 10px;
         border-radius: 12px;
     }
 
@@ -2017,16 +1985,6 @@ html.no-intro #siteIntro {
 
     .user-auth-section {
         margin-right: 0;
-    }
-
-    .theme-toggle-btn {
-        width: 35px;
-        height: 35px;
-    }
-
-    .theme-toggle-btn svg {
-        width: 18px;
-        height: 18px;
     }
 
     a.logo {
@@ -2408,9 +2366,6 @@ html.no-intro #siteIntro {
     margin-top: 40px;
 }
 
-.moon-icon {
-    display: none;
-}
 
 .flex-between {
     display: flex;
@@ -2469,10 +2424,6 @@ html.no-intro #siteIntro {
     border-radius: 12px;
 }
 
-.light-theme .logo img,
-.light-theme .plyr-logo {
-    content: url('../assets/logo-dark.webp');
-}
 
 .toast-container {
     position: fixed;
@@ -2636,7 +2587,7 @@ html.no-intro #siteIntro {
 .user-auth-section {
     display: flex;
     align-items: center;
-    margin-right: 15px;
+    margin-right: 0;
 }
 
 .btn-login {

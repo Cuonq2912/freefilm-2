@@ -500,33 +500,7 @@ export function initLazyLoad() {
         lazyObserver.observe(img);
     });
 }
-export function initThemeToggle() {
-    const themeToggleBtn = document.getElementById('themeToggleBtn');
-    if (!themeToggleBtn) return;
-    const sunIcon = themeToggleBtn.querySelector('.sun-icon');
-    const moonIcon = themeToggleBtn.querySelector('.moon-icon');
-    if (!sunIcon || !moonIcon) return;
-    const isLight = document.documentElement.classList.contains('light-theme');
-    if (isLight) {
-        sunIcon.style.display = 'none';
-        moonIcon.style.display = 'block';
-    } else {
-        sunIcon.style.display = 'block';
-        moonIcon.style.display = 'none';
-    }
-    themeToggleBtn.addEventListener('click', () => {
-        document.documentElement.classList.toggle('light-theme');
-        const isNowLight = document.documentElement.classList.contains('light-theme');
-        localStorage.setItem('theme', isNowLight ? 'light' : 'dark');
-        if (isNowLight) {
-            sunIcon.style.display = 'none';
-            moonIcon.style.display = 'block';
-        } else {
-            sunIcon.style.display = 'block';
-            moonIcon.style.display = 'none';
-        }
-    });
-}
+
 export function showToast(message, type = 'info', duration = 3500) {
     let container = document.getElementById('toastContainer');
     if (!container) {
@@ -551,20 +525,7 @@ export function showToast(message, type = 'info', duration = 3500) {
         }, { once: true });
     }, duration);
 }
-export function sanitizeHTML(html) {
-    if (!html) return '';
-    const div = document.createElement('div');
-    div.innerHTML = html;
-    div.querySelectorAll('script, iframe, object, embed, form, input, link, style').forEach(el => el.remove());
-    div.querySelectorAll('*').forEach(el => {
-        for (const attr of [...el.attributes]) {
-            if (attr.name.startsWith('on') || attr.name === 'srcdoc' || (attr.name === 'href' && attr.value.trim().toLowerCase().startsWith('javascript:'))) {
-                el.removeAttribute(attr.name);
-            }
-        }
-    });
-    return div.innerHTML;
-}
+
 export function escapeHTML(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -698,3 +659,24 @@ document.addEventListener('click', async (e) => {
         }
     }
 });
+
+
+
+export function sanitizeHTML(html) {
+    if (!html) return '';
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    const dangerousTags = ['script', 'iframe', 'object', 'embed', 'form', 'input', 'link', 'style'];
+    dangerousTags.forEach(tag => {
+        tempDiv.querySelectorAll(tag).forEach(el => el.remove());
+    });
+    tempDiv.querySelectorAll('*').forEach(el => {
+        for (const attr of [...el.attributes]) {
+            if (attr.name.startsWith('on') || attr.name === 'srcdoc' || (attr.name === 'href' && attr.value.trim().toLowerCase().startsWith('javascript:'))) {
+                el.removeAttribute(attr.name);
+            }
+        }
+    });
+    return tempDiv.innerHTML;
+}
+

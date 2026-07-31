@@ -1,10 +1,9 @@
 import { API_BASE, fetchOptions, resolveThumbUrl, EP_CHUNK_SIZE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
-import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, initThemeToggle, showToast, sanitizeHTML, escapeHTML, makeDraggable } from './ui.min.js';
+import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, showToast, sanitizeHTML, escapeHTML, makeDraggable } from './ui.min.js';
 import { db, doc, setDoc, deleteDoc, getDoc, collection, getDocs } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 initSmartHeader();
 initBackToTop();
-initThemeToggle();
 const slug = new URLSearchParams(window.location.search).get('slug');
 if (!slug) {
     const titleEl = document.getElementById('movieTitle');
