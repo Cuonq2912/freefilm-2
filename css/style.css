@@ -1287,7 +1287,7 @@ html.no-intro #siteIntro {
     -webkit-box-orient: vertical;
     box-orient: vertical;
     overflow: hidden;
-    min-height: 39px;
+    height: 39px;
 }
 
 .movie-origin-title {
@@ -2246,7 +2246,7 @@ html.no-intro #siteIntro {
         -webkit-box-orient: vertical;
         box-orient: vertical;
         overflow: hidden;
-        min-height: 28px;
+        height: 29px;
         margin-top: 4px;
         margin-bottom: 2px;
     }
