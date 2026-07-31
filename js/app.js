@@ -1,4 +1,4 @@
-import { GENRES, COUNTRIES, TYPES, YEARS } from './constants.min.js';
+import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.min.js';
 import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, renderSkeletonGrid, showToast, makeDraggable } from './ui.min.js';
 import { fetchMoviesFromApi } from './api.min.js';
 const AppState = {
