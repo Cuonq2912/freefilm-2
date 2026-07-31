@@ -114,6 +114,7 @@ export function renderMoviesGrid(movies, containerId) {
                 <div class="${favClass}" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}">${heartIcon}</div>
             </div>
             <h3 class="movie-title">${escapeHTML(movie.name)}</h3>
+            ${movie.origin_name ? `<h4 class="movie-origin-title" title="${escapeHTML(movie.origin_name)}">${escapeHTML(movie.origin_name)}</h4>` : ''}
             <div class="movie-meta">
                 <span class="movie-score">★ ${displayScore}</span>
                 <span class="movie-type-badge">${typeText}</span>
@@ -179,6 +180,7 @@ export async function renderHero(movies, containerId) {
             </div>
             <div class="hero-details">
                 <h2 class="hero-title">${escapeHTML(movie.name)}</h2>
+                ${movie.origin_name ? `<h3 class="hero-origin-title" title="${escapeHTML(movie.origin_name)}">${escapeHTML(movie.origin_name)}</h3>` : ''}
                 <div class="hero-meta">
                     <span class="hero-score">⭐ ${displayScore}</span>
                     ${metaInfo ? `<span class="hero-extra-meta">${escapeHTML(metaInfo)}</span>` : ''}

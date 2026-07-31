@@ -1080,7 +1080,17 @@ html.no-intro #siteIntro {
 .hero-title {
     font-size: 28px;
     color: var(--text-color);
-    margin-bottom: 10px;
+    margin-bottom: 5px;
+}
+
+.hero-origin-title {
+    font-size: 14px;
+    color: var(--text-muted, #888);
+    margin-bottom: 12px;
+    font-weight: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .hero-slide:hover .hero-title {
@@ -1251,6 +1261,17 @@ html.no-intro #siteIntro {
 .movie-title {
     margin-top: 8px;
     color: var(--text-color);
+}
+
+.movie-origin-title {
+    font-size: 11px;
+    color: var(--text-muted, #888);
+    margin-top: 3px;
+    margin-bottom: 2px;
+    font-weight: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .movie-card:hover .movie-title {
@@ -2085,7 +2106,21 @@ html.no-intro #siteIntro {
 
     .hero-title {
         font-size: 16px;
-        margin-bottom: 5px;
+        margin-bottom: 2px;
+        line-height: 1.2;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        line-clamp: 1;
+        -webkit-box-orient: vertical;
+        box-orient: vertical;
+        overflow: hidden;
+        white-space: normal;
+        max-width: 100%;
+    }
+
+    .hero-origin-title {
+        font-size: 11px;
+        margin-bottom: 6px;
         line-height: 1.2;
         display: -webkit-box;
         -webkit-line-clamp: 1;
@@ -2178,6 +2213,12 @@ html.no-intro #siteIntro {
     .movie-card .movie-title {
         font-size: 10px;
         margin-top: 2px;
+        margin-bottom: 2px;
+    }
+
+    .movie-card .movie-origin-title {
+        font-size: 9px;
+        margin-top: 1px;
         margin-bottom: 2px;
     }
 

@@ -394,8 +394,8 @@ async function fetchDetail() {
             document.getElementById('movieMetaInfo').innerHTML = `
                 <div><span>Tên gốc:</span> ${escapeHTML(movie.origin_name || 'Đang cập nhật')}</div>
                 ${movie.alternative_names && movie.alternative_names.length > 0 ? `<div><span>Tên khác:</span> ${escapeHTML(movie.alternative_names.join(', '))}</div>` : ''}
-                <div><span>Đạo diễn:</span> ${escapeHTML(movie.director && movie.director.length ? movie.director.join(', ') : 'Đang cập nhật')}</div>
-                <div><span>Quốc gia:</span> ${escapeHTML(movie.country && movie.country.length ? movie.country.map(c => c.name).join(', ') : 'Đang cập nhật')}</div>
+                <div><span>Đạo diễn:</span> ${escapeHTML(Array.isArray(movie.director) && movie.director.some(d => d) ? movie.director.filter(Boolean).join(', ') : 'Đang cập nhật')}</div>
+                <div><span>Quốc gia:</span> ${escapeHTML(Array.isArray(movie.country) && movie.country.some(c => c.name) ? movie.country.filter(c => c.name).map(c => c.name).join(', ') : 'Đang cập nhật')}</div>
                 <div><span>Năm phát hành:</span> ${escapeHTML(movie.year || 'Đang cập nhật')}</div>
                 <div><span>Thời lượng:</span> ${escapeHTML(movie.time || 'Đang cập nhật')}</div>
                 <div><span>Tập:</span> ${escapeHTML(movie.episode_current || '?')} / ${escapeHTML(movie.episode_total || '?')}</div>
