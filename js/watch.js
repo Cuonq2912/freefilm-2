@@ -547,12 +547,10 @@ async function fetchDetail() {
                 let thumbFallback = getFullImg(movie.thumb_url);
                 let posterFallback = getFullImg(movie.poster_url);
                 if (thumbFallback) {
-                    let encUrl = encodeURIComponent(thumbFallback);
-                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${encodeURI(thumbFallback)}">`;
+                    imagesHtml += `<img src="${thumbFallback}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${encodeURI(thumbFallback)}">`;
                 }
                 if (posterFallback && posterFallback !== thumbFallback) {
-                    let encUrl = encodeURIComponent(posterFallback);
-                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${encodeURI(posterFallback)}">`;
+                    imagesHtml += `<img src="${posterFallback}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${encodeURI(posterFallback)}">`;
                 }
             }
             if (imagesHtml !== '') {
