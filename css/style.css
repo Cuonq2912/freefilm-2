@@ -2221,8 +2221,10 @@ html.no-intro #siteIntro {
     }
 
     .hero-dots {
-        right: 15px;
-        bottom: 15px;
+        position: static;
+        justify-content: center;
+        margin-top: 12px;
+        width: 100%;
         gap: 6px;
     }
 
