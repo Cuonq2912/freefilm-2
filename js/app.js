@@ -1,8 +1,8 @@
-import { GENRES, COUNTRIES, TYPES, YEARS, SORTS, LANGS, API_BASE, fetchOptions } from './constants.min.js';
+import { GENRES, COUNTRIES, TYPES, YEARS, SORTS, LANGS, SORT_TYPES, API_BASE, fetchOptions } from './constants.min.js';
 import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, renderSkeletonGrid, showToast, makeDraggable } from './ui.min.js';
 import { fetchMoviesFromApi } from './api.min.js';
 const AppState = {
-    selectedFilters: { type: null, sort: null, lang: null, genre: [], country: [], year: null }
+    selectedFilters: { type: null, sort: { slug: 'modified.time', name: 'Thời gian cập nhật' }, sort_type: { slug: 'desc', name: 'Mới nhất' }, lang: null, genre: [], country: [], year: null }
 };
 document.addEventListener('DOMContentLoaded', () => {
     initSmartHeader();
@@ -87,6 +87,23 @@ function initGenres() {
         genreContainer.appendChild(pill);
     });
 }
+function initTypes() {
+    const typeContainer = document.getElementById('typesScroll');
+    if (!typeContainer) return;
+    typeContainer.innerHTML = '';
+    TYPES.forEach((type) => {
+        const pill = document.createElement('div');
+        pill.className = 'genre-pill';
+        pill.innerText = type.name;
+        pill.onclick = () => {
+            if (isLoading) return;
+            document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
+            pill.classList.add('active');
+            setMode('category', type.slug, `Định dạng: ${type.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}`);
+        };
+        typeContainer.appendChild(pill);
+    });
+}
 function initCountries() {
     const countryContainer = document.getElementById('countriesScroll');
     if (!countryContainer) return;
@@ -111,7 +128,10 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
     dataArray.forEach(item => {
         const pill = document.createElement('div');
         pill.className = 'genre-pill';
+        pill.dataset.slug = item.slug;
         pill.innerText = item.name;
+        if (filterKey === 'sort' && item.slug === 'modified.time') pill.classList.add('selected');
+        if (filterKey === 'sort_type' && item.slug === 'desc') pill.classList.add('selected');
         pill.onclick = () => {
             if (isMulti) {
                 if (pill.classList.contains('selected')) {
@@ -123,6 +143,7 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
                 }
             } else {
                 if (pill.classList.contains('selected')) {
+                    if (filterKey === 'sort' || filterKey === 'sort_type') return;
                     pill.classList.remove('selected');
                     AppState.selectedFilters[filterKey] = null;
                 } else {
@@ -155,8 +176,8 @@ function initFilterModal() {
             document.body.style.overflow = '';
         }
     };
-    createPills(TYPES, 'modalTypes', 'type', false);
     createPills(SORTS, 'modalSorts', 'sort', false);
+    createPills(SORT_TYPES, 'modalSortTypes', 'sort_type', false);
     createPills(LANGS, 'modalLangs', 'lang', false);
     createPills(GENRES, 'modalGenres', 'genre', true);
     createPills(COUNTRIES, 'modalCountries', 'country', true);
@@ -166,8 +187,11 @@ function initFilterModal() {
             modal.classList.remove('show');
             document.body.style.overflow = '';
             let titleParts = [];
-            if (AppState.selectedFilters.type) titleParts.push(AppState.selectedFilters.type.name);
-            if (AppState.selectedFilters.sort) titleParts.push(AppState.selectedFilters.sort.name);
+            if (AppState.selectedFilters.sort) {
+                let sortTitle = AppState.selectedFilters.sort.name;
+                if (AppState.selectedFilters.sort_type) sortTitle += ` (${AppState.selectedFilters.sort_type.name})`;
+                titleParts.push(sortTitle);
+            }
             if (AppState.selectedFilters.lang) titleParts.push(AppState.selectedFilters.lang.name);
             if (AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) titleParts.push(AppState.selectedFilters.genre.map(g => g.name).join(', '));
             if (AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) titleParts.push(AppState.selectedFilters.country.map(c => c.name).join(', '));
@@ -184,10 +208,14 @@ function initFilterModal() {
 function setMode(mode, query, title, isMultiFilter = false) {
     if (isLoading) return;
     if (!isMultiFilter) {
-        AppState.selectedFilters = { type: null, sort: null, lang: null, genre: [], country: [], year: null };
+        AppState.selectedFilters = { type: null, sort: { slug: 'modified.time', name: 'Thời gian cập nhật' }, sort_type: { slug: 'desc', name: 'Mới nhất' }, lang: null, genre: [], country: [], year: null };
         document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
             pill.classList.remove('selected');
         });
+        const sortDefault = document.querySelector('#modalSorts .genre-pill[data-slug="modified.time"]');
+        if (sortDefault) sortDefault.classList.add('selected');
+        const sortTypeDefault = document.querySelector('#modalSortTypes .genre-pill[data-slug="desc"]');
+        if (sortTypeDefault) sortTypeDefault.classList.add('selected');
     }
     currentMode = mode;
     currentQuery = query;
@@ -257,6 +285,7 @@ async function displayPage(page) {
             apiFilters = {
                 type: AppState.selectedFilters.type?.slug || '',
                 sort: AppState.selectedFilters.sort?.slug || '',
+                sort_type: AppState.selectedFilters.sort_type?.slug || '',
                 lang: AppState.selectedFilters.lang?.slug || '',
                 genre: AppState.selectedFilters.genre.map(g => g.slug).join(','),
                 country: AppState.selectedFilters.country.map(c => c.slug).join(','),
@@ -311,6 +340,7 @@ async function loadWibuSection() {
         };
     }
 }
+initTypes();
 initGenres();
 initCountries();
 initFilterModal();

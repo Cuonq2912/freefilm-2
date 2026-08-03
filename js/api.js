@@ -35,10 +35,10 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         if (filters.year) params.append('year', filters.year);
         if (filters.sort) {
             params.append('sort_field', filters.sort);
-            params.append('sort_type', 'desc');
+            params.append('sort_type', filters.sort_type || 'desc');
         } else {
             params.append('sort_field', 'modified.time');
-            params.append('sort_type', 'desc');
+            params.append('sort_type', filters.sort_type || 'desc');
         }
         if (filters.lang) params.append('sort_lang', filters.lang);
     }

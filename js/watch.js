@@ -518,13 +518,27 @@ async function fetchDetail() {
                     let escapedName = escapeHTML(actor.name);
                     actorsHtml += `
                         <div class="actor-card">
-                        ${actor.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img" style="display:flex; align-items:center; justify-content:center; font-size: 45px; background:var(--text-color);">🤹</div>`}
+                        ${actor.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img fallback">🤹</div>`}
                             <div class="actor-name">${escapedName}</div>
                         </div>
                     `;
                 });
                 actorsList.innerHTML = actorsHtml;
-            } else { actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>'; }
+            } else if (movie.actor && movie.actor.length > 0) {
+                let actorsHtml = '';
+                movie.actor.slice(0, 27).forEach(actorName => {
+                    let escapedName = escapeHTML(actorName);
+                    actorsHtml += `
+                        <div class="actor-card">
+                        <div class="actor-img fallback">🤹</div>
+                            <div class="actor-name">${escapedName}</div>
+                        </div>
+                    `;
+                });
+                actorsList.innerHTML = actorsHtml;
+            } else {
+                actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>';
+            }
             const resImages = await pImages;
             const imagesPanel = document.getElementById('movieImagesPanel');
             const imagesList = document.getElementById('movieImagesList');

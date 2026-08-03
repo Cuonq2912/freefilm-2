@@ -1620,6 +1620,14 @@ html.no-intro #siteIntro {
     margin: 0 auto 8px auto;
 }
 
+.actor-img.fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 45px;
+    background: var(--text-color);
+}
+
 .actor-name {
     color: var(--text-color);
     font-size: 13px;

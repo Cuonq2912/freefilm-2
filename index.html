@@ -237,6 +237,7 @@
             </div>
         </section>
         <section class="genres-section">
+            <div class="genres-scroll" id="typesScroll"></div>
             <div class="genres-scroll" id="countriesScroll"></div>
             <div class="genres-scroll" id="genresScroll"></div>
         </section>
@@ -246,12 +247,12 @@
             <button id="closeFilterBtn" class="close-modal-btn">✕</button>
             <h2>Khám Phá Phim</h2>
             <div class="filter-group">
-                <h4 class="filter-group-title">🎬 Định dạng</h4>
-                <div id="modalTypes" class="filter-grid"></div>
-            </div>
-            <div class="filter-group">
                 <h4 class="filter-group-title">📌 Sắp xếp</h4>
-                <div id="modalSorts" class="filter-grid"></div>
+                <div style="display:flex; gap:15px; flex-wrap:wrap; align-items:center;">
+                    <div id="modalSorts" class="filter-grid" style="margin-bottom:0;"></div>
+                    <div style="width:2px; height:24px; background:var(--glass-border);"></div>
+                    <div id="modalSortTypes" class="filter-grid" style="margin-bottom:0;"></div>
+                </div>
             </div>
             <div class="filter-group">
                 <h4 class="filter-group-title">🗣 Ngôn ngữ</h4>
