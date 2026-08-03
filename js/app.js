@@ -188,18 +188,17 @@ function initFilterModal() {
             modal.classList.remove('show');
             document.body.style.overflow = '';
             let titleParts = [];
-            if (AppState.selectedFilters.sort) {
-                let sortTitle = AppState.selectedFilters.sort.name;
-                if (AppState.selectedFilters.sort_type) sortTitle += ` (${AppState.selectedFilters.sort_type.name})`;
-                titleParts.push(sortTitle);
-            }
             if (AppState.selectedFilters.lang) titleParts.push(AppState.selectedFilters.lang.name);
             if (AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) titleParts.push(AppState.selectedFilters.genre.map(g => g.name).join(', '));
             if (AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) titleParts.push(AppState.selectedFilters.country.map(c => c.name).join(', '));
             if (AppState.selectedFilters.year) titleParts.push(AppState.selectedFilters.year.name);
-            if (titleParts.length !== 0) {
+
+            let isCustomSort = AppState.selectedFilters.sort.slug !== 'modified.time' || AppState.selectedFilters.sort_type.slug !== 'desc';
+
+            if (titleParts.length !== 0 || isCustomSort) {
                 document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-                setMode('filter', '', `${titleParts.join(' - ')} nè ❣️`, true);
+                let displayTitle = titleParts.length > 0 ? `${titleParts.join(' - ')} nè ❣️` : 'Danh sách phim nè ❣️';
+                setMode('filter', '', displayTitle, true);
             } else {
                 setMode('new', '', 'Tớ vừa chôm về');
             }
