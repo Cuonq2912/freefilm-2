@@ -699,8 +699,8 @@ html.no-intro #siteIntro {
     border: 1px solid var(--glass-border);
     border-radius: 12px;
     padding: 30px;
-    width: 90%;
-    max-width: 900px;
+    width: 95%;
+    max-width: 1200px;
     max-height: 95vh;
     overflow-y: auto;
     position: relative;
@@ -750,14 +750,14 @@ html.no-intro #siteIntro {
     font-size: 16px;
     text-transform: uppercase;
     letter-spacing: 1px;
-    text-align: center;
+    text-align: left;
 }
 
 .filter-grid {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    justify-content: center;
+    justify-content: flex-start;
 }
 
 .loader-container {
@@ -1326,14 +1326,12 @@ html.no-intro #siteIntro {
 }
 
 .genres-scroll {
-    display: grid;
-    grid-template-columns: repeat(11, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 12px;
     width: 100%;
-}
-
-#countriesScroll {
-    margin-bottom: 15px;
+    margin-bottom: 20px;
 }
 
 .watch-container {
@@ -1653,8 +1651,6 @@ html.no-intro #siteIntro {
     width: 100%;
     -webkit-overflow-scrolling: touch;
     box-sizing: border-box;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;
@@ -1662,7 +1658,17 @@ html.no-intro #siteIntro {
 }
 
 .movie-images-track::-webkit-scrollbar {
-    display: none;
+    height: 6px;
+}
+
+.movie-images-track::-webkit-scrollbar-track {
+    background: var(--glass-badge-bg);
+    border-radius: 12px;
+}
+
+.movie-images-track::-webkit-scrollbar-thumb {
+    background: var(--primary-color);
+    border-radius: 12px;
 }
 
 .movie-image-item {
@@ -2491,7 +2497,7 @@ html.no-intro #siteIntro {
 #filterModal h2 {
     margin-bottom: 25px;
     color: var(--text-color);
-    text-align: center;
+    text-align: left;
 }
 
 .modal-footer {
