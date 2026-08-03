@@ -72,7 +72,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
             }
             let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
             const formattedItems = items.map(m => {
-                let thumb = m.thumb_url || m.poster_url || '';
+                let thumb = m.poster_url || m.thumb_url || '';
                 m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
                 return m;
             });

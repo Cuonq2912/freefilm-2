@@ -314,7 +314,7 @@ async function fetchRelatedMovies(catSlug) {
         related = related.sort(() => 0.5 - Math.random()).slice(0, 6);
         let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
         related = related.map(m => {
-            let thumb = m.thumb_url || m.poster_url || '';
+            let thumb = m.poster_url || m.thumb_url || '';
             m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
             return m;
         });
@@ -338,7 +338,7 @@ async function fetchDetail() {
             document.title = `FreeFilm - Đang xem: ${movie.name}`;
             document.getElementById('movieTitle').innerText = movie.name;
             let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
-            let detailThumb = movie.thumb_url || movie.poster_url || '';
+            let detailThumb = movie.poster_url || movie.thumb_url || '';
             detailThumb = buildProxiedThumbUrl(detailThumb, imgDomain);
             document.getElementById('movieDetailThumb').src = detailThumb;
             currentMovieName = movie.name;
@@ -507,8 +507,8 @@ async function fetchDetail() {
             }
 
             if (movie.category && movie.category.length > 0) fetchRelatedMovies(movie.category[0].slug);
-            const pPeoples = fetch(`${API_BASE}/phim/${slug}/peoples`, fetchOptions).then(r => r.json()).catch(() => null);
-            const pImages = fetch(`${API_BASE}/phim/${slug}/images`, fetchOptions).then(r => r.json()).catch(() => null);
+            const pPeoples = fetch(`${API_BASE}/v1/api/phim/${slug}/peoples`, fetchOptions).then(r => r.json()).catch(() => null);
+            const pImages = fetch(`${API_BASE}/v1/api/phim/${slug}/images`, fetchOptions).then(r => r.json()).catch(() => null);
             const resPeoples = await pPeoples;
             const actorsList = document.getElementById('actorsList');
             actorsList.innerHTML = '';

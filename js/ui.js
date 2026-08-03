@@ -433,7 +433,7 @@ export function initSearch(onEnterCallback) {
                 }
                 let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
                 let html = items.slice(0, 4).map(m => {
-                    let thumb = m.thumb_url || m.poster_url || '';
+                    let thumb = m.poster_url || m.thumb_url || '';
                     thumb = buildProxiedThumbUrl(thumb, imgDomain);
                     let year = m.year || 'Đang cập nhật';
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
