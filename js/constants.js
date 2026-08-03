@@ -89,8 +89,6 @@ export const TYPES = [
     { name: '🇻🇳 Phim Vietsub', slug: 'phim-vietsub', mode: 'category' },
     { name: '🎙️ Phim Thuyết Minh', slug: 'phim-thuyet-minh', mode: 'category' },
     { name: '🗣️ Phim Lồng Tiếng', slug: 'phim-long-tieng', mode: 'category' },
-    { name: '⏳ Phim Bộ Đang Chiếu', slug: 'phim-bo-dang-chieu', mode: 'category' },
-    { name: '✅ Phim Bộ Đã Hoàn Thành', slug: 'phim-bo-hoan-thanh', mode: 'category' },
     { name: '👥 Subteam', slug: 'subteam', mode: 'category' },
     { name: '🎟️ Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
 ];
