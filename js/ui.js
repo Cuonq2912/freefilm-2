@@ -423,7 +423,7 @@ export function initSearch(onEnterCallback) {
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(async () => {
             try {
-                const res = await fetch(`${API_BASE}/tim-kiem?keyword=${encodeURIComponent(query)}&limit=4`, fetchOptions).then(r => r.json());
+                const res = await fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}&limit=4`, fetchOptions).then(r => r.json());
                 let items = res.data?.items || res.items || [];
                 if (!liveSearchResults) return;
                 if (items.length === 0) {
@@ -431,7 +431,7 @@ export function initSearch(onEnterCallback) {
                     liveSearchResults.style.display = 'block';
                     return;
                 }
-                let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+                let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
                 let html = items.slice(0, 4).map(m => {
                     let thumb = m.thumb_url || m.poster_url || '';
                     thumb = buildProxiedThumbUrl(thumb, imgDomain);

@@ -29,7 +29,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
     let params = new URLSearchParams({ page: apiPageToFetch, limit: 24 });
     if (mode === 'filter') {
         let baseSlug = filters.type ? filters.type : 'phim-moi';
-        apiUrl = `${API_BASE}/danh-sach/${baseSlug}`;
+        apiUrl = `${API_BASE}/v1/api/danh-sach/${baseSlug}`;
         if (filters.genre) params.append('category', filters.genre);
         if (filters.country) params.append('country', filters.country);
         if (filters.year) params.append('year', filters.year);
@@ -37,15 +37,15 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         params.append('sort_type', 'desc');
     }
     else if (mode === 'new') {
-        apiUrl = `${API_BASE}/danh-sach/phim-moi`;
+        apiUrl = `${API_BASE}/v1/api/danh-sach/phim-moi`;
     } else if (mode === 'category') {
-        apiUrl = `${API_BASE}/danh-sach/${query}`;
+        apiUrl = `${API_BASE}/v1/api/danh-sach/${query}`;
     } else if (mode === 'genre') {
-        apiUrl = `${API_BASE}/the-loai/${query}`;
+        apiUrl = `${API_BASE}/v1/api/the-loai/${query}`;
     } else if (mode === 'country') {
-        apiUrl = `${API_BASE}/quoc-gia/${query}`;
+        apiUrl = `${API_BASE}/v1/api/quoc-gia/${query}`;
     } else if (mode === 'search') {
-        apiUrl = `${API_BASE}/tim-kiem`;
+        apiUrl = `${API_BASE}/v1/api/tim-kiem`;
         params.append('keyword', query);
     }
     const fullUrl = `${apiUrl}?${params.toString()}`;
@@ -70,7 +70,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
             } else if (dataObj.pagination) {
                 apiTotalPages = dataObj.pagination.totalPages || 1;
             }
-            let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+            let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
             const formattedItems = items.map(m => {
                 let thumb = m.thumb_url || m.poster_url || '';
                 m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);

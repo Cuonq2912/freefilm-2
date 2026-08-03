@@ -1,4 +1,4 @@
-export const API_BASE = 'https://ophim1.com/v1/api';
+export const API_BASE = 'https://phimapi.com';
 export const fetchOptions = { method: 'GET', headers: { accept: 'application/json' } };
 export const GENRES = [
     { name: '⚔️ Hành Động', slug: 'hanh-dong' },
@@ -66,7 +66,7 @@ export const API_CACHE_TTL = 5 * 60 * 1000;
 export const STORAGE_LAST_WATCHED = 'ff_last_watched';
 export const STORAGE_HISTORY_PREFIX = 'ff_history_';
 
-export function resolveThumbUrl(thumbUrl, imgDomain = 'https://img.ophim.live') {
+export function resolveThumbUrl(thumbUrl, imgDomain = 'https://phimimg.com') {
     if (!thumbUrl) return '';
     if (thumbUrl.startsWith('http')) return thumbUrl;
     let path = thumbUrl.startsWith('/') ? thumbUrl : '/' + thumbUrl;

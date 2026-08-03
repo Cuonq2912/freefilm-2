@@ -308,11 +308,11 @@ async function playVideo(index) {
 }
 async function fetchRelatedMovies(catSlug) {
     try {
-        const res = await fetch(`${API_BASE}/the-loai/${catSlug}?page=1`, fetchOptions).then(r => r.json());
+        const res = await fetch(`${API_BASE}/v1/api/the-loai/${catSlug}?page=1`, fetchOptions).then(r => r.json());
         let items = res.data?.items || res.items || [];
         let related = items.filter(m => m.slug !== slug);
         related = related.sort(() => 0.5 - Math.random()).slice(0, 6);
-        let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+        let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
         related = related.map(m => {
             let thumb = m.thumb_url || m.poster_url || '';
             m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
@@ -337,7 +337,7 @@ async function fetchDetail() {
         if (movie) {
             document.title = `FreeFilm - Đang xem: ${movie.name}`;
             document.getElementById('movieTitle').innerText = movie.name;
-            let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+            let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
             let detailThumb = movie.thumb_url || movie.poster_url || '';
             detailThumb = buildProxiedThumbUrl(detailThumb, imgDomain);
             document.getElementById('movieDetailThumb').src = detailThumb;
@@ -541,7 +541,7 @@ async function fetchDetail() {
                 });
             }
             if (imagesHtml === '') {
-                let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://img.ophim.live').replace(/\/$/, '');
+                let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
                 const getFullImg = (path) => resolveThumbUrl(path, imgDomain);
                 let thumbFallback = getFullImg(movie.thumb_url);
                 let posterFallback = getFullImg(movie.poster_url);
