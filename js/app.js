@@ -39,6 +39,7 @@ let currentMode = 'new';
 let currentQuery = '';
 let isLoading = false;
 let isHeroRendered = false;
+let initialLoadComplete = false;
 initSearch((query) => {
     document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
     setMode('search', query, `Phim có "${query}" nè 😉`);
@@ -239,6 +240,7 @@ async function displayHomePage(page) {
         const heroSection = document.querySelector('.hero-section');
         const cwBlock = document.getElementById('continueWatchingBlock');
         const wibuSection = document.querySelector('.wibu-section');
+        const interestSection = document.querySelector('.interest-section');
         if (page === 1) {
             if (items.length > 0 && !isHeroRendered) {
                 renderHero(items, 'heroGrid');
@@ -247,10 +249,12 @@ async function displayHomePage(page) {
             if (heroSection) heroSection.style.display = 'block';
             if (cwBlock) cwBlock.style.display = 'block';
             if (wibuSection) wibuSection.style.display = 'block';
+            if (interestSection) interestSection.style.display = 'block';
         } else {
             if (heroSection) heroSection.style.display = 'none';
             if (cwBlock) cwBlock.style.display = 'none';
             if (wibuSection) wibuSection.style.display = 'none';
+            if (interestSection) interestSection.style.display = 'none';
         }
         if (items.length > 0) {
             renderMoviesGrid(items, 'movieGrid');
@@ -265,6 +269,14 @@ async function displayHomePage(page) {
         showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
     } finally {
         isLoading = false;
+        if (!initialLoadComplete) {
+            initialLoadComplete = true;
+            const skel = document.getElementById('globalSkeletonOverlay');
+            if (skel) {
+                skel.classList.add('hidden');
+                setTimeout(() => skel.remove(), 500);
+            }
+        }
     }
 }
 async function displayPage(page) {
@@ -276,9 +288,11 @@ async function displayPage(page) {
     const heroSection = document.querySelector('.hero-section');
     const cwBlock = document.getElementById('continueWatchingBlock');
     const wibuSection = document.querySelector('.wibu-section');
+    const interestSection = document.querySelector('.interest-section');
     if (heroSection) heroSection.style.display = 'none';
     if (cwBlock) cwBlock.style.display = 'none';
     if (wibuSection) wibuSection.style.display = 'none';
+    if (interestSection) interestSection.style.display = 'none';
     try {
         let apiFilters = {};
         if (currentMode === 'filter') {
@@ -307,6 +321,14 @@ async function displayPage(page) {
         showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
     } finally {
         isLoading = false;
+        if (!initialLoadComplete) {
+            initialLoadComplete = true;
+            const skel = document.getElementById('globalSkeletonOverlay');
+            if (skel) {
+                skel.classList.add('hidden');
+                setTimeout(() => skel.remove(), 500);
+            }
+        }
     }
 }
 async function loadWibuSection() {
