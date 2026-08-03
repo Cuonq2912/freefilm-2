@@ -372,9 +372,9 @@ async function fetchDetail() {
                     "name": (movie.director && movie.director.length > 0) ? movie.director.join(', ') : "Đang cập nhật"
                 }
             };
-            let schemaScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
+            let schemaScore = parseFloat(movie.tmdb?.vote_average || 0);
             if (schemaScore > 0) {
-                let ratingCount = movie.imdb?.vote_count || movie.tmdb?.vote_count || 0;
+                let ratingCount = movie.tmdb?.vote_count || 0;
                 if (ratingCount > 0) {
                     schemaData.aggregateRating = {
                         "@type": "AggregateRating",
@@ -389,7 +389,7 @@ async function fetchDetail() {
             scriptSchema.type = 'application/ld+json';
             scriptSchema.text = JSON.stringify(schemaData);
             document.head.appendChild(scriptSchema);
-            let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
+            let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
             document.getElementById('movieTmdbScore').innerText = `⭐ Điểm đánh giá: ${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}`;
             document.getElementById('movieMetaInfo').innerHTML = `
                 <div><span>Tên gốc:</span> ${escapeHTML(movie.origin_name || 'Đang cập nhật')}</div>
@@ -399,6 +399,7 @@ async function fetchDetail() {
                 <div><span>Năm phát hành:</span> ${escapeHTML(movie.year || 'Đang cập nhật')}</div>
                 <div><span>Thời lượng:</span> ${escapeHTML(movie.time || 'Đang cập nhật')}</div>
                 <div><span>Tập:</span> ${escapeHTML(movie.episode_current || '?')} / ${escapeHTML(movie.episode_total || '?')}</div>
+                <div><span>Lượt xem:</span> ${escapeHTML(movie.view || 0)}</div>
                 <div><span>Định dạng:</span> ${escapeHTML(movie.quality || '')} ${escapeHTML(movie.lang ? '- ' + movie.lang : '')}</div>
             `;
             document.getElementById('movieDesc').innerHTML = sanitizeHTML(movie.content) || "Chưa có mô tả chi tiết.";

@@ -96,7 +96,7 @@ export function renderMoviesGrid(movies, containerId) {
         card.className = 'movie-card';
         card.href = `watch.html?slug=${encodeURIComponent(movie.slug)}`;
         card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
-        let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
+        let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
         let typeText = 'Phim Bộ';
         if (movie.tmdb && movie.tmdb.type) {
@@ -162,7 +162,7 @@ export async function renderHero(movies, containerId) {
     const dotsContainer = document.createElement('div');
     dotsContainer.className = 'hero-dots';
     top5Full.forEach((movie, index) => {
-        let rawScore = parseFloat(movie.imdb?.vote_average || movie.tmdb?.vote_average || 0);
+        let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
 
         let countryStr = movie.country && movie.country.length ? movie.country[0].name : '';
