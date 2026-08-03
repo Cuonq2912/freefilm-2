@@ -26,7 +26,15 @@ function setCachedResponse(key, data) {
 
 export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}) {
     let apiUrl = '';
-    let params = new URLSearchParams({ page: apiPageToFetch, limit: 24 });
+    let params = new URLSearchParams();
+
+    if (mode === 'search') {
+        params.append('keyword', query);
+    }
+
+    params.append('page', apiPageToFetch);
+    params.append('limit', 24);
+
     if (mode === 'filter') {
         let baseSlug = filters.type ? filters.type : 'phim-moi';
         apiUrl = `${API_BASE}/v1/api/danh-sach/${baseSlug}`;
@@ -52,7 +60,6 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         apiUrl = `${API_BASE}/v1/api/quoc-gia/${query}`;
     } else if (mode === 'search') {
         apiUrl = `${API_BASE}/v1/api/tim-kiem`;
-        params.append('keyword', query);
     }
     const fullUrl = `${apiUrl}?${params.toString()}`;
     const cacheKey = getCacheKey(fullUrl);
