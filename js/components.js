@@ -6,8 +6,8 @@ class AppHeader extends HTMLElement {
             if (cachedData) cachedUser = JSON.parse(cachedData);
         } catch (e) { }
 
-        const loginStyle = cachedUser ? 'display: none;' : '';
-        const profileStyle = cachedUser ? 'display: flex;' : '';
+        const loginStyle = cachedUser ? 'display: none;' : 'display: block;';
+        const profileStyle = cachedUser ? 'display: flex;' : 'display: none;';
         const avatarSrc = cachedUser && cachedUser.photoURL ? cachedUser.photoURL : 'assets/icon.webp';
         const userNameText = cachedUser && cachedUser.displayName ? cachedUser.displayName.split(' ')[0] : 'User';
 

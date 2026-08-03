@@ -236,23 +236,23 @@ async function displayHomePage(page) {
     document.getElementById('pagination').innerHTML = '';
     try {
         const { items, totalPages } = await fetchMoviesFromApi('new', '', page);
-        if (items.length > 0) {
-            const heroSection = document.querySelector('.hero-section');
-            const cwBlock = document.getElementById('continueWatchingBlock');
-            const wibuSection = document.querySelector('.wibu-section');
-            if (page === 1) {
-                if (!isHeroRendered) {
-                    renderHero(items, 'heroGrid');
-                    isHeroRendered = true;
-                }
-                if (heroSection) heroSection.style.display = 'block';
-                if (cwBlock) cwBlock.style.display = 'block';
-                if (wibuSection) wibuSection.style.display = 'block';
-            } else {
-                if (heroSection) heroSection.style.display = 'none';
-                if (cwBlock) cwBlock.style.display = 'none';
-                if (wibuSection) wibuSection.style.display = 'none';
+        const heroSection = document.querySelector('.hero-section');
+        const cwBlock = document.getElementById('continueWatchingBlock');
+        const wibuSection = document.querySelector('.wibu-section');
+        if (page === 1) {
+            if (items.length > 0 && !isHeroRendered) {
+                renderHero(items, 'heroGrid');
+                isHeroRendered = true;
             }
+            if (heroSection) heroSection.style.display = 'block';
+            if (cwBlock) cwBlock.style.display = 'block';
+            if (wibuSection) wibuSection.style.display = 'block';
+        } else {
+            if (heroSection) heroSection.style.display = 'none';
+            if (cwBlock) cwBlock.style.display = 'none';
+            if (wibuSection) wibuSection.style.display = 'none';
+        }
+        if (items.length > 0) {
             renderMoviesGrid(items, 'movieGrid');
             renderPagination(page, totalPages, 'pagination', displayHomePage);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -331,6 +331,9 @@ async function loadWibuSection() {
         btnMore.onclick = () => {
             AppState.selectedFilters = {
                 type: { slug: 'hoat-hinh', name: 'Hoạt Hình' },
+                sort: { slug: 'modified.time', name: 'Thời gian cập nhật' },
+                sort_type: { slug: 'desc', name: 'Mới nhất' },
+                lang: null,
                 genre: [],
                 country: [{ slug: 'nhat-ban', name: 'Nhật Bản' }],
                 year: null

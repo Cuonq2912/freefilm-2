@@ -110,9 +110,9 @@ export function renderMoviesGrid(movies, containerId) {
         const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
         card.innerHTML = `
             <div class="thumb-wrapper">
-                <img data-src="${movie.full_thumb}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.onerror=null;">
+                <img data-src="${escapeHTML(movie.full_thumb)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.onerror=null;">
                 <div class="thumb-bottom-actions">
-                    <div class="${favClass}" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}">${heartIcon}</div>
+                    <div class="${favClass}" data-slug="${escapeHTML(movie.slug)}" data-name="${escapeHTML(movie.name)}" data-thumb="${escapeHTML(movie.full_thumb)}">${heartIcon}</div>
                     ${episodeInfo}
                 </div>
             </div>
@@ -176,10 +176,12 @@ export async function renderHero(movies, containerId) {
         const card = document.createElement('a');
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
         card.href = `watch.html?slug=${encodeURIComponent(movie.slug)}`;
+        const safeThumb = escapeHTML(movie.full_thumb);
+        const safeSlug = escapeHTML(movie.slug);
         card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
         card.innerHTML = `
             <div class="hero-poster">
-                <img src="${movie.full_thumb}" decoding="async" width="160" height="240" alt="${escapeHTML(movie.name)}">
+                <img src="${safeThumb}" decoding="async" width="160" height="240" alt="${escapeHTML(movie.name)}">
             </div>
             <div class="hero-details">
                 <h2 class="hero-title">${escapeHTML(movie.name)}</h2>
@@ -190,14 +192,14 @@ export async function renderHero(movies, containerId) {
                 </div>
                 <div class="hero-actions">
                     <button class="btn-play" tabindex="-1">▶ Xem ngay</button>
-                    <button class="btn-hero-fav" data-slug="${movie.slug}" data-name="${escapeHTML(movie.name)}" data-thumb="${movie.full_thumb}" data-isfav="${isFav}">${favText}</button>
+                    <button class="btn-hero-fav" data-slug="${safeSlug}" data-name="${escapeHTML(movie.name)}" data-thumb="${safeThumb}" data-isfav="${isFav}">${favText}</button>
                 </div>
             </div>
         `;
         sliderContainer.appendChild(card);
         const dot = document.createElement('div');
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
-        dot.style.backgroundImage = `url(${movie.full_thumb})`;
+        dot.style.backgroundImage = `url(${CSS.escape ? movie.full_thumb : movie.full_thumb})`;
         dot.onclick = (e) => {
             e.stopPropagation();
             goToSlide(index);
@@ -572,7 +574,7 @@ window.addEventListener('auth-changed', async (e) => {
                     b.innerText = '💔 Bỏ thích';
                 }
             });
-        } catch (e) {
+        } catch (err) {
         }
     } else {
         clearFavorites();

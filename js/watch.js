@@ -231,25 +231,29 @@ async function playVideo(index) {
         }
     }
     if (epData.link_m3u8) {
-        fallback.style.display = 'flex';
-        fallback.innerText = 'Đang khởi tạo trình phát phim...';
+        if (fallback) {
+            fallback.style.display = 'flex';
+            fallback.innerText = 'Đang khởi tạo trình phát phim...';
+        }
         try {
             await initPlayerIfNeeded();
         } catch (e) {
             console.error('Player init failed, falling back to iframe:', e);
             if (epData.link_embed) {
-                fallback.style.display = 'flex';
+                if (fallback) fallback.style.display = 'flex';
                 iframePlayer.style.display = 'block';
                 iframePlayer.src = epData.link_embed;
-                iframePlayer.onload = () => { fallback.style.display = 'none'; };
+                iframePlayer.onload = () => { if (fallback) fallback.style.display = 'none'; };
                 return;
             }
             showToast('Không thể khởi tạo trình phát. Vui lòng thử lại!', 'error');
-            fallback.style.display = 'none';
+            if (fallback) fallback.style.display = 'none';
             return;
         }
-        fallback.style.display = 'none';
-        fallback.innerText = 'Chờ xíu đi, sắp xem được rồi...';
+        if (fallback) {
+            fallback.style.display = 'none';
+            fallback.innerText = 'Chờ xíu đi, sắp xem được rồi...';
+        }
         const plyrWrapper = document.querySelector('.plyr');
         const videoElement = document.getElementById('myPlayer');
         iframePlayer.style.display = 'none';
@@ -293,9 +297,9 @@ async function playVideo(index) {
         if (plyrWrapper) plyrWrapper.style.display = 'none';
         if (videoElement) videoElement.style.display = 'none';
         iframePlayer.style.display = 'block';
-        fallback.style.display = 'flex';
+        if (fallback) fallback.style.display = 'flex';
         iframePlayer.src = epData.link_embed;
-        iframePlayer.onload = () => { fallback.style.display = 'none'; };
+        iframePlayer.onload = () => { if (fallback) fallback.style.display = 'none'; };
         localStorage.setItem(`${STORAGE_HISTORY_PREFIX}${slug}`, epData.link_embed);
     }
     saveLastWatched();
@@ -581,6 +585,8 @@ async function fetchDetail() {
                     });
                 });
                 imagesPanel.style.display = 'block';
+                const imgTrack = document.getElementById('imgSliderTrack');
+                if (imgTrack) makeDraggable(imgTrack);
             }
         } else {
             document.title = "FreeFilm - Không tìm thấy phim";

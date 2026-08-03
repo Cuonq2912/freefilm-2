@@ -94,6 +94,6 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
     })();
 
     pendingRequests.set(cacheKey, requestPromise);
-    return requestPromise;
+    return await requestPromise;
 }
 
