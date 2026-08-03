@@ -1,8 +1,8 @@
-import { GENRES, COUNTRIES, TYPES, YEARS, API_BASE, fetchOptions } from './constants.min.js';
+import { GENRES, COUNTRIES, TYPES, YEARS, SORTS, LANGS, API_BASE, fetchOptions } from './constants.min.js';
 import { renderMoviesGrid, renderHero, renderPagination, initSmartHeader, renderContinueWatching, initBackToTop, initSearch, renderSkeletonGrid, showToast, makeDraggable } from './ui.min.js';
 import { fetchMoviesFromApi } from './api.min.js';
 const AppState = {
-    selectedFilters: { type: null, genre: [], country: [], year: null }
+    selectedFilters: { type: null, sort: null, lang: null, genre: [], country: [], year: null }
 };
 document.addEventListener('DOMContentLoaded', () => {
     initSmartHeader();
@@ -156,6 +156,8 @@ function initFilterModal() {
         }
     };
     createPills(TYPES, 'modalTypes', 'type', false);
+    createPills(SORTS, 'modalSorts', 'sort', false);
+    createPills(LANGS, 'modalLangs', 'lang', false);
     createPills(GENRES, 'modalGenres', 'genre', true);
     createPills(COUNTRIES, 'modalCountries', 'country', true);
     createPills(YEARS, 'modalYears', 'year', false);
@@ -165,22 +167,24 @@ function initFilterModal() {
             document.body.style.overflow = '';
             let titleParts = [];
             if (AppState.selectedFilters.type) titleParts.push(AppState.selectedFilters.type.name);
+            if (AppState.selectedFilters.sort) titleParts.push(AppState.selectedFilters.sort.name);
+            if (AppState.selectedFilters.lang) titleParts.push(AppState.selectedFilters.lang.name);
             if (AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) titleParts.push(AppState.selectedFilters.genre.map(g => g.name).join(', '));
             if (AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) titleParts.push(AppState.selectedFilters.country.map(c => c.name).join(', '));
             if (AppState.selectedFilters.year) titleParts.push(AppState.selectedFilters.year.name);
-            if (titleParts.length === 0) {
+            if (titleParts.length !== 0) {
+                document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+                setMode('filter', '', `${titleParts.join(' - ')} nè ❣️`, true);
+            } else {
                 setMode('new', '', 'Tớ vừa chôm về');
-                return;
             }
-            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-            setMode('filter', '', `${titleParts.join(' - ')} nè ❣️`, true);
         };
     }
 }
 function setMode(mode, query, title, isMultiFilter = false) {
     if (isLoading) return;
     if (!isMultiFilter) {
-        AppState.selectedFilters = { type: null, genre: [], country: [], year: null };
+        AppState.selectedFilters = { type: null, sort: null, lang: null, genre: [], country: [], year: null };
         document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
             pill.classList.remove('selected');
         });
@@ -252,6 +256,8 @@ async function displayPage(page) {
         if (currentMode === 'filter') {
             apiFilters = {
                 type: AppState.selectedFilters.type?.slug || '',
+                sort: AppState.selectedFilters.sort?.slug || '',
+                lang: AppState.selectedFilters.lang?.slug || '',
                 genre: AppState.selectedFilters.genre.map(g => g.slug).join(','),
                 country: AppState.selectedFilters.country.map(c => c.slug).join(','),
                 year: AppState.selectedFilters.year?.slug || ''

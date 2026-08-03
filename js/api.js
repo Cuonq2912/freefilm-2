@@ -33,8 +33,14 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         if (filters.genre) params.append('category', filters.genre);
         if (filters.country) params.append('country', filters.country);
         if (filters.year) params.append('year', filters.year);
-        params.append('sort_field', 'modified.time');
-        params.append('sort_type', 'desc');
+        if (filters.sort) {
+            params.append('sort_field', filters.sort);
+            params.append('sort_type', 'desc');
+        } else {
+            params.append('sort_field', 'modified.time');
+            params.append('sort_type', 'desc');
+        }
+        if (filters.lang) params.append('sort_lang', filters.lang);
     }
     else if (mode === 'new') {
         apiUrl = `${API_BASE}/v1/api/danh-sach/phim-moi`;
