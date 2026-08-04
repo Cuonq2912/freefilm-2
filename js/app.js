@@ -237,6 +237,7 @@ function initFilterModal() {
 }
 function setMode(mode, query, title, isMultiFilter = false, page = 1) {
     if (isLoading) return;
+    if (mode !== 'new') isHeroRendered = false;
     if (!isMultiFilter) {
         AppState.selectedFilters = { type: null, sort: { slug: 'modified.time', name: 'Thời gian cập nhật' }, sort_type: { slug: 'desc', name: 'Mới nhất' }, lang: null, genre: [], country: [], year: null };
         document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
@@ -403,6 +404,7 @@ initGenres();
 initCountries();
 initFilterModal();
 function handleInitialLoad() {
+    isLoading = false;
     skipPushState = true;
     const path = window.location.pathname;
     const urlParams = new URLSearchParams(window.location.search);
@@ -440,6 +442,17 @@ function handleInitialLoad() {
         if (urlParams.get('genre')) AppState.selectedFilters.genre = urlParams.get('genre').split(',').map(s => ({ slug: s, name: s }));
         if (urlParams.get('country')) AppState.selectedFilters.country = urlParams.get('country').split(',').map(s => ({ slug: s, name: s }));
         if (urlParams.get('year')) AppState.selectedFilters.year = { slug: urlParams.get('year'), name: urlParams.get('year') };
+        if (urlParams.get('year')) AppState.selectedFilters.year = { slug: urlParams.get('year'), name: urlParams.get('year') };
+
+        document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
+            pill.classList.remove('selected');
+            if ((AppState.selectedFilters.genre && AppState.selectedFilters.genre.some(g => g.slug === pill.dataset.slug)) ||
+                (AppState.selectedFilters.country && AppState.selectedFilters.country.some(c => c.slug === pill.dataset.slug)) ||
+                AppState.selectedFilters.type?.slug === pill.dataset.slug ||
+                AppState.selectedFilters.year?.slug === pill.dataset.slug) {
+                pill.classList.add('selected');
+            }
+        });
     }
 
     document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));

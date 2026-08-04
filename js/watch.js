@@ -46,6 +46,7 @@ if (btnTrailer) {
                 embedUrl = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&origin=${window.location.origin}`;
             } else {
                 if (embedUrl.includes('watch?v=')) embedUrl = embedUrl.replace('watch?v=', 'embed/');
+                if (!/^https?:\/\//.test(embedUrl)) embedUrl = 'about:blank';
                 embedUrl += (embedUrl.includes('?') ? '&' : '?') + 'autoplay=1&origin=' + window.location.origin;
             }
             trailerIframe.src = embedUrl;
@@ -107,7 +108,8 @@ let hls = null;
 let playerInitPromise = null;
 function loadScript(src) {
     return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const escapedSrc = src.replace(/"/g, '\\"');
+        if (document.querySelector(`script[src="${escapedSrc}"]`)) return resolve();
         const script = document.createElement('script');
         script.src = src;
         script.onload = resolve;
@@ -242,7 +244,7 @@ async function playVideo(index) {
             if (epData.link_embed) {
                 if (fallback) fallback.style.display = 'flex';
                 iframePlayer.style.display = 'block';
-                iframePlayer.src = epData.link_embed;
+                iframePlayer.src = /^https?:\/\//.test(epData.link_embed) ? epData.link_embed : 'about:blank';
                 iframePlayer.onload = () => { if (fallback) fallback.style.display = 'none'; };
                 return;
             }
@@ -298,7 +300,7 @@ async function playVideo(index) {
         if (videoElement) videoElement.style.display = 'none';
         iframePlayer.style.display = 'block';
         if (fallback) fallback.style.display = 'flex';
-        iframePlayer.src = epData.link_embed;
+        iframePlayer.src = /^https?:\/\//.test(epData.link_embed) ? epData.link_embed : 'about:blank';
         iframePlayer.onload = () => { if (fallback) fallback.style.display = 'none'; };
         localStorage.setItem(`${STORAGE_HISTORY_PREFIX}${slug}`, epData.link_embed);
     }

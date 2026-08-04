@@ -71,9 +71,10 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         return pendingRequests.get(cacheKey);
     }
 
-    const requestPromise = (async () => {
+    const executeFetch = async () => {
         try {
             const res = await fetch(fullUrl, fetchOptions);
+            if (!res.ok) throw new Error(`API Error: ${res.status}`);
             const json = await res.json();
             const dataObj = json.data || json;
             const items = dataObj.items || json.items || [];
@@ -98,8 +99,9 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
         } finally {
             pendingRequests.delete(cacheKey);
         }
-    })();
+    };
 
+    const requestPromise = executeFetch();
     pendingRequests.set(cacheKey, requestPromise);
     return await requestPromise;
 }

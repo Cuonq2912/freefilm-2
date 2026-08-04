@@ -14,6 +14,7 @@ document.querySelectorAll('.nav-item').forEach(item => {
         window.location.href = `/?category=${catSlug}&title=${encodeURIComponent(title)}`;
     };
 });
+const historyCleanupDone = false;
 async function fetchProfileData() {
     const user = getCurrentUser();
     const historyGrid = document.getElementById('historyGrid');
@@ -51,7 +52,7 @@ async function fetchProfileData() {
                 const toDelete = historyList.slice(18);
                 const deletePromises = toDelete.map(oldItem => deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)));
                 await Promise.all(deletePromises);
-                historyList.length = 18; // Trim the array so we only render 18
+                historyList.length = 18;
             }
 
             historyList.forEach(item => {

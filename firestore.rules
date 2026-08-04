@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+
+      match /history/{movieSlug} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasAll(['slug', 'name', 'timestamp'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 500
+          && request.resource.data.slug is string
+          && request.resource.data.slug.size() <= 200
+          && request.resource.data.timestamp is number;
+      }
+
+      match /favorites/{movieSlug} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasAll(['name', 'timestamp'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 500
+          && request.resource.data.timestamp is number;
+      }
+    }
+  }
+}

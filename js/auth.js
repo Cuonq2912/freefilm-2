@@ -54,7 +54,7 @@ function initAuth() {
             if (btnLogin) btnLogin.style.display = 'none';
             if (userProfileBtn) {
                 userProfileBtn.style.display = 'flex';
-                if (userAvatar && user.photoURL) userAvatar.src = user.photoURL;
+                if (userAvatar && user.photoURL && /^https?:\/\//.test(user.photoURL)) userAvatar.src = user.photoURL;
                 if (userName && user.displayName) {
                     userName.innerText = user.displayName.split(' ')[0];
                     userName.style.display = 'block';

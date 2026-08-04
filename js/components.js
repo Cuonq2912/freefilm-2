@@ -8,7 +8,7 @@ class AppHeader extends HTMLElement {
 
         const loginStyle = cachedUser ? 'display: none;' : 'display: block;';
         const profileStyle = cachedUser ? 'display: flex;' : 'display: none;';
-        const avatarSrc = cachedUser && cachedUser.photoURL ? cachedUser.photoURL : 'assets/icon.webp';
+        const avatarSrc = cachedUser && cachedUser.photoURL && /^https?:\/\//.test(cachedUser.photoURL) ? cachedUser.photoURL : 'assets/icon.webp';
         const userNameText = cachedUser && cachedUser.displayName ? cachedUser.displayName.split(' ')[0] : 'User';
 
         this.innerHTML = `

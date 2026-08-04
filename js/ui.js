@@ -199,7 +199,7 @@ export async function renderHero(movies, containerId) {
         sliderContainer.appendChild(card);
         const dot = document.createElement('div');
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
-        dot.style.backgroundImage = `url(${CSS.escape ? movie.full_thumb : movie.full_thumb})`;
+        dot.style.backgroundImage = `url('${movie.full_thumb.replace(/'/g, "\\'")}')`;
         dot.onclick = (e) => {
             e.stopPropagation();
             goToSlide(index);
@@ -309,7 +309,7 @@ export async function renderContinueWatching() {
         </div>
         <div class="cw-banner">
             <div class="cw-info-wrapper">
-                <img data-src="${item.thumb}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="cw-thumb lazy-load" width="50" height="75" alt="${escapeHTML(item.name)}" decoding="async">
+                <img data-src="${escapeHTML(item.thumb)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="cw-thumb lazy-load" width="50" height="75" alt="${escapeHTML(item.name)}" decoding="async">
                 <div class="cw-text">
                     <h3 class="cw-title">${escapeHTML(item.name)}</h3>
                     <span class="cw-ep">⏱️ Xem tiếp... ${escapeHTML(item.epName)}</span>
@@ -534,7 +534,7 @@ export function showToast(message, type = 'info', duration = 3500) {
 }
 
 export function escapeHTML(str) {
-    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 export function renderSkeletonGrid(containerId, count = 12) {
     const container = document.getElementById(containerId);
@@ -624,7 +624,7 @@ document.addEventListener('click', async (e) => {
                 addFavorite(slug);
                 showToast("Đã thêm vào yêu thích!", "success");
             }
-            document.querySelectorAll(`.btn-hero-fav[data-slug="${slug}"]`).forEach(b => {
+            document.querySelectorAll(`.btn-hero-fav[data-slug="${CSS.escape(slug)}"]`).forEach(b => {
                 b.dataset.isfav = isFav ? 'false' : 'true';
                 b.innerText = isFav ? '❤️ Yêu thích' : '💔 Bỏ thích';
             });
@@ -652,7 +652,7 @@ document.addEventListener('click', async (e) => {
                 addFavorite(slug);
                 showToast("Đã thêm vào yêu thích!", "success");
             }
-            document.querySelectorAll(`.fav-badge[data-slug="${slug}"]`).forEach(b => {
+            document.querySelectorAll(`.fav-badge[data-slug="${CSS.escape(slug)}"]`).forEach(b => {
                 if (isFav) {
                     b.classList.remove('is-fav');
                     b.innerText = '🤍';
@@ -671,19 +671,19 @@ document.addEventListener('click', async (e) => {
 
 export function sanitizeHTML(html) {
     if (!html) return '';
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
     const dangerousTags = ['script', 'iframe', 'object', 'embed', 'form', 'input', 'link', 'style'];
     dangerousTags.forEach(tag => {
-        tempDiv.querySelectorAll(tag).forEach(el => el.remove());
+        doc.querySelectorAll(tag).forEach(el => el.remove());
     });
-    tempDiv.querySelectorAll('*').forEach(el => {
+    doc.querySelectorAll('*').forEach(el => {
         for (const attr of [...el.attributes]) {
             if (attr.name.startsWith('on') || attr.name === 'srcdoc' || (attr.name === 'href' && attr.value.trim().toLowerCase().startsWith('javascript:'))) {
                 el.removeAttribute(attr.name);
             }
         }
     });
-    return tempDiv.innerHTML;
+    return doc.body.innerHTML;
 }
 
