@@ -94,7 +94,7 @@ export function renderMoviesGrid(movies, containerId) {
     movies.forEach(movie => {
         const card = document.createElement('a');
         card.className = 'movie-card';
-        card.href = `watch.html?slug=${encodeURIComponent(movie.slug)}`;
+        card.href = `/watch.html?slug=${encodeURIComponent(movie.slug)}`;
         card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
         let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
@@ -175,7 +175,7 @@ export async function renderHero(movies, containerId) {
 
         const card = document.createElement('a');
         card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
-        card.href = `watch.html?slug=${encodeURIComponent(movie.slug)}`;
+        card.href = `/watch.html?slug=${encodeURIComponent(movie.slug)}`;
         const safeThumb = escapeHTML(movie.full_thumb);
         const safeSlug = escapeHTML(movie.slug);
         card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);

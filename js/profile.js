@@ -59,7 +59,7 @@ async function fetchProfileData() {
                 const heartIcon = isFav ? '❤️' : '🤍';
                 const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
                 historyHTML += `
-                    <a href="watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card history-card">
+                    <a href="/watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card history-card">
                         <div class="thumb-wrapper">
                             <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                             <div class="thumb-bottom-actions">
@@ -123,7 +123,7 @@ async function fetchProfileData() {
                 const heartIcon = isFav ? '❤️' : '🤍';
                 const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
                 favHTML += `
-                    <a href="watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card">
+                    <a href="/watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card">
                         <div class="thumb-wrapper">
                             <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                             <div class="thumb-bottom-actions">
