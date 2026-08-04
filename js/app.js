@@ -40,6 +40,36 @@ let currentQuery = '';
 let isLoading = false;
 let isHeroRendered = false;
 let initialLoadComplete = false;
+let skipPushState = false;
+
+function updateURL(mode, query, page) {
+    if (skipPushState) return;
+    let url = '/';
+    if (mode === 'category') url = `/danh-sach/${query}`;
+    else if (mode === 'genre') url = `/the-loai/${query}`;
+    else if (mode === 'country') url = `/quoc-gia/${query}`;
+    else if (mode === 'search') url = `/tim-kiem?search=${encodeURIComponent(query)}`;
+    else if (mode === 'filter') {
+        const params = new URLSearchParams();
+        if (AppState.selectedFilters.type) params.append('type', AppState.selectedFilters.type.slug);
+        if (AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) params.append('genre', AppState.selectedFilters.genre.map(g => g.slug).join(','));
+        if (AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) params.append('country', AppState.selectedFilters.country.map(c => c.slug).join(','));
+        if (AppState.selectedFilters.year) params.append('year', AppState.selectedFilters.year.slug);
+        if (AppState.selectedFilters.sort && AppState.selectedFilters.sort.slug !== 'modified.time') params.append('sort', AppState.selectedFilters.sort.slug);
+        if (AppState.selectedFilters.sort_type && AppState.selectedFilters.sort_type.slug !== 'desc') params.append('sort_type', AppState.selectedFilters.sort_type.slug);
+        if (AppState.selectedFilters.lang) params.append('lang', AppState.selectedFilters.lang.slug);
+        const q = params.toString();
+        url = q ? `/loc-phim?${q}` : `/loc-phim`;
+    }
+
+    if (page > 1) {
+        url += (url.includes('?') ? '&' : '?') + `page=${page}`;
+    }
+
+    if (window.location.pathname + window.location.search !== url) {
+        window.history.pushState({ mode, query, page }, '', url);
+    }
+}
 initSearch((query) => {
     document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
     setMode('search', query, `Phim có "${query}" nè 😉`);
@@ -205,7 +235,7 @@ function initFilterModal() {
         };
     }
 }
-function setMode(mode, query, title, isMultiFilter = false) {
+function setMode(mode, query, title, isMultiFilter = false, page = 1) {
     if (isLoading) return;
     if (!isMultiFilter) {
         AppState.selectedFilters = { type: null, sort: { slug: 'modified.time', name: 'Thời gian cập nhật' }, sort_type: { slug: 'desc', name: 'Mới nhất' }, lang: null, genre: [], country: [], year: null };
@@ -221,13 +251,15 @@ function setMode(mode, query, title, isMultiFilter = false) {
     currentQuery = query;
     if (title && sectionTitle) sectionTitle.innerText = title;
     if (mode === 'new') {
-        displayHomePage(1);
+        displayHomePage(page);
     } else {
-        displayPage(1);
+        displayPage(page);
     }
 }
 async function displayHomePage(page) {
     if (isLoading) return;
+    updateURL('new', '', page);
+    skipPushState = false;
     isLoading = true;
     const movieGridEl = document.getElementById('movieGrid');
     if (movieGridEl) {
@@ -280,6 +312,8 @@ async function displayHomePage(page) {
 }
 async function displayPage(page) {
     if (isLoading) return;
+    updateURL(currentMode, currentQuery, page);
+    skipPushState = false;
     isLoading = true;
     renderSkeletonGrid('movieGrid', 12);
     const paginationEl = document.getElementById('pagination');
@@ -368,20 +402,55 @@ initTypes();
 initGenres();
 initCountries();
 initFilterModal();
-const urlParams = new URLSearchParams(window.location.search);
-const searchQuery = urlParams.get('search');
-const categoryQuery = urlParams.get('category');
-const titleQuery = urlParams.get('title');
-if (searchQuery) {
-    setMode('search', searchQuery, `Kết quả tìm kiếm: "${searchQuery}"`);
-} else if (categoryQuery) {
+function handleInitialLoad() {
+    skipPushState = true;
+    const path = window.location.pathname;
+    const urlParams = new URLSearchParams(window.location.search);
+    const page = parseInt(urlParams.get('page')) || 1;
+
+    let mode = 'new';
+    let query = '';
+    let title = 'Tớ vừa chôm về';
+    let isMulti = false;
+
+    if (path.startsWith('/tim-kiem')) {
+        mode = 'search';
+        query = urlParams.get('search') || '';
+        title = `Kết quả tìm kiếm: "${query}"`;
+    } else if (path.startsWith('/danh-sach/')) {
+        mode = 'category';
+        query = path.split('/')[2];
+        let matched = TYPES.find(t => t.slug === query);
+        title = matched ? matched.name : query;
+    } else if (path.startsWith('/the-loai/')) {
+        mode = 'genre';
+        query = path.split('/')[2];
+        let matched = GENRES.find(t => t.slug === query);
+        title = matched ? `Thể Loại: ${matched.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}` : query;
+    } else if (path.startsWith('/quoc-gia/')) {
+        mode = 'country';
+        query = path.split('/')[2];
+        let matched = COUNTRIES.find(t => t.slug === query);
+        title = matched ? `Quốc Gia: ${matched.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}` : query;
+    } else if (path.startsWith('/loc-phim')) {
+        mode = 'filter';
+        isMulti = true;
+        title = 'Kết quả lọc phim nè ❣️';
+        if (urlParams.get('type')) AppState.selectedFilters.type = { slug: urlParams.get('type'), name: 'Lọc' };
+        if (urlParams.get('genre')) AppState.selectedFilters.genre = urlParams.get('genre').split(',').map(s => ({ slug: s, name: s }));
+        if (urlParams.get('country')) AppState.selectedFilters.country = urlParams.get('country').split(',').map(s => ({ slug: s, name: s }));
+        if (urlParams.get('year')) AppState.selectedFilters.year = { slug: urlParams.get('year'), name: urlParams.get('year') };
+    }
+
     document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.nav-item').forEach(item => {
-        if (item.dataset.slug === categoryQuery) {
-            item.classList.add('active');
-        }
-    });
-    setMode('category', categoryQuery, titleQuery);
-} else {
-    setMode('new', '', 'Tớ vừa chôm về');
+    if (mode === 'category') {
+        document.querySelectorAll('.nav-item').forEach(item => {
+            if (item.dataset.slug === query) item.classList.add('active');
+        });
+    }
+
+    setMode(mode, query, title, isMulti, page);
 }
+
+window.addEventListener('popstate', handleInitialLoad);
+handleInitialLoad();
