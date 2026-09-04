@@ -419,15 +419,28 @@ export async function renderContinueWatching() {
             <h2 style="font-size: 20px;">Đang Xem Dở Nè 👀</h2>
         </div>
         <div class="cw-banner">
-            <div class="cw-info-wrapper">
-                <img data-src="${escapeHTML(item.thumb)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="cw-thumb lazy-load" width="50" height="75" alt="${escapeHTML(item.name)}" decoding="async">
-                <div class="cw-text">
-                    <h3 class="cw-title">${escapeHTML(item.name)}</h3>
-                    <span class="cw-ep">⏱️ Xem tiếp... ${escapeHTML(item.epName)}</span>
-                </div>
+            <div class="cw-bg-container">
+                <img class="cw-bg-image" src="${escapeHTML(item.thumb)}" alt="" decoding="async">
+                <div class="cw-overlay"></div>
             </div>
-            <div class="cw-btn-wrapper">
-                <button class="cw-btn">▶ Phát tiếp</button>
+            <div class="cw-content">
+                <div class="cw-info-wrapper">
+                    <div class="cw-thumb-box">
+                        <img data-src="${escapeHTML(item.thumb)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="cw-thumb lazy-load" width="60" height="90" alt="${escapeHTML(item.name)}" decoding="async">
+                        <span class="cw-play-icon">▶</span>
+                    </div>
+                    <div class="cw-text">
+                        <span class="cw-badge">⏱️ Đang xem</span>
+                        <h3 class="cw-title">${escapeHTML(item.name)}</h3>
+                        <span class="cw-ep">${escapeHTML(item.epName || 'Tập tiếp theo')}</span>
+                    </div>
+                </div>
+                <div class="cw-btn-wrapper">
+                    <button class="cw-btn" tabindex="-1">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        <span>Phát tiếp</span>
+                    </button>
+                </div>
             </div>
         </div>
     `;
