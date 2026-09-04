@@ -15,7 +15,7 @@
     --glass-border: #fbcbdf80;
     --glass-badge-bg: #05050555;
     --header-bg: rgba(0, 0, 0, 0.8);
-    --footer-bg: rgba(10, 10, 10, 0.8);
+    --footer-bg: #050505;
     --surface-container: #291c22;
     --outline-variant: #59404b;
     --text-muted: #B3B3B3;
@@ -117,12 +117,21 @@ html.no-intro #siteIntro {
     letter-spacing: -0.01em;
 }
 
+app-footer {
+    display: block;
+    position: relative;
+    z-index: 5;
+    background: #050505;
+}
+
 .main-footer {
     width: 100%;
     padding: 50px 0 20px 0;
     margin-top: 60px;
-    background: var(--footer-bg);
+    background: #050505;
     border-top: 1.5px solid var(--glass-border);
+    position: relative;
+    z-index: 5;
 }
 
 .footer-container {
@@ -1661,11 +1670,12 @@ html.no-intro #siteIntro {
 
 /* Watch Page Ambient Cinema Backdrop */
 .watch-backdrop-bg {
-    position: fixed;
+    position: absolute;
     top: 0;
     left: 0;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 750px;
+    max-height: 85vh;
     background-size: cover;
     background-position: center top;
     background-repeat: no-repeat;
@@ -1674,7 +1684,8 @@ html.no-intro #siteIntro {
     pointer-events: none;
     z-index: 0;
     filter: blur(48px) brightness(0.28) saturate(1.3);
-    transform: scale(1.12);
+    transform: scale(1.08);
+    overflow: hidden;
 }
 
 .watch-backdrop-bg.loaded {
@@ -1685,8 +1696,8 @@ html.no-intro #siteIntro {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 50% 15%, transparent 0%, rgba(5, 5, 5, 0.7) 65%, #050505 100%),
-        linear-gradient(to bottom, rgba(5, 5, 5, 0.35) 0%, rgba(5, 5, 5, 0.85) 60%, #050505 100%);
+    background: radial-gradient(circle at 50% 20%, transparent 0%, rgba(5, 5, 5, 0.65) 60%, #050505 100%),
+        linear-gradient(to bottom, rgba(5, 5, 5, 0.3) 0%, rgba(5, 5, 5, 0.8) 60%, #050505 100%);
 }
 
 .watch-container {
