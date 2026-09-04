@@ -1,4 +1,4 @@
-import { API_BASE, fetchOptions, HERO_INTERVAL, SEARCH_DEBOUNCE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED } from './constants.min.js';
+import { API_BASE, fetchOptions, HERO_INTERVAL, SEARCH_DEBOUNCE, buildProxiedThumbUrl, resolveThumbUrl, STORAGE_LAST_WATCHED } from './constants.min.js';
 import { db, collection, getDocs, doc, deleteDoc, setDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 
@@ -147,20 +147,63 @@ export async function renderHero(movies, containerId) {
 
     const top5Full = await Promise.all(top5.map(async (m) => {
         try {
-            const res = await fetch(`${API_BASE}/phim/${m.slug}`, fetchOptions).then(r => r.json());
-            const data = res.data || res;
-            const item = data.item || data.movie;
-            if (item) {
-                return { ...m, ...item };
+            const [resDetail, resImages] = await Promise.all([
+                fetch(`${API_BASE}/phim/${m.slug}`, fetchOptions).then(r => r.json()).catch(() => null),
+                fetch(`${API_BASE}/v1/api/phim/${m.slug}/images`, fetchOptions).then(r => r.json()).catch(() => null)
+            ]);
+
+            let itemData = {};
+            let cdnDomain = 'https://phimimg.com';
+            if (resDetail) {
+                const dataObj = resDetail.data || resDetail;
+                itemData = dataObj.item || dataObj.movie || {};
+                cdnDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
             }
-        } catch (e) { }
-        return m;
+
+            // Extract first backdrop from images API (same logic as watch page)
+            let backdropUrl = '';
+            if (resImages && resImages.data && Array.isArray(resImages.data.images)) {
+                const backdrops = resImages.data.images.filter(img => img.type === 'backdrop');
+                const targetBackdrop = backdrops.length > 0 ? backdrops[0] : resImages.data.images[0];
+                if (targetBackdrop && targetBackdrop.file_path) {
+                    let imgPath = targetBackdrop.file_path;
+                    if (imgPath.startsWith('/')) {
+                        imgPath = 'https://image.tmdb.org/t/p/w1280' + imgPath;
+                    }
+                    backdropUrl = `https://wsrv.nl/?url=${encodeURIComponent(imgPath)}&output=webp&q=75&w=1280`;
+                }
+            }
+
+            // Fallback if no backdrop from images API
+            if (!backdropUrl) {
+                const fallbackImg = itemData.poster_url || itemData.thumb_url || m.poster_url || m.thumb_url || '';
+                if (fallbackImg) {
+                    const resolved = resolveThumbUrl(fallbackImg, cdnDomain);
+                    backdropUrl = resolved ? `https://wsrv.nl/?url=${encodeURIComponent(resolved)}&output=webp&q=75&w=1280` : '';
+                }
+                if (!backdropUrl && m.full_thumb) {
+                    backdropUrl = m.full_thumb;
+                }
+            }
+
+            return {
+                ...m,
+                ...itemData,
+                hero_backdrop: backdropUrl
+            };
+        } catch (e) {
+            return {
+                ...m,
+                hero_backdrop: m.full_thumb || ''
+            };
+        }
     }));
 
     const sliderContainer = document.createElement('div');
     sliderContainer.className = 'hero-slider';
     const dotsContainer = document.createElement('div');
     dotsContainer.className = 'hero-dots';
+
     top5Full.forEach((movie, index) => {
         let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
@@ -168,49 +211,109 @@ export async function renderHero(movies, containerId) {
         let countryStr = movie.country && movie.country.length ? movie.country[0].name : '';
         let yearStr = movie.year || '';
         let categoryStr = movie.category && movie.category.length ? movie.category[0].name : '';
-        let metaInfo = [countryStr, yearStr, categoryStr].filter(Boolean).join(' • ');
+        let timeStr = movie.time || '';
+        let qualityStr = movie.quality || '';
+        let epCurrent = movie.episode_current || '';
+
+        // Clean synopsis/overview text
+        let cleanDesc = '';
+        if (movie.content) {
+            cleanDesc = movie.content.replace(/<[^>]*>?/gm, '').trim();
+            if (cleanDesc.length > 180) {
+                cleanDesc = cleanDesc.substring(0, 180) + '...';
+            }
+        }
 
         const isFav = hasFavorite(movie.slug);
         const favText = isFav ? '💔 Bỏ thích' : '❤️ Yêu thích';
 
-        const card = document.createElement('a');
-        card.className = `hero-card hero-slide ${index === 0 ? 'active' : ''}`;
-        card.href = `/watch.html?slug=${encodeURIComponent(movie.slug)}`;
+        const card = document.createElement('div');
+        card.className = `hero-slide ${index === 0 ? 'active' : ''}`;
         const safeThumb = escapeHTML(movie.full_thumb);
         const safeSlug = escapeHTML(movie.slug);
-        card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
+        const safeName = escapeHTML(movie.name);
+        const safeOrigin = escapeHTML(movie.origin_name || '');
+        const backdropImg = escapeHTML(movie.hero_backdrop || movie.full_thumb || '');
+
         card.innerHTML = `
-            <div class="hero-poster">
-                <img src="${safeThumb}" decoding="async" width="160" height="240" alt="${escapeHTML(movie.name)}">
+            <div class="hero-bg-container">
+                <img class="hero-bg-image" src="${backdropImg}" alt="${safeName}" decoding="async" fetchpriority="${index === 0 ? 'high' : 'low'}">
+                <div class="hero-overlay"></div>
             </div>
-            <div class="hero-details">
-                <h2 class="hero-title">${escapeHTML(movie.name)}</h2>
-                ${movie.origin_name ? `<h3 class="hero-origin-title" title="${escapeHTML(movie.origin_name)}">${escapeHTML(movie.origin_name)}</h3>` : ''}
-                <div class="hero-meta">
-                    <span class="hero-score">⭐ ${displayScore}</span>
-                    ${metaInfo ? `<span class="hero-extra-meta">${escapeHTML(metaInfo)}</span>` : ''}
-                </div>
-                <div class="hero-actions">
-                    <button class="btn-play" tabindex="-1">▶ Xem ngay</button>
-                    <button class="btn-hero-fav" data-slug="${safeSlug}" data-name="${escapeHTML(movie.name)}" data-thumb="${safeThumb}" data-isfav="${isFav}">${favText}</button>
+            <div class="hero-content">
+                <a href="/watch.html?slug=${safeSlug}" class="hero-poster" aria-label="Xem phim ${safeName}">
+                    <img src="${safeThumb}" decoding="async" width="170" height="255" alt="${safeName}">
+                    ${qualityStr ? `<span class="hero-badge-quality">${escapeHTML(qualityStr)}</span>` : ''}
+                </a>
+                <div class="hero-details">
+                    <div class="hero-tag-row">
+                        <span class="hero-badge-hot">🔥 Nổi Bật</span>
+                        ${categoryStr ? `<span class="hero-badge-cat">${escapeHTML(categoryStr)}</span>` : ''}
+                        ${epCurrent ? `<span class="hero-badge-ep">${escapeHTML(epCurrent)}</span>` : ''}
+                    </div>
+                    <h2 class="hero-title">
+                        <a href="/watch.html?slug=${safeSlug}">${safeName}</a>
+                    </h2>
+                    ${safeOrigin ? `<h3 class="hero-origin-title" title="${safeOrigin}">${safeOrigin}</h3>` : ''}
+                    <div class="hero-meta">
+                        <span class="hero-score">⭐ ${displayScore}</span>
+                        ${countryStr ? `<span class="hero-meta-item">${escapeHTML(countryStr)}</span>` : ''}
+                        ${yearStr ? `<span class="hero-meta-item">${escapeHTML(String(yearStr))}</span>` : ''}
+                        ${timeStr ? `<span class="hero-meta-item">${escapeHTML(timeStr)}</span>` : ''}
+                    </div>
+                    ${cleanDesc ? `<p class="hero-desc">${escapeHTML(cleanDesc)}</p>` : ''}
+                    <div class="hero-actions">
+                        <a href="/watch.html?slug=${safeSlug}" class="btn-play hero-play-btn" tabindex="0">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                            <span>Xem ngay</span>
+                        </a>
+                        <button class="btn-hero-fav" data-slug="${safeSlug}" data-name="${safeName}" data-thumb="${safeThumb}" data-isfav="${isFav}">${favText}</button>
+                    </div>
                 </div>
             </div>
         `;
         sliderContainer.appendChild(card);
+
         const dot = document.createElement('div');
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
         dot.style.backgroundImage = `url('${movie.full_thumb.replace(/'/g, "\\'")}')`;
+        dot.setAttribute('title', safeName);
         dot.onclick = (e) => {
             e.stopPropagation();
             goToSlide(index);
         };
         dotsContainer.appendChild(dot);
     });
+
     heroGrid.appendChild(sliderContainer);
     heroGrid.appendChild(dotsContainer);
+
+    // Prev & Next navigation buttons
+    const prevBtn = document.createElement('button');
+    prevBtn.className = 'hero-nav-btn prev';
+    prevBtn.setAttribute('aria-label', 'Phim trước');
+    prevBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+    prevBtn.onclick = (e) => {
+        e.stopPropagation();
+        goToSlide((currentIndex - 1 + top5.length) % top5.length);
+    };
+
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'hero-nav-btn next';
+    nextBtn.setAttribute('aria-label', 'Phim tiếp theo');
+    nextBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
+    nextBtn.onclick = (e) => {
+        e.stopPropagation();
+        goToSlide((currentIndex + 1) % top5.length);
+    };
+
+    heroGrid.appendChild(prevBtn);
+    heroGrid.appendChild(nextBtn);
+
     let currentIndex = 0;
     const slides = sliderContainer.querySelectorAll('.hero-slide');
     const dots = dotsContainer.querySelectorAll('.hero-dot');
+
     function goToSlide(index) {
         slides[currentIndex].classList.remove('active');
         dots[currentIndex].classList.remove('active');
@@ -219,14 +322,21 @@ export async function renderHero(movies, containerId) {
         dots[currentIndex].classList.add('active');
         resetInterval();
     }
+
     function nextSlide() {
         let nextIndex = (currentIndex + 1) % top5.length;
         goToSlide(nextIndex);
     }
+
     function resetInterval() {
         clearInterval(heroInterval);
         heroInterval = setInterval(nextSlide, HERO_INTERVAL);
     }
+
+    // Pause on hover
+    heroGrid.onmouseenter = () => clearInterval(heroInterval);
+    heroGrid.onmouseleave = () => resetInterval();
+
     if (heroObserver) {
         heroObserver.disconnect();
     }
@@ -240,6 +350,7 @@ export async function renderHero(movies, containerId) {
     if (heroSection) {
         heroObserver.observe(heroSection);
     }
+
     heroGrid.setAttribute('tabindex', '0');
     heroGrid.setAttribute('aria-roledescription', 'carousel');
     heroGrid.setAttribute('aria-label', 'Phim nổi bật');
