@@ -349,6 +349,11 @@ async function fetchDetail() {
             document.getElementById('movieDetailThumb').src = detailThumb;
             currentMovieName = movie.name;
             currentMovieThumb = detailThumb;
+            const backdropEl = document.getElementById('watchBackdrop');
+            if (backdropEl && detailThumb) {
+                backdropEl.style.backgroundImage = `url('${detailThumb}')`;
+                backdropEl.classList.add('loaded');
+            }
             const metaDesc = document.querySelector('meta[name="description"]');
             const ogTitle = document.querySelector('meta[property="og:title"]');
             const ogDesc = document.querySelector('meta[property="og:description"]');
@@ -396,7 +401,7 @@ async function fetchDetail() {
             scriptSchema.text = JSON.stringify(schemaData);
             document.head.appendChild(scriptSchema);
             let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
-            document.getElementById('movieTmdbScore').innerText = `⭐ Điểm đánh giá: ${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}`;
+            document.getElementById('movieTmdbScore').innerHTML = `⭐ Điểm đánh giá: <strong>${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}</strong>`;
             document.getElementById('movieMetaInfo').innerHTML = `
                 <div><span>Tên gốc:</span> ${escapeHTML(movie.origin_name || 'Đang cập nhật')}</div>
                 ${movie.alternative_names && movie.alternative_names.length > 0 ? `<div><span>Tên khác:</span> ${escapeHTML(movie.alternative_names.join(', '))}</div>` : ''}
@@ -551,6 +556,16 @@ async function fetchDetail() {
             let imagesHtml = '';
             if (resImages && resImages.data && resImages.data.images) {
                 let backdrops = resImages.data.images.filter(img => img.type === 'backdrop');
+                if (backdropEl && backdrops.length > 0) {
+                    let firstBg = backdrops[0].file_path;
+                    let fullTmdbBg = firstBg.startsWith('/') ? 'https://image.tmdb.org/t/p/w1280' + firstBg : firstBg;
+                    let hdBackdropUrl = `https://wsrv.nl/?url=${encodeURIComponent(fullTmdbBg)}&w=1280&output=webp&q=75`;
+                    const hdImg = new Image();
+                    hdImg.src = hdBackdropUrl;
+                    hdImg.onload = () => {
+                        backdropEl.style.backgroundImage = `url('${hdBackdropUrl}')`;
+                    };
+                }
                 backdrops.forEach(img => {
                     let imgUrl = img.file_path;
                     if (imgUrl.startsWith('/')) {

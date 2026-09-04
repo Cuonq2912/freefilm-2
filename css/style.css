@@ -532,7 +532,7 @@ html.no-intro #siteIntro {
     justify-content: space-between;
     width: 100%;
     min-height: 96px;
-    border-radius: 16px;
+    border-radius: 12px;
     overflow: hidden;
     cursor: pointer;
     box-sizing: border-box;
@@ -607,7 +607,7 @@ html.no-intro #siteIntro {
     position: relative;
     width: 54px;
     aspect-ratio: 2/3;
-    border-radius: 10px;
+    border-radius: 12px;
     overflow: hidden;
     flex-shrink: 0;
     border: 1px solid rgba(255, 255, 255, 0.18);
@@ -733,7 +733,7 @@ html.no-intro #siteIntro {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     padding: 10px 14px;
-    border-radius: 14px;
+    border-radius: 12px;
     font-size: 13px;
     cursor: pointer;
     transition: all 0.25s ease;
@@ -1094,7 +1094,7 @@ html.no-intro #siteIntro {
     position: relative;
     width: 100%;
     display: block;
-    border-radius: 20px;
+    border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
     background: #0f1118;
@@ -1187,7 +1187,7 @@ html.no-intro #siteIntro {
 .hero-poster {
     width: 170px;
     aspect-ratio: 2/3;
-    border-radius: 14px;
+    border-radius: 12px;
     overflow: hidden;
     flex-shrink: 0;
     position: relative;
@@ -1221,7 +1221,7 @@ html.no-intro #siteIntro {
     font-size: 11px;
     font-weight: 700;
     padding: 3px 8px;
-    border-radius: 6px;
+    border-radius: 12px;
     backdrop-filter: blur(6px);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -1251,7 +1251,7 @@ html.no-intro #siteIntro {
     font-size: 12px;
     font-weight: 700;
     padding: 4px 10px;
-    border-radius: 20px;
+    border-radius: 12px;
     letter-spacing: 0.3px;
 }
 
@@ -1263,7 +1263,7 @@ html.no-intro #siteIntro {
     font-size: 12px;
     font-weight: 500;
     padding: 4px 10px;
-    border-radius: 20px;
+    border-radius: 12px;
 }
 
 .hero-title {
@@ -1313,7 +1313,7 @@ html.no-intro #siteIntro {
     background: rgba(255, 204, 54, 0.12);
     border: 1px solid rgba(255, 204, 54, 0.35);
     padding: 3px 10px;
-    border-radius: 20px;
+    border-radius: 12px;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -1445,7 +1445,7 @@ html.no-intro #siteIntro {
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     padding: 6px 12px;
-    border-radius: 30px;
+    border-radius: 12px;
 }
 
 .hero-dot {
@@ -1486,7 +1486,7 @@ html.no-intro #siteIntro {
 .thumb-wrapper {
     overflow: hidden;
     aspect-ratio: 2/3;
-    border-radius: 14px;
+    border-radius: 12px;
     margin-bottom: 12px;
     transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     position: relative;
@@ -1556,7 +1556,7 @@ html.no-intro #siteIntro {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     padding: 3px 8px;
-    border-radius: 8px;
+    border-radius: 12px;
     font-size: 11px;
     font-weight: 600;
     color: #fff;
@@ -1593,7 +1593,7 @@ html.no-intro #siteIntro {
     align-items: center;
     justify-content: center;
     padding: 0 10px;
-    border-radius: 8px;
+    border-radius: 12px;
     font-size: 11px;
     font-weight: bold;
     backdrop-filter: blur(8px);
@@ -1659,20 +1659,54 @@ html.no-intro #siteIntro {
     margin-bottom: 20px;
 }
 
+/* Watch Page Ambient Cinema Backdrop */
+.watch-backdrop-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), background-image 0.8s ease;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(48px) brightness(0.28) saturate(1.3);
+    transform: scale(1.12);
+}
+
+.watch-backdrop-bg.loaded {
+    opacity: 0.85;
+}
+
+.watch-backdrop-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 15%, transparent 0%, rgba(5, 5, 5, 0.7) 65%, #050505 100%),
+        linear-gradient(to bottom, rgba(5, 5, 5, 0.35) 0%, rgba(5, 5, 5, 0.85) 60%, #050505 100%);
+}
+
 .watch-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 100px 20px 50px 20px;
+    padding: 110px 20px 60px 20px;
     width: 100%;
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
 }
 
 .player-wrapper {
     aspect-ratio: 16/9;
-    background: var(--bg-color);
+    background: #0a0c12;
     border-radius: 12px;
     overflow: hidden;
-    border: 1px solid var(--glass-border);
-    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.8), 0 0 30px rgba(210, 188, 255, 0.08);
+    margin-bottom: 24px;
     position: relative;
 }
 
@@ -1728,12 +1762,15 @@ html.no-intro #siteIntro {
     top: 15px;
     left: 15px;
     z-index: 10;
-    background: var(--glass-badge-bg);
+    background: rgba(12, 14, 20, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     color: var(--text-color);
     padding: 6px 14px;
     border-radius: 12px;
     font-size: 14px;
-    border: 1px solid var(--glass-border);
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.15);
     pointer-events: none;
     transition: opacity 0.4s ease-in-out;
 }
@@ -1744,69 +1781,112 @@ html.no-intro #siteIntro {
 
 .controls-bar {
     display: flex;
-    gap: 15px;
+    gap: 14px;
     justify-content: center;
-    margin-bottom: 30px;
+    align-items: center;
+    margin-bottom: 28px;
     flex-wrap: wrap;
-    background: transparent;
-    padding: 15px;
+    background: rgba(15, 17, 24, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 12px 20px;
     border-radius: 12px;
-    border: 1px solid var(--glass-border);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
 .control-btn {
-    background: transparent;
-    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     color: var(--text-color);
     padding: 10px 20px;
     border-radius: 12px;
     cursor: pointer;
-    transition: 0.3s;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     font-size: 14px;
+    font-weight: 600;
 }
 
 .control-btn:hover:not(:disabled) {
-    background: var(--glass-bg-hover);
-    color: var(--text-color);
-    border-color: var(--primary-color);
+    background: rgba(210, 188, 255, 0.2);
+    color: #fff;
+    border-color: var(--primary-color, #d2bcff);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(210, 188, 255, 0.25);
 }
 
 .control-btn:disabled {
-    opacity: 0.4;
+    opacity: 0.35;
     cursor: not-allowed;
+    filter: grayscale(0.5);
+}
+
+#btnTrailer {
+    background: rgba(255, 204, 54, 0.12);
+    border-color: rgba(255, 204, 54, 0.35);
+    color: #ffcc36;
+}
+
+#btnTrailer:hover:not(:disabled) {
+    background: rgba(255, 204, 54, 0.25);
+    border-color: #ffcc36;
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(255, 204, 54, 0.3);
 }
 
 .section-heading {
     font-size: 20px;
-    color: var(--text-color);
-    margin-bottom: 15px;
-    border-left: 4px solid var(--text-color);
-    padding-left: 10px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 18px;
+    border-left: 4px solid var(--primary-color, #d2bcff);
+    padding-left: 12px;
     letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .glass-panel {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
+    background: rgba(15, 17, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 12px;
-    padding: 25px;
-    margin-bottom: 30px;
+    padding: 26px;
+    margin-bottom: 28px;
     color: var(--text-color);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
 }
 
 #serverList {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    padding-bottom: 10px;
-    margin-bottom: 15px;
-    border-bottom: 1px dashed var(--glass-border);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#serverList .ep-btn {
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+}
+
+#serverList .ep-btn.active {
+    background: linear-gradient(135deg, var(--primary-color, #d2bcff) 0%, #b388ff 100%);
+    color: #1a1033;
+    font-weight: 800;
+    border-color: transparent;
+    box-shadow: 0 4px 16px rgba(210, 188, 255, 0.4);
 }
 
 #rangeSelector {
@@ -1815,8 +1895,8 @@ html.no-intro #siteIntro {
     flex-wrap: nowrap;
     overflow-x: auto;
     gap: 10px;
-    padding-bottom: 10px;
-    margin-bottom: 15px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
 }
@@ -1824,6 +1904,19 @@ html.no-intro #siteIntro {
 #rangeSelector .ep-btn {
     flex: 0 0 auto;
     white-space: nowrap;
+    padding: 8px 16px;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+}
+
+#rangeSelector .ep-btn.active {
+    background: rgba(210, 188, 255, 0.2);
+    color: var(--primary-color, #d2bcff);
+    border-color: var(--primary-color, #d2bcff);
+    font-weight: 700;
+    box-shadow: 0 0 12px rgba(210, 188, 255, 0.25);
 }
 
 #rangeSelector::-webkit-scrollbar {
@@ -1831,75 +1924,56 @@ html.no-intro #siteIntro {
 }
 
 #rangeSelector::-webkit-scrollbar-track {
-    background: var(--glass-badge-bg);
+    background: rgba(255, 255, 255, 0.04);
     border-radius: 12px;
 }
 
 #rangeSelector::-webkit-scrollbar-thumb {
-    background: var(--primary-color);
+    background: var(--primary-color, #d2bcff);
     border-radius: 12px;
 }
 
 .episodes-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
     gap: 10px;
 }
 
 .ep-btn {
-    background: transparent;
-    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     color: var(--text-color);
-    padding: 10px;
+    padding: 10px 8px;
     border-radius: 12px;
     cursor: pointer;
     text-align: center;
-    transition: 0.3s;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     font-size: 14px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .ep-btn:hover {
-    background: var(--glass-bg-hover);
-    color: var(--text-color);
-    border-color: var(--primary-color);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border-color: var(--primary-color, #d2bcff);
+    transform: translateY(-2px);
 }
 
 .ep-btn.active {
-    background: var(--primary-color);
-    color: var(--bg-color);
-    border-color: var(--glass-border);
-}
-
-.movie-title-large {
-    font-size: 32px;
-    margin-bottom: 10px;
-    color: var(--text-color);
-}
-
-.movie-meta-info {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 15px;
-    margin-top: 20px;
-    color: var(--text-color);
-    font-size: 14px;
-}
-
-.movie-meta-info span {
-    color: var(--text-color);
-    margin-right: 5px;
-}
-
-.movie-desc {
-    color: var(--text-color);
-    line-height: 1.6;
-    margin-top: 15px;
-    font-size: 15px;
+    background: linear-gradient(135deg, var(--primary-color, #d2bcff) 0%, #b388ff 100%);
+    color: #1a1033;
+    font-weight: 800;
+    border-color: transparent;
+    box-shadow: 0 4px 16px rgba(210, 188, 255, 0.4);
+    transform: scale(1.04);
 }
 
 .info-layout {
     display: flex;
-    gap: 30px;
+    gap: 32px;
     align-items: flex-start;
 }
 
@@ -1908,8 +1982,16 @@ html.no-intro #siteIntro {
     width: 250px;
     border-radius: 12px;
     overflow: hidden;
-    border: 1px solid var(--glass-border);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), 0 0 25px rgba(210, 188, 255, 0.12);
     aspect-ratio: 2/3;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.info-poster:hover {
+    transform: translateY(-4px) scale(1.02);
+    border-color: var(--primary-color, #d2bcff);
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8), 0 0 35px rgba(210, 188, 255, 0.25);
 }
 
 .info-poster img {
@@ -1922,38 +2004,109 @@ html.no-intro #siteIntro {
 
 .info-text {
     flex: 1;
+    min-width: 0;
+}
+
+.movie-title-large {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 12px;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.movie-meta-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+}
+
+.movie-meta-info>div {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 8px 12px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.movie-meta-info span {
+    color: rgba(255, 255, 255, 0.55);
+    font-weight: 500;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.movie-desc {
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 18px;
+    color: rgba(255, 255, 255, 0.8);
+    line-height: 1.7;
+    margin-top: 18px;
+    font-size: 14px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 .actors-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    gap: 14px;
 }
 
 .actor-card {
     text-align: center;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 14px 8px;
+    transition: all 0.3s ease;
+}
+
+.actor-card:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+    transform: translateY(-3px);
 }
 
 .actor-img {
-    width: 80px;
-    height: 80px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     object-fit: cover;
-    border: 1px solid var(--glass-border);
-    margin: 0 auto 8px auto;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    margin: 0 auto 10px auto;
+    transition: transform 0.3s ease;
+}
+
+.actor-card:hover .actor-img {
+    transform: scale(1.08);
+    border-color: var(--primary-color, #d2bcff);
 }
 
 .actor-img.fallback {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 45px;
-    background: var(--text-color);
+    font-size: 36px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-color);
 }
 
 .actor-name {
-    color: var(--text-color);
-    font-size: 13px;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
 }
 
 .interest-section {
@@ -1987,12 +2140,12 @@ html.no-intro #siteIntro {
 }
 
 .movie-images-track::-webkit-scrollbar-track {
-    background: var(--glass-badge-bg);
+    background: rgba(255, 255, 255, 0.04);
     border-radius: 12px;
 }
 
 .movie-images-track::-webkit-scrollbar-thumb {
-    background: var(--primary-color);
+    background: var(--primary-color, #d2bcff);
     border-radius: 12px;
 }
 
@@ -2004,12 +2157,15 @@ html.no-intro #siteIntro {
     border-radius: 12px;
     object-fit: cover;
     cursor: pointer;
-    transition: 0.3s;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .movie-image-item:hover {
-    transform: scale(1.05);
-    box-shadow: 0 4px 16px rgba(210, 188, 255, 0.12);
+    transform: translateY(-4px) scale(1.04);
+    border-color: var(--primary-color, #d2bcff);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(210, 188, 255, 0.25);
 }
 
 .slider-nav-btn {
@@ -2050,14 +2206,16 @@ html.no-intro #siteIntro {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.85);
+    background: rgba(5, 5, 8, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     z-index: 9999;
     display: flex;
     justify-content: center;
     align-items: center;
     opacity: 0;
     pointer-events: none;
-    transition: 0.3s ease;
+    transition: opacity 0.35s ease;
 }
 
 .trailer-modal.show {
@@ -2069,10 +2227,11 @@ html.no-intro #siteIntro {
     width: 90%;
     max-width: 900px;
     aspect-ratio: 16/9;
-    background: var(--bg-color);
+    background: #0a0c12;
     border-radius: 12px;
     position: relative;
-    border: 1px solid var(--glass-border);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 40px rgba(210, 188, 255, 0.15);
 }
 
 .trailer-content iframe {
@@ -2112,7 +2271,7 @@ html.no-intro #siteIntro {
     background: linear-gradient(90deg, var(--glass-bg) 25%, var(--glass-border) 50%, var(--glass-bg) 75%);
     background-size: 200% 100%;
     animation: skeleton-loading 1.5s infinite;
-    border-radius: 8px;
+    border-radius: 12px;
 }
 
 @keyframes skeleton-loading {
@@ -2285,7 +2444,7 @@ html.no-intro #siteIntro {
 
     .cw-banner {
         min-height: 76px;
-        border-radius: 14px;
+        border-radius: 12px;
     }
 
     .cw-content {
@@ -2467,7 +2626,7 @@ html.no-intro #siteIntro {
         width: 100%;
         box-sizing: border-box;
         margin-top: 10px;
-        border-radius: 16px;
+        border-radius: 12px;
     }
 
     .hero-slider {
@@ -2500,7 +2659,7 @@ html.no-intro #siteIntro {
 
     .hero-poster {
         width: 95px;
-        border-radius: 10px;
+        border-radius: 12px;
     }
 
     .hero-details {
@@ -2583,7 +2742,7 @@ html.no-intro #siteIntro {
     .btn-hero-fav {
         padding: 8px 14px;
         font-size: 12px;
-        border-radius: 10px;
+        border-radius: 12px;
     }
 
     .hero-dots {
@@ -2829,8 +2988,23 @@ html.no-intro #siteIntro {
 }
 
 #movieTmdbScore {
-    color: #f5c518;
-    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #ffcc36;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(255, 204, 54, 0.12);
+    border: 1px solid rgba(255, 204, 54, 0.35);
+    padding: 4px 12px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+
+#movieTmdbScore strong {
+    font-weight: 800;
+    font-size: 14px;
+    color: #ffd700;
 }
 
 #movieImagesPanel {
@@ -3129,9 +3303,28 @@ html.no-intro #siteIntro {
 }
 
 .btn-favorite {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(220, 38, 38, 0.2) 100%);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #ff7b72;
+    padding: 10px 22px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
     margin-top: 15px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid var(--primary-color);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.2);
+}
+
+.btn-favorite:hover {
+    background: rgba(239, 68, 68, 0.35);
+    border-color: #ff7b72;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(239, 68, 68, 0.35);
 }
 
 .profile-container {
@@ -3276,7 +3469,7 @@ html.no-intro #siteIntro {
 .skel-hero {
     width: 100%;
     height: 420px;
-    border-radius: 20px;
+    border-radius: 12px;
     background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 75%);
     background-size: 200% 100%;
     animation: skelLoading 1.5s infinite;
@@ -3285,7 +3478,7 @@ html.no-intro #siteIntro {
 .skel-title {
     width: 200px;
     height: 30px;
-    border-radius: 8px;
+    border-radius: 12px;
     background: rgba(255, 255, 255, 0.05);
 }
 
@@ -3310,7 +3503,7 @@ html.no-intro #siteIntro {
 
     .skel-hero {
         height: 360px;
-        border-radius: 16px;
+        border-radius: 12px;
     }
 }
 
@@ -3327,6 +3520,6 @@ html.no-intro #siteIntro {
 
     .skel-hero {
         height: 200px;
-        border-radius: 16px;
+        border-radius: 12px;
     }
 }
