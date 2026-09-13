@@ -82,9 +82,9 @@ class AppFooter extends HTMLElement {
                         <h4>ĐIỀU HƯỚNG</h4>
                         <ul>
                             <li><a href="/">Trang chủ</a></li>
-                            <li><a href="/danh-sach/phim-moi">Phim mới</a></li>
-                            <li><a href="/danh-sach/phim-bo">Phim bộ</a></li>
-                            <li><a href="/danh-sach/phim-le">Phim lẻ</a></li>
+                            <li><a href="/?category=phim-moi">Phim mới</a></li>
+                            <li><a href="/?category=phim-bo">Phim bộ</a></li>
+                            <li><a href="/?category=phim-le">Phim lẻ</a></li>
                         </ul>
                     </div>
                     <div class="footer-col legal-col">

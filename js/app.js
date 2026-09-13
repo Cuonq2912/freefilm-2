@@ -467,6 +467,25 @@ function handleInitialLoad() {
                 pill.classList.add('selected');
             }
         });
+    } else if (urlParams.get('category')) {
+        mode = 'category';
+        query = urlParams.get('category');
+        let matched = TYPES.find(t => t.slug === query);
+        title = matched ? matched.name : query;
+    } else if (urlParams.get('genre')) {
+        mode = 'genre';
+        query = urlParams.get('genre');
+        let matched = GENRES.find(t => t.slug === query);
+        title = matched ? `Thể Loại: ${matched.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}` : query;
+    } else if (urlParams.get('country')) {
+        mode = 'country';
+        query = urlParams.get('country');
+        let matched = COUNTRIES.find(t => t.slug === query);
+        title = matched ? `Quốc Gia: ${matched.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}` : query;
+    } else if (urlParams.get('search')) {
+        mode = 'search';
+        query = urlParams.get('search');
+        title = `Kết quả tìm kiếm: "${query}"`;
     }
 
     document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));

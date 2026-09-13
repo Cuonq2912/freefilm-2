@@ -9,7 +9,7 @@ initBackToTop();
 
 document.querySelectorAll('.nav-item').forEach(item => {
     item.onclick = () => {
-        window.location.href = `/danh-sach/${item.dataset.slug}`;
+        window.location.href = `/?category=${item.dataset.slug}`;
     };
 });
 async function fetchProfileData() {

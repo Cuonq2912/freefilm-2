@@ -26,7 +26,7 @@ let currentMovieThumb = '';
 initSearch();
 document.querySelectorAll('.nav-item').forEach(item => {
     item.onclick = () => {
-        window.location.href = `/danh-sach/${item.dataset.slug}`;
+        window.location.href = `/?category=${item.dataset.slug}`;
     };
 });
 const trailerModal = document.getElementById('trailerModal');
