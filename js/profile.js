@@ -9,9 +9,7 @@ initBackToTop();
 
 document.querySelectorAll('.nav-item').forEach(item => {
     item.onclick = () => {
-        const catSlug = item.dataset.slug;
-        const title = item.innerText;
-        window.location.href = `/?category=${catSlug}&title=${encodeURIComponent(title)}`;
+        window.location.href = `/danh-sach/${item.dataset.slug}`;
     };
 });
 async function fetchProfileData() {
