@@ -442,14 +442,28 @@ function handleInitialLoad() {
         if (urlParams.get('genre')) AppState.selectedFilters.genre = urlParams.get('genre').split(',').map(s => ({ slug: s, name: s }));
         if (urlParams.get('country')) AppState.selectedFilters.country = urlParams.get('country').split(',').map(s => ({ slug: s, name: s }));
         if (urlParams.get('year')) AppState.selectedFilters.year = { slug: urlParams.get('year'), name: urlParams.get('year') };
-        if (urlParams.get('year')) AppState.selectedFilters.year = { slug: urlParams.get('year'), name: urlParams.get('year') };
+        if (urlParams.get('sort')) {
+            let matchedSort = SORTS.find(s => s.slug === urlParams.get('sort'));
+            if (matchedSort) AppState.selectedFilters.sort = { slug: matchedSort.slug, name: matchedSort.name };
+        }
+        if (urlParams.get('sort_type')) {
+            let matchedSortType = SORT_TYPES.find(s => s.slug === urlParams.get('sort_type'));
+            if (matchedSortType) AppState.selectedFilters.sort_type = { slug: matchedSortType.slug, name: matchedSortType.name };
+        }
+        if (urlParams.get('lang')) {
+            let matchedLang = LANGS.find(s => s.slug === urlParams.get('lang'));
+            if (matchedLang) AppState.selectedFilters.lang = { slug: matchedLang.slug, name: matchedLang.name };
+        }
 
         document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
             pill.classList.remove('selected');
             if ((AppState.selectedFilters.genre && AppState.selectedFilters.genre.some(g => g.slug === pill.dataset.slug)) ||
                 (AppState.selectedFilters.country && AppState.selectedFilters.country.some(c => c.slug === pill.dataset.slug)) ||
                 AppState.selectedFilters.type?.slug === pill.dataset.slug ||
-                AppState.selectedFilters.year?.slug === pill.dataset.slug) {
+                AppState.selectedFilters.year?.slug === pill.dataset.slug ||
+                AppState.selectedFilters.sort?.slug === pill.dataset.slug ||
+                AppState.selectedFilters.sort_type?.slug === pill.dataset.slug ||
+                AppState.selectedFilters.lang?.slug === pill.dataset.slug) {
                 pill.classList.add('selected');
             }
         });

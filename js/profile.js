@@ -14,7 +14,6 @@ document.querySelectorAll('.nav-item').forEach(item => {
         window.location.href = `/?category=${catSlug}&title=${encodeURIComponent(title)}`;
     };
 });
-const historyCleanupDone = false;
 async function fetchProfileData() {
     const user = getCurrentUser();
     const historyGrid = document.getElementById('historyGrid');

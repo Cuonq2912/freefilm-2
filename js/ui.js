@@ -288,6 +288,8 @@ export async function renderHero(movies, containerId) {
     heroGrid.appendChild(sliderContainer);
     heroGrid.appendChild(dotsContainer);
 
+    let currentIndex = 0;
+
     // Prev & Next navigation buttons
     const prevBtn = document.createElement('button');
     prevBtn.className = 'hero-nav-btn prev';
@@ -309,8 +311,6 @@ export async function renderHero(movies, containerId) {
 
     heroGrid.appendChild(prevBtn);
     heroGrid.appendChild(nextBtn);
-
-    let currentIndex = 0;
     const slides = sliderContainer.querySelectorAll('.hero-slide');
     const dots = dotsContainer.querySelectorAll('.hero-dot');
 

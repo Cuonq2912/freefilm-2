@@ -118,7 +118,8 @@ function loadScript(src) {
     });
 }
 function loadStyle(href) {
-    if (document.querySelector(`link[href="${href}"]`)) return;
+    const escapedHref = href.replace(/"/g, '\\"');
+    if (document.querySelector(`link[href="${escapedHref}"]`)) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
