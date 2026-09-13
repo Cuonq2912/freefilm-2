@@ -29,59 +29,15 @@ document.querySelectorAll('.nav-item').forEach(item => {
         window.location.href = `/?category=${item.dataset.slug}`;
     };
 });
-const trailerModal = document.getElementById('trailerModal');
-const trailerIframe = document.getElementById('trailerIframe');
 const btnTrailer = document.getElementById('btnTrailer');
-const closeTrailerBtn = document.getElementById('closeTrailerBtn');
 const btnPrevEp = document.getElementById('btnPrevEp');
 const btnNextEp = document.getElementById('btnNextEp');
 if (btnTrailer) {
     btnTrailer.onclick = () => {
         if (movieTrailerUrl) {
-            let embedUrl = movieTrailerUrl;
-            const ytMatch = embedUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
-            if (ytMatch && ytMatch[1]) {
-                embedUrl = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&origin=${window.location.origin}`;
-            } else {
-                if (embedUrl.includes('watch?v=')) embedUrl = embedUrl.replace('watch?v=', 'embed/');
-                if (!/^https?:\/\//.test(embedUrl)) embedUrl = 'about:blank';
-                embedUrl += (embedUrl.includes('?') ? '&' : '?') + 'autoplay=1&origin=' + window.location.origin;
-            }
-            trailerIframe.src = embedUrl;
-
-            let fallbackLink = document.getElementById('trailerFallbackLink');
-            if (!fallbackLink) {
-                fallbackLink = document.createElement('a');
-                fallbackLink.id = 'trailerFallbackLink';
-                fallbackLink.target = '_blank';
-                fallbackLink.style.display = 'block';
-                fallbackLink.style.marginTop = '10px';
-                fallbackLink.style.textAlign = 'center';
-                fallbackLink.style.color = '#ffcc00';
-                fallbackLink.style.textDecoration = 'none';
-                fallbackLink.style.fontSize = '14px';
-                trailerIframe.parentNode.appendChild(fallbackLink);
-            }
-            fallbackLink.href = movieTrailerUrl;
-            fallbackLink.innerText = '⚠️ Nếu video bị lỗi, hãy click vào đây để mở trên YouTube';
-
-            trailerModal.classList.add('show');
+            window.open(movieTrailerUrl, '_blank');
         } else {
             showToast('Phim này chưa có Trailer!', 'warning');
-        }
-    };
-}
-if (closeTrailerBtn) {
-    closeTrailerBtn.onclick = () => {
-        trailerModal.classList.remove('show');
-        trailerIframe.src = '';
-    };
-}
-if (trailerModal) {
-    trailerModal.onclick = (e) => {
-        if (e.target === trailerModal) {
-            trailerModal.classList.remove('show');
-            trailerIframe.src = '';
         }
     };
 }
