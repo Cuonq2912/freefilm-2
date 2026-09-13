@@ -160,7 +160,6 @@ export async function renderHero(movies, containerId) {
                 cdnDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
             }
 
-            // Extract first backdrop from images API (same logic as watch page)
             let backdropUrl = '';
             if (resImages && resImages.data && Array.isArray(resImages.data.images)) {
                 const backdrops = resImages.data.images.filter(img => img.type === 'backdrop');
@@ -174,7 +173,6 @@ export async function renderHero(movies, containerId) {
                 }
             }
 
-            // Fallback if no backdrop from images API
             if (!backdropUrl) {
                 const fallbackImg = itemData.poster_url || itemData.thumb_url || m.poster_url || m.thumb_url || '';
                 if (fallbackImg) {
@@ -215,7 +213,7 @@ export async function renderHero(movies, containerId) {
         let qualityStr = movie.quality || '';
         let epCurrent = movie.episode_current || '';
 
-        // Clean synopsis/overview text
+
         let cleanDesc = '';
         if (movie.content) {
             cleanDesc = movie.content.replace(/<[^>]*>?/gm, '').trim();
@@ -290,7 +288,7 @@ export async function renderHero(movies, containerId) {
 
     let currentIndex = 0;
 
-    // Prev & Next navigation buttons
+
     const prevBtn = document.createElement('button');
     prevBtn.className = 'hero-nav-btn prev';
     prevBtn.setAttribute('aria-label', 'Phim trước');
@@ -333,7 +331,7 @@ export async function renderHero(movies, containerId) {
         heroInterval = setInterval(nextSlide, HERO_INTERVAL);
     }
 
-    // Pause on hover
+
     heroGrid.onmouseenter = () => clearInterval(heroInterval);
     heroGrid.onmouseleave = () => resetInterval();
 
