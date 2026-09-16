@@ -93,8 +93,15 @@ function initPlayerIfNeeded() {
         if (!videoElement) {
             return;
         }
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const playerControls = [
+            'play-large', 'rewind', 'play', 'fast-forward',
+            'progress', 'current-time', 'duration',
+            ...(isMobile ? [] : ['mute', 'volume']),
+            'settings', 'pip', 'airplay', 'fullscreen'
+        ];
         player = new Plyr(videoElement, {
-            controls: ['play-large', 'rewind', 'play', 'fast-forward', 'progress', 'current-time', 'duration', 'settings', 'pip', 'airplay', 'fullscreen'],
+            controls: playerControls,
             seekTime: 10,
             keyboard: { focused: true, global: true },
             fullscreen: { iosNative: true },
