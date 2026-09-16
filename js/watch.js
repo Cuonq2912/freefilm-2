@@ -122,6 +122,9 @@ function initPlayerIfNeeded() {
             }
         });
         player.on('timeupdate', () => {
+            if (player.currentTime > 5) {
+                localStorage.setItem(`freefilm_time_${slug}_${currentEpIndex}`, player.currentTime);
+            }
             if (!currentEpList || currentEpList.length <= 1 || currentEpIndex >= currentEpList.length - 1) return;
             const timeLeft = player.duration - player.currentTime;
             let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
@@ -240,6 +243,10 @@ async function playVideo(index) {
             hls.loadSource(epData.link_m3u8);
             hls.attachMedia(videoElement);
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                const savedTime = localStorage.getItem(`freefilm_time_${slug}_${index}`);
+                if (savedTime && parseFloat(savedTime) > 5) {
+                    videoElement.currentTime = parseFloat(savedTime);
+                }
                 videoElement.play().catch(() => { });
             });
             hls.on(Hls.Events.ERROR, (event, data) => {
@@ -250,6 +257,12 @@ async function playVideo(index) {
             });
         } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
             videoElement.src = epData.link_m3u8;
+            videoElement.addEventListener('loadedmetadata', () => {
+                const savedTime = localStorage.getItem(`freefilm_time_${slug}_${index}`);
+                if (savedTime && parseFloat(savedTime) > 5) {
+                    videoElement.currentTime = parseFloat(savedTime);
+                }
+            }, { once: true });
             videoElement.play().catch(() => { });
         }
         localStorage.setItem(`${STORAGE_HISTORY_PREFIX}${slug}`, epData.link_m3u8);
