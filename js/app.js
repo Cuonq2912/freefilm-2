@@ -370,7 +370,7 @@ async function loadWibuSection() {
     const container = document.getElementById(gridId);
     const btnMore = document.getElementById('btnMoreWibu');
     if (!container) return;
-    container.innerHTML = '<div class="loader-container"><div class="spinner"></div></div>';
+    renderSkeletonGrid(gridId, 12);
     try {
         const { items } = await fetchMoviesFromApi('filter', '', 1, { type: 'hoat-hinh', country: 'nhat-ban' });
         const finalItems = items.slice(0, 12);
