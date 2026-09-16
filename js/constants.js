@@ -125,7 +125,7 @@ export function resolveThumbUrl(thumbUrl, imgDomain = 'https://phimimg.com') {
 export function buildProxiedThumbUrl(rawThumbUrl, imgDomain, wsrvParams = WSRV_PARAMS) {
     let resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
     if (!resolvedUrl) return '';
-    if (resolvedUrl.includes('phimimg.com') || resolvedUrl.includes('phimapi.com') || resolvedUrl.includes('ex-cdn.com')) {
+    if (resolvedUrl.includes('phimimg.com') || resolvedUrl.includes('phimapi.com')) {
         return resolvedUrl;
     }
     return `https://wsrv.nl/?url=${encodeURIComponent(resolvedUrl)}&output=webp${wsrvParams}`;
