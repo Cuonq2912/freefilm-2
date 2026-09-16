@@ -109,6 +109,12 @@ export const STORAGE_HISTORY_PREFIX = 'ff_history_';
 export function resolveThumbUrl(thumbUrl, imgDomain = 'https://phimimg.com') {
     if (!thumbUrl) return '';
     if (thumbUrl.startsWith('http')) return thumbUrl;
+    if (thumbUrl.startsWith('//')) return 'https:' + thumbUrl;
+
+    if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\//.test(thumbUrl)) {
+        return 'https://' + thumbUrl;
+    }
+
     let path = thumbUrl.startsWith('/') ? thumbUrl : '/' + thumbUrl;
     if (!path.includes('/upload')) {
         path = '/uploads/movies' + path;
