@@ -1,4 +1,17 @@
-import { API_BASE, fetchOptions, buildProxiedThumbUrl, API_CACHE_TTL } from './constants.min.js';
+import {
+    API_BASE,
+    fetchOptions,
+    buildProxiedThumbUrl,
+    API_CACHE_TTL,
+    VALID_TYPES,
+    VALID_GENRES,
+    VALID_COUNTRIES,
+    VALID_SORTS,
+    VALID_SORT_TYPES,
+    VALID_LANGS,
+    YEARS,
+    sanitizeCdnDomain
+} from './constants.min.js';
 
 const apiCache = new Map();
 const pendingRequests = new Map();
@@ -24,58 +37,105 @@ function setCachedResponse(key, data) {
     apiCache.set(key, { data, timestamp: Date.now() });
 }
 
-export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}) {
+export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}, options = {}) {
+    const { signal } = options;
+    if (signal?.aborted) {
+        throw new DOMException('Request aborted', 'AbortError');
+    }
+
     let apiUrl = '';
-    let params = new URLSearchParams();
+    const params = new URLSearchParams();
 
     if (mode === 'search') {
-        params.append('keyword', query);
+        params.append('keyword', String(query || '').trim());
     }
 
-    params.append('page', apiPageToFetch);
-    params.append('limit', 24);
+    const safePage = Math.max(1, parseInt(apiPageToFetch, 10) || 1);
+    params.append('page', String(safePage));
+    params.append('limit', '24');
 
     if (mode === 'filter') {
-        let baseSlug = filters.type ? filters.type : 'phim-moi';
-        apiUrl = `${API_BASE}/v1/api/danh-sach/${baseSlug}`;
-        if (filters.genre) params.append('category', filters.genre);
-        if (filters.country) params.append('country', filters.country);
-        if (filters.year) params.append('year', filters.year);
-        if (filters.sort) {
-            params.append('sort_field', filters.sort);
-            params.append('sort_type', filters.sort_type || 'desc');
-        } else {
-            params.append('sort_field', 'modified.time');
-            params.append('sort_type', filters.sort_type || 'desc');
+        let baseSlug = 'phim-moi';
+        if (filters.type) {
+            if (!VALID_TYPES.has(filters.type)) {
+                throw new Error('Invalid filter type');
+            }
+            baseSlug = filters.type;
         }
-        if (filters.lang) params.append('sort_lang', filters.lang);
-    }
-    else if (mode === 'new') {
+        apiUrl = `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(baseSlug)}`;
+
+        if (filters.genre) {
+            const validGenres = String(filters.genre)
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => VALID_GENRES.has(s));
+            if (validGenres.length > 0) {
+                params.append('category', validGenres.join(','));
+            }
+        }
+        if (filters.country) {
+            const validCountries = String(filters.country)
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => VALID_COUNTRIES.has(s));
+            if (validCountries.length > 0) {
+                params.append('country', validCountries.join(','));
+            }
+        }
+        if (filters.year && YEARS.some(y => y.slug === String(filters.year))) {
+            params.append('year', String(filters.year));
+        }
+
+        const sortField = (filters.sort && VALID_SORTS.has(filters.sort)) ? filters.sort : 'modified.time';
+        const sortType = (filters.sort_type && VALID_SORT_TYPES.has(filters.sort_type)) ? filters.sort_type : 'desc';
+        params.append('sort_field', sortField);
+        params.append('sort_type', sortType);
+
+        if (filters.lang && VALID_LANGS.has(filters.lang)) {
+            params.append('sort_lang', filters.lang);
+        }
+    } else if (mode === 'new') {
         apiUrl = `${API_BASE}/v1/api/danh-sach/phim-moi`;
     } else if (mode === 'category') {
-        apiUrl = `${API_BASE}/v1/api/danh-sach/${query}`;
+        if (!VALID_TYPES.has(query)) {
+            throw new Error('Invalid category');
+        }
+        apiUrl = `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(query)}`;
     } else if (mode === 'genre') {
-        apiUrl = `${API_BASE}/v1/api/the-loai/${query}`;
+        if (!VALID_GENRES.has(query)) {
+            throw new Error('Invalid genre');
+        }
+        apiUrl = `${API_BASE}/v1/api/the-loai/${encodeURIComponent(query)}`;
     } else if (mode === 'country') {
-        apiUrl = `${API_BASE}/v1/api/quoc-gia/${query}`;
+        if (!VALID_COUNTRIES.has(query)) {
+            throw new Error('Invalid country');
+        }
+        apiUrl = `${API_BASE}/v1/api/quoc-gia/${encodeURIComponent(query)}`;
     } else if (mode === 'search') {
         apiUrl = `${API_BASE}/v1/api/tim-kiem`;
+    } else {
+        throw new Error('Invalid API mode');
     }
+
     const fullUrl = `${apiUrl}?${params.toString()}`;
     const cacheKey = getCacheKey(fullUrl);
 
     const cached = getCachedResponse(cacheKey);
     if (cached) return cached;
 
-    if (pendingRequests.has(cacheKey)) {
+    if (!signal && pendingRequests.has(cacheKey)) {
         return pendingRequests.get(cacheKey);
     }
 
     const executeFetch = async () => {
         try {
-            const res = await fetch(fullUrl, fetchOptions);
+            const reqOptions = signal ? { ...fetchOptions, signal } : fetchOptions;
+            const res = await fetch(fullUrl, reqOptions);
             if (!res.ok) throw new Error(`API Error: ${res.status}`);
             const json = await res.json();
+            if (json && json.status === false) {
+                throw new Error(json.msg || 'API returned error status');
+            }
             const dataObj = json.data || json;
             const items = dataObj.items || json.items || [];
             let apiTotalPages = 1;
@@ -84,25 +144,30 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
             } else if (dataObj.pagination) {
                 apiTotalPages = dataObj.pagination.totalPages || 1;
             }
-            let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
+            const imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
             const formattedItems = items.map(m => {
-                let thumb = m.poster_url || m.thumb_url || '';
+                const thumb = m.poster_url || m.thumb_url || '';
                 m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
                 return m;
             });
-            const result = { items: formattedItems, totalPages: apiTotalPages };
+            const result = { items: formattedItems, totalPages: Math.max(1, Number(apiTotalPages) || 1) };
             setCachedResponse(cacheKey, result);
             return result;
         } catch (error) {
-            console.error('Lỗi khi gọi API:', error);
-            return { items: [], totalPages: 1 };
+            if (error?.name !== 'AbortError') {
+                console.error('Lỗi khi gọi API:', error);
+            }
+            throw error;
         } finally {
-            pendingRequests.delete(cacheKey);
+            if (!signal) {
+                pendingRequests.delete(cacheKey);
+            }
         }
     };
 
     const requestPromise = executeFetch();
-    pendingRequests.set(cacheKey, requestPromise);
+    if (!signal) {
+        pendingRequests.set(cacheKey, requestPromise);
+    }
     return await requestPromise;
 }
-

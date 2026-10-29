@@ -1,67 +1,137 @@
-import { db, collection, getDocs, doc, deleteDoc } from './firebase-config.min.js';
+import { db, collection, getDocs, doc, deleteDoc, query, orderBy, limit } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
-import { initSmartHeader, initSearch, initBackToTop, escapeHTML, hasFavorite, showToast } from './ui.min.js';
+import { initSmartHeader, initSearch, initBackToTop, escapeHTML, hasFavorite, addFavorite, showToast } from './ui.min.js';
 import { STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
 
 initSmartHeader();
 initSearch();
 initBackToTop();
 
-document.querySelectorAll('.nav-item').forEach(item => {
-    item.onclick = () => {
-        window.location.href = `/?category=${item.dataset.slug}`;
-    };
-});
+function getSafeProfilePhoto(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return '/assets/icon.webp';
+    try {
+        const parsed = new URL(rawUrl);
+        return parsed.protocol === 'https:' ? parsed.href : '/assets/icon.webp';
+    } catch {
+        return '/assets/icon.webp';
+    }
+}
+
+function bindCardFallbacks(container) {
+    if (!container) return;
+    container.querySelectorAll('img.movie-thumb').forEach(img => {
+        img.addEventListener('error', function onThumbErr() {
+            img.removeEventListener('error', onThumbErr);
+            img.src = '/assets/icon.webp';
+        });
+    });
+}
+
 async function fetchProfileData() {
     const user = getCurrentUser();
     const historyGrid = document.getElementById('historyGrid');
     const favoritesGrid = document.getElementById('favoritesGrid');
+    const btnClearHistory = document.getElementById('btnClearHistory');
 
     if (!user) {
-        historyGrid.innerHTML = '<div class="empty-state">Bạn cần đăng nhập để xem lịch sử.</div>';
-        favoritesGrid.innerHTML = '<div class="empty-state">Bạn cần đăng nhập để xem phim yêu thích.</div>';
+        if (historyGrid) historyGrid.innerHTML = '<div class="empty-state">Bạn cần đăng nhập để xem lịch sử.</div>';
+        if (favoritesGrid) favoritesGrid.innerHTML = '<div class="empty-state">Bạn cần đăng nhập để xem phim yêu thích.</div>';
+        if (btnClearHistory) btnClearHistory.style.display = 'none';
         return;
     }
 
     const mainAvatar = document.getElementById('mainProfileAvatar');
     const mainName = document.getElementById('mainProfileName');
     const mainEmail = document.getElementById('mainProfileEmail');
-    if (mainAvatar) mainAvatar.src = user.photoURL || 'assets/icon.webp';
+    if (mainAvatar) mainAvatar.src = getSafeProfilePhoto(user.photoURL);
     if (mainName) mainName.innerText = user.displayName || 'Thành viên FreeFilm';
     if (mainEmail) mainEmail.innerText = user.email || '';
 
+    // 1. Load Favorites first (and force all items in Favorites grid to render as favorited)
+    const favSlugSet = new Set();
+    try {
+        const favRef = collection(db, `users/${user.uid}/favorites`);
+        const favQuery = query(favRef, orderBy('timestamp', 'desc'), limit(100));
+        const favSnapshot = await getDocs(favQuery);
+        let favHTML = '';
+        if (favSnapshot.empty) {
+            if (favoritesGrid) {
+                favoritesGrid.innerHTML = '<div class="empty-state">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>';
+            }
+        } else {
+            const favList = [];
+            favSnapshot.forEach(docSnap => {
+                favList.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            favList.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            favList.forEach(item => {
+                favSlugSet.add(item.id);
+                addFavorite(item.id);
+                const heartIcon = '❤️';
+                const favClass = 'fav-badge is-fav';
+                const safeThumb = escapeHTML(item.thumb || '/assets/icon.webp');
+                favHTML += `
+                    <a href="/phim/${encodeURIComponent(item.id)}" class="movie-card">
+                        <div class="thumb-wrapper">
+                            <img src="${safeThumb}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
+                            <div class="thumb-bottom-actions">
+                                <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb || '')}">${heartIcon}</div>
+                            </div>
+                        </div>
+                        <h3 class="movie-title">${escapeHTML(item.name)}</h3>
+                    </a>
+                `;
+            });
+            if (favoritesGrid) {
+                favoritesGrid.innerHTML = favHTML;
+                bindCardFallbacks(favoritesGrid);
+            }
+        }
+    } catch (error) {
+        console.error("Lỗi tải phim yêu thích:", error);
+        if (favoritesGrid) {
+            favoritesGrid.innerHTML = '<div class="empty-state">Lỗi khi tải danh sách yêu thích.</div>';
+        }
+    }
+
+    // 2. Load & trim History using query limit (only on Profile page)
     try {
         const historyRef = collection(db, `users/${user.uid}/history`);
-        const snapshot = await getDocs(historyRef);
+        const historyQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(50));
+        const snapshot = await getDocs(historyQuery);
         let historyHTML = '';
-        const btnClearHistory = document.getElementById('btnClearHistory');
         if (snapshot.empty) {
-            historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+            if (historyGrid) {
+                historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+            }
             if (btnClearHistory) btnClearHistory.style.display = 'none';
         } else {
             const historyList = [];
             snapshot.forEach(d => {
                 historyList.push({ id: d.id, ...d.data() });
             });
-            historyList.sort((a, b) => b.timestamp - a.timestamp);
+            historyList.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
             if (historyList.length > 18) {
                 const toDelete = historyList.slice(18);
-                const deletePromises = toDelete.map(oldItem => deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)));
-                await Promise.all(deletePromises);
+                await Promise.allSettled(
+                    toDelete.map(oldItem => deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)))
+                );
                 historyList.length = 18;
             }
 
             historyList.forEach(item => {
-                const isFav = hasFavorite(item.id);
+                const isFav = favSlugSet.has(item.id) || hasFavorite(item.id);
                 const heartIcon = isFav ? '❤️' : '🤍';
                 const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
+                const safeThumb = escapeHTML(item.thumb || '/assets/icon.webp');
                 historyHTML += `
-                    <a href="/watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card history-card">
+                    <a href="/phim/${encodeURIComponent(item.id)}" class="movie-card history-card">
                         <div class="thumb-wrapper">
-                            <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
+                            <img src="${safeThumb}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                             <div class="thumb-bottom-actions">
-                                <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb)}">${heartIcon}</div>
+                                <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb || '')}">${heartIcon}</div>
                                 <span class="movie-ep-badge">${escapeHTML(item.epName || 'Đang xem')}</span>
                             </div>
                         </div>
@@ -77,13 +147,21 @@ async function fetchProfileData() {
                         btnClearHistory.innerText = 'Đang xóa...';
                         btnClearHistory.disabled = true;
                         try {
-                            const deletePromises = historyList.map(item => {
-                                localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${item.id}`);
-                                return deleteDoc(doc(db, `users/${user.uid}/history`, item.id));
+                            const clearSnap = await getDocs(query(historyRef, limit(50)));
+                            const deletePromises = [];
+                            clearSnap.forEach(docSnap => {
+                                try {
+                                    localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${docSnap.id}`);
+                                } catch { }
+                                deletePromises.push(deleteDoc(doc(db, `users/${user.uid}/history`, docSnap.id)));
                             });
                             await Promise.all(deletePromises);
-                            localStorage.removeItem(STORAGE_LAST_WATCHED);
-                            historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+                            try {
+                                localStorage.removeItem(STORAGE_LAST_WATCHED);
+                            } catch { }
+                            if (historyGrid) {
+                                historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+                            }
                             btnClearHistory.style.display = 'none';
                             showToast("Đã xóa toàn bộ lịch sử xem", "success");
                         } catch (err) {
@@ -96,47 +174,16 @@ async function fetchProfileData() {
                     }
                 };
             }
-            historyGrid.innerHTML = historyHTML;
+            if (historyGrid) {
+                historyGrid.innerHTML = historyHTML;
+                bindCardFallbacks(historyGrid);
+            }
         }
     } catch (error) {
         console.error("Lỗi tải lịch sử:", error);
-        historyGrid.innerHTML = '<div class="empty-state">Lỗi khi tải lịch sử xem.</div>';
-    }
-
-    try {
-        const favRef = collection(db, `users/${user.uid}/favorites`);
-        const favSnapshot = await getDocs(favRef);
-        let favHTML = '';
-        if (favSnapshot.empty) {
-            favoritesGrid.innerHTML = '<div class="empty-state">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>';
-        } else {
-            const favList = [];
-            favSnapshot.forEach(docSnap => {
-                favList.push({ id: docSnap.id, ...docSnap.data() });
-            });
-            favList.sort((a, b) => b.timestamp - a.timestamp);
-
-            favList.forEach(item => {
-                const isFav = hasFavorite(item.id);
-                const heartIcon = isFav ? '❤️' : '🤍';
-                const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
-                favHTML += `
-                    <a href="/watch.html?slug=${encodeURIComponent(item.id)}" class="movie-card">
-                        <div class="thumb-wrapper">
-                            <img src="${escapeHTML(item.thumb)}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
-                            <div class="thumb-bottom-actions">
-                                <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb)}">${heartIcon}</div>
-                            </div>
-                        </div>
-                        <h3 class="movie-title">${escapeHTML(item.name)}</h3>
-                    </a>
-                `;
-            });
-            favoritesGrid.innerHTML = favHTML;
+        if (historyGrid) {
+            historyGrid.innerHTML = '<div class="empty-state">Lỗi khi tải lịch sử xem.</div>';
         }
-    } catch (error) {
-        console.error("Lỗi tải phim yêu thích:", error);
-        favoritesGrid.innerHTML = '<div class="empty-state">Lỗi khi tải danh sách yêu thích.</div>';
     }
 }
 

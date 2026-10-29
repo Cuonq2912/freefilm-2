@@ -1,41 +1,234 @@
-import { API_BASE, fetchOptions, resolveThumbUrl, EP_CHUNK_SIZE, buildProxiedThumbUrl, STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
+import {
+    API_BASE,
+    SITE_ORIGIN,
+    fetchOptions,
+    resolveThumbUrl,
+    EP_CHUNK_SIZE,
+    buildProxiedThumbUrl,
+    STORAGE_LAST_WATCHED,
+    STORAGE_HISTORY_PREFIX,
+    VALID_GENRES,
+    sanitizeCdnDomain,
+    safeCssUrl
+} from './constants.min.js';
 import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, showToast, sanitizeHTML, escapeHTML, makeDraggable } from './ui.min.js';
-import { db, doc, setDoc, deleteDoc, getDoc, collection, getDocs } from './firebase-config.min.js';
+import { db, doc, setDoc, deleteDoc, getDoc } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
+
 initSmartHeader();
 initBackToTop();
-const slug = new URLSearchParams(window.location.search).get('slug');
+
+function setRobotsMeta(content) {
+    let robotsEl = document.querySelector('meta[name="robots"]');
+    if (!robotsEl) {
+        robotsEl = document.createElement('meta');
+        robotsEl.name = 'robots';
+        document.head.appendChild(robotsEl);
+    }
+    robotsEl.content = content;
+}
+
+function extractMovieSlug() {
+    const pathMatch = window.location.pathname.match(/^\/phim\/([^/?#]+)/);
+    if (pathMatch && pathMatch[1]) {
+        try {
+            return decodeURIComponent(pathMatch[1]).trim();
+        } catch {
+            return '';
+        }
+    }
+    const querySlug = new URLSearchParams(window.location.search).get('slug');
+    return querySlug ? querySlug.trim() : '';
+}
+
+const rawExtractedSlug = extractMovieSlug();
+const slug = /^[a-zA-Z0-9_-]+$/.test(rawExtractedSlug) && rawExtractedSlug.length <= 200 ? rawExtractedSlug : '';
+
+if (slug && (window.location.pathname === '/watch.html' || window.location.pathname === '/watch')) {
+    window.history.replaceState(null, '', `/phim/${encodeURIComponent(slug)}`);
+}
+
+const btnFav = document.getElementById('btnFavorite');
+if (btnFav) {
+    btnFav.disabled = true;
+}
+
 if (!slug) {
+    setRobotsMeta('noindex, nofollow');
     const titleEl = document.getElementById('movieTitle');
     const descEl = document.getElementById('movieDesc');
     const serverSection = document.getElementById('serverSection');
     const playerWrapper = document.querySelector('.player-wrapper');
     if (titleEl) titleEl.innerText = "Lỗi đường dẫn! Không tìm thấy slug phim.";
-    if (descEl) descEl.innerHTML = "Vui lòng quay lại trang chủ và chọn phim khác nhé!";
+    if (descEl) descEl.innerText = "Vui lòng quay lại trang chủ và chọn phim khác nhé!";
     if (serverSection) serverSection.style.display = 'none';
     if (playerWrapper) playerWrapper.style.display = 'none';
 }
+
 const iframePlayer = document.getElementById('iframePlayer');
 const episodeListDiv = document.getElementById('episodeList');
 const serverListDiv = document.getElementById('serverList');
+let serversList = [];
+let currentServerIndex = 0;
 let currentEpList = [];
 let currentEpIndex = 0;
 let movieTrailerUrl = '';
 let currentMovieName = '';
 let currentMovieThumb = '';
-initSearch();
-document.querySelectorAll('.nav-item').forEach(item => {
-    item.onclick = () => {
-        window.location.href = `/?category=${item.dataset.slug}`;
+
+const PROGRESS_SAVE_INTERVAL_MS = 5000;
+let lastProgressWriteAt = 0;
+let isMetadataLoaded = false;
+let activeMetadataCleanup = null;
+let playRequestToken = 0;
+
+function readMovieProgress(movieSlug) {
+    if (!movieSlug) return null;
+    try {
+        const raw = localStorage.getItem(`${STORAGE_HISTORY_PREFIX}${movieSlug}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && Number.isInteger(parsed.ep) && parsed.ep >= 0) {
+            return {
+                ep: parsed.ep,
+                t: (typeof parsed.t === 'number' && Number.isFinite(parsed.t) && parsed.t >= 0) ? parsed.t : 0
+            };
+        }
+    } catch {
+        // Ignore legacy plain-string entries or restricted storage errors
+    }
+    return null;
+}
+
+function writeMovieProgress(movieSlug, epIndex, timeSeconds, force = false) {
+    if (!movieSlug || !Number.isInteger(epIndex) || epIndex < 0) return;
+    const now = Date.now();
+    if (!force && (now - lastProgressWriteAt < PROGRESS_SAVE_INTERVAL_MS)) return;
+    lastProgressWriteAt = now;
+    try {
+        const cleanSeconds = (typeof timeSeconds === 'number' && Number.isFinite(timeSeconds) && timeSeconds > 0)
+            ? Math.floor(timeSeconds)
+            : 0;
+        localStorage.setItem(
+            `${STORAGE_HISTORY_PREFIX}${movieSlug}`,
+            JSON.stringify({ ep: epIndex, t: cleanSeconds })
+        );
+    } catch {
+        // Ignore QuotaExceededError or private mode storage restrictions
+    }
+}
+
+function openSafeExternalUrl(rawUrl) {
+    if (!rawUrl) return;
+    try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol === 'https:') {
+            window.open(parsed.href, '_blank', 'noopener,noreferrer');
+        } else {
+            showToast('Liên kết không an toàn đã bị chặn!', 'warning');
+        }
+    } catch {
+        showToast('Liên kết không hợp lệ!', 'warning');
+    }
+}
+
+function getSafeEmbedUrl(rawUrl) {
+    if (!rawUrl) return 'about:blank';
+    try {
+        const parsed = new URL(rawUrl);
+        return parsed.protocol === 'https:' ? parsed.href : 'about:blank';
+    } catch {
+        return 'about:blank';
+    }
+}
+
+function buildMovieSchemaPayload(movie, canonicalUrl, posterUrl, shortDesc, extraActors = []) {
+    const movieSchema = {
+        "@context": "https://schema.org",
+        "@type": "Movie",
+        "url": canonicalUrl,
+        "name": movie.name
     };
-});
+    if (movie.origin_name) {
+        movieSchema.alternateName = movie.origin_name;
+    }
+    if (posterUrl) {
+        movieSchema.image = posterUrl;
+    }
+    if (shortDesc) {
+        movieSchema.description = shortDesc;
+    }
+    if (movie.year && /^\d{4}$/.test(String(movie.year))) {
+        movieSchema.datePublished = String(movie.year);
+    }
+    if (Array.isArray(movie.category)) {
+        const genres = movie.category
+            .map(c => c && c.name ? String(c.name).trim() : '')
+            .filter(Boolean);
+        if (genres.length > 0) {
+            movieSchema.genre = genres;
+        }
+    }
+    if (Array.isArray(movie.director)) {
+        const realDirectors = movie.director
+            .map(d => String(d || '').trim())
+            .filter(d => d && d.toLowerCase() !== 'đang cập nhật');
+        if (realDirectors.length > 0) {
+            movieSchema.director = realDirectors.map(name => ({ "@type": "Person", "name": name }));
+        }
+    }
+    const rawActors = (Array.isArray(extraActors) && extraActors.length > 0)
+        ? extraActors
+        : (Array.isArray(movie.actor) ? movie.actor : []);
+    const realActors = rawActors
+        .map(a => String(a || '').trim())
+        .filter(a => a && a.toLowerCase() !== 'đang cập nhật');
+    if (realActors.length > 0) {
+        movieSchema.actor = realActors.slice(0, 20).map(name => ({ "@type": "Person", "name": name }));
+    }
+
+    const breadcrumbSchema = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Trang chủ",
+                "item": `${SITE_ORIGIN}/`
+            },
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": movie.name,
+                "item": canonicalUrl
+            }
+        ]
+    };
+
+    return [movieSchema, breadcrumbSchema];
+}
+
+function injectJsonLdSchema(payload) {
+    let scriptSchema = document.getElementById('seo-schema');
+    if (!scriptSchema) {
+        scriptSchema = document.createElement('script');
+        scriptSchema.id = 'seo-schema';
+        scriptSchema.type = 'application/ld+json';
+        document.head.appendChild(scriptSchema);
+    }
+    scriptSchema.textContent = JSON.stringify(payload);
+}
+
+initSearch();
+
 const btnTrailer = document.getElementById('btnTrailer');
 const btnPrevEp = document.getElementById('btnPrevEp');
 const btnNextEp = document.getElementById('btnNextEp');
 if (btnTrailer) {
     btnTrailer.onclick = () => {
         if (movieTrailerUrl) {
-            window.open(movieTrailerUrl, '_blank');
+            openSafeExternalUrl(movieTrailerUrl);
         } else {
             showToast('Phim này chưa có Trailer!', 'warning');
         }
@@ -57,37 +250,74 @@ if (btnNextEp) {
         }
     };
 }
+
 let player = null;
 let hls = null;
 let playerInitPromise = null;
-function loadScript(src) {
+
+function cleanupHlsAndVideo() {
+    isMetadataLoaded = false;
+    if (activeMetadataCleanup) {
+        activeMetadataCleanup();
+        activeMetadataCleanup = null;
+    }
+    if (hls) {
+        try { hls.destroy(); } catch { }
+        hls = null;
+    }
+    const videoElement = document.getElementById('myPlayer');
+    if (videoElement) {
+        try { videoElement.pause(); } catch { }
+        videoElement.removeAttribute('src');
+        try { videoElement.load(); } catch { }
+    }
+}
+
+const PLYR_CSS_URL = 'https://cdn.plyr.io/3.7.8/plyr.css';
+const PLYR_CSS_SRI = 'sha384-FDFJN4eDoTbFzL8KHLAOmtAicPaFc44D0JrdAwgO91ZDgGmAHrcpMWLCwTxBSVI7';
+const PLYR_JS_URL = 'https://cdn.plyr.io/3.7.8/plyr.polyfilled.js';
+const PLYR_JS_SRI = 'sha384-5sFtjkYC6dakcOUFuxVZ++Jv0U/CI+tM55PY+p/wi9vBpjvgY8/FTbDb5DRFMdqb';
+const HLS_JS_URL = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js';
+const HLS_JS_SRI = 'sha384-V5ruNBgmYcC3SJRUQeNykAAAgde5gOFq/Hu0CZj7bygDP0yRIhkvX8+w0u/7mRvr';
+
+function loadScript(src, integrity) {
     return new Promise((resolve, reject) => {
-        const escapedSrc = src.replace(/"/g, '\\"');
-        if (document.querySelector(`script[src="${escapedSrc}"]`)) return resolve();
+        const existing = Array.from(document.scripts).find(s => s.src === src);
+        if (existing) return resolve();
         const script = document.createElement('script');
         script.src = src;
+        if (integrity) {
+            script.integrity = integrity;
+            script.crossOrigin = 'anonymous';
+        }
         script.onload = resolve;
         script.onerror = reject;
         document.head.appendChild(script);
     });
 }
-function loadStyle(href) {
-    const escapedHref = href.replace(/"/g, '\\"');
-    if (document.querySelector(`link[href="${escapedHref}"]`)) return;
+
+function loadStyle(href, integrity) {
+    const existing = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(l => l.href === href);
+    if (existing) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
+    if (integrity) {
+        link.integrity = integrity;
+        link.crossOrigin = 'anonymous';
+    }
     document.head.appendChild(link);
 }
+
 function initPlayerIfNeeded() {
     if (player) return Promise.resolve();
     if (playerInitPromise) return playerInitPromise;
 
     playerInitPromise = (async () => {
-        loadStyle('https://cdn.plyr.io/3.7.8/plyr.css');
+        loadStyle(PLYR_CSS_URL, PLYR_CSS_SRI);
         await Promise.all([
-            loadScript('https://cdn.plyr.io/3.7.8/plyr.polyfilled.js'),
-            loadScript('https://cdn.jsdelivr.net/npm/hls.js@1')
+            loadScript(PLYR_JS_URL, PLYR_JS_SRI),
+            loadScript(HLS_JS_URL, HLS_JS_SRI)
         ]);
         const videoElement = document.getElementById('myPlayer');
         if (!videoElement) {
@@ -115,15 +345,16 @@ function initPlayerIfNeeded() {
             const plyrContainer = document.querySelector('.plyr');
             if (plyrContainer && !document.querySelector('.plyr-logo')) {
                 const logoImg = document.createElement('img');
-                logoImg.src = 'assets/logo.webp';
+                logoImg.src = '/assets/logo.webp';
                 logoImg.alt = 'FreeFilm Watermark';
                 logoImg.className = 'plyr-logo';
                 plyrContainer.appendChild(logoImg);
             }
         });
         player.on('timeupdate', () => {
+            if (!isMetadataLoaded) return;
             if (player.currentTime > 5) {
-                localStorage.setItem(`freefilm_time_${slug}_${currentEpIndex}`, player.currentTime);
+                writeMovieProgress(slug, currentEpIndex, player.currentTime, false);
             }
             if (!currentEpList || currentEpList.length <= 1 || currentEpIndex >= currentEpList.length - 1) return;
             const timeLeft = player.duration - player.currentTime;
@@ -146,57 +377,184 @@ function initPlayerIfNeeded() {
                 if (nextBtnOverlay) nextBtnOverlay.style.display = 'none';
             }
         });
-    })();
+    })().catch((err) => {
+        playerInitPromise = null;
+        throw err;
+    });
     return playerInitPromise;
 }
+
 async function saveLastWatched() {
-    if (!currentMovieName) return;
+    if (!currentMovieName || !slug) return;
     const lastWatched = {
-        slug: slug,
-        name: currentMovieName,
-        thumb: currentMovieThumb,
-        epName: currentEpList[currentEpIndex]?.name || '',
+        slug: String(slug),
+        name: String(currentMovieName).slice(0, 500),
+        thumb: /^https:\/\//.test(currentMovieThumb) ? String(currentMovieThumb).slice(0, 1000) : '',
+        epName: String(currentEpList[currentEpIndex]?.name || '').slice(0, 100),
         timestamp: Date.now()
     };
-    localStorage.setItem(STORAGE_LAST_WATCHED, JSON.stringify(lastWatched));
+    try {
+        localStorage.setItem(STORAGE_LAST_WATCHED, JSON.stringify(lastWatched));
+    } catch {
+        // Ignore storage quota/restriction errors
+    }
 
     const user = getCurrentUser();
     if (user) {
         try {
             const historyRef = doc(db, `users/${user.uid}/history`, slug);
-            await setDoc(historyRef, lastWatched, { merge: true });
-
-            const colRef = collection(db, `users/${user.uid}/history`);
-            const snapshot = await getDocs(colRef);
-            if (snapshot.size > 18) {
-                let historyList = [];
-                snapshot.forEach(d => historyList.push({ id: d.id, ...d.data() }));
-                historyList.sort((a, b) => b.timestamp - a.timestamp);
-                const toDelete = historyList.slice(18);
-                const deletePromises = toDelete.map(oldItem => deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)));
-                await Promise.all(deletePromises);
-            }
+            await setDoc(historyRef, lastWatched);
         } catch (err) {
             console.error(err);
         }
     }
 }
+
+function selectServer(serverIndex, preferredEpIndex = currentEpIndex) {
+    if (!serversList[serverIndex]) return;
+    currentServerIndex = serverIndex;
+    currentEpList = Array.isArray(serversList[serverIndex]?.server_data) ? serversList[serverIndex].server_data : [];
+
+    if (serverListDiv) {
+        Array.from(serverListDiv.children).forEach((btn, idx) => {
+            btn.classList.toggle('active', idx === serverIndex);
+            btn.style.background = '';
+            btn.style.color = '';
+        });
+    }
+
+    if (episodeListDiv) episodeListDiv.innerHTML = '';
+    const oldRangeDiv = document.getElementById('rangeSelector');
+    if (oldRangeDiv) oldRangeDiv.remove();
+
+    if (currentEpList.length === 0) {
+        if (episodeListDiv) episodeListDiv.innerHTML = '<p>Chưa cập nhật link xem.</p>';
+        return;
+    }
+
+    const targetIndex = Math.min(Math.max(0, preferredEpIndex), currentEpList.length - 1);
+
+    function renderChunk(startIndex) {
+        if (!episodeListDiv) return;
+        episodeListDiv.innerHTML = '';
+        const endIndex = Math.min(startIndex + EP_CHUNK_SIZE, currentEpList.length);
+        for (let i = startIndex; i < endIndex; i++) {
+            const tap = currentEpList[i];
+            const btn = document.createElement('button');
+            btn.className = `ep-btn${i === currentEpIndex ? ' active' : ''}`;
+            btn.innerText = tap?.name || `Tập ${i + 1}`;
+            btn.onclick = () => {
+                playVideo(i);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+            episodeListDiv.appendChild(btn);
+        }
+    }
+
+    if (currentEpList.length > EP_CHUNK_SIZE && episodeListDiv && episodeListDiv.parentNode) {
+        const rangeDiv = document.createElement('div');
+        rangeDiv.id = 'rangeSelector';
+        for (let i = 0; i < currentEpList.length; i += EP_CHUNK_SIZE) {
+            const end = Math.min(i + EP_CHUNK_SIZE, currentEpList.length);
+            const btnRange = document.createElement('button');
+            btnRange.className = 'ep-btn';
+            const firstEpName = currentEpList[i]?.name || (i + 1);
+            const lastEpName = currentEpList[end - 1]?.name || end;
+            btnRange.innerText = `${firstEpName} - ${lastEpName}`;
+            btnRange.onclick = () => {
+                rangeDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+                btnRange.classList.add('active');
+                renderChunk(i);
+                rangeDiv.scrollTo({ left: btnRange.offsetLeft, behavior: 'smooth' });
+            };
+            rangeDiv.appendChild(btnRange);
+            if (targetIndex >= i && targetIndex < end) {
+                btnRange.classList.add('active');
+            }
+        }
+        episodeListDiv.parentNode.insertBefore(rangeDiv, episodeListDiv);
+        makeDraggable(rangeDiv);
+        const activeRangeBtn = rangeDiv.querySelector('.active');
+        if (activeRangeBtn) {
+            setTimeout(() => {
+                rangeDiv.scrollTo({ left: activeRangeBtn.offsetLeft, behavior: 'smooth' });
+            }, 50);
+        }
+    }
+
+    const initialStart = Math.floor(targetIndex / EP_CHUNK_SIZE) * EP_CHUNK_SIZE;
+    renderChunk(initialStart);
+    playVideo(targetIndex);
+}
+
+function attemptAutoFallbackToSv2(failedEpIndex) {
+    const currentServer = serversList[currentServerIndex];
+    let fallbackIdx = serversList.findIndex((srv, idx) =>
+        idx !== currentServerIndex &&
+        srv?.server_kind === 'sv2' &&
+        srv?.audio_type === currentServer?.audio_type &&
+        Array.isArray(srv?.server_data) &&
+        srv.server_data.length > 0
+    );
+    if (fallbackIdx === -1) {
+        fallbackIdx = serversList.findIndex((srv, idx) =>
+            idx !== currentServerIndex &&
+            srv?.server_kind === 'sv2' &&
+            Array.isArray(srv?.server_data) &&
+            srv.server_data.length > 0
+        );
+    }
+
+    if (fallbackIdx !== -1) {
+        showToast('SV1 đang quá tải hoặc lỗi luồng phát, tự động chuyển sang SV2 cho bạn nhé!', 'warning', 4500);
+        selectServer(fallbackIdx, failedEpIndex);
+        return true;
+    }
+    return false;
+}
+
 async function playVideo(index) {
-    let nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
-    if (nextBtnOverlay) nextBtnOverlay.style.display = 'none';
-    currentEpIndex = index;
     const epData = currentEpList[index];
     if (!epData) return;
-    const fallback = document.querySelector('.iframe-fallback');
-    let chunkStart = Math.floor(index / EP_CHUNK_SIZE) * EP_CHUNK_SIZE;
+
+    const token = ++playRequestToken;
+    isMetadataLoaded = false;
+    if (activeMetadataCleanup) {
+        activeMetadataCleanup();
+        activeMetadataCleanup = null;
+    }
+
+    const nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
+    if (nextBtnOverlay) nextBtnOverlay.style.display = 'none';
+
+    const savedProgress = readMovieProgress(slug);
+    const resumeSeconds = (savedProgress && savedProgress.ep === index) ? savedProgress.t : 0;
+
+    currentEpIndex = index;
+    writeMovieProgress(slug, index, resumeSeconds, true);
+
+    const chunkStart = Math.floor(index / EP_CHUNK_SIZE) * EP_CHUNK_SIZE;
     const rangeDiv = document.getElementById('rangeSelector');
     if (rangeDiv) {
-        let chunkIndex = Math.floor(index / EP_CHUNK_SIZE);
-        let rangeBtn = rangeDiv.children[chunkIndex];
+        const chunkIndex = Math.floor(index / EP_CHUNK_SIZE);
+        const rangeBtn = rangeDiv.children[chunkIndex];
         if (rangeBtn && !rangeBtn.classList.contains('active')) {
             rangeBtn.click();
         }
     }
+    if (episodeListDiv) {
+        episodeListDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+        const buttonIndexInChunk = index - chunkStart;
+        const currentButtonEl = episodeListDiv.children[buttonIndexInChunk];
+        if (currentButtonEl) currentButtonEl.classList.add('active');
+    }
+    if (btnPrevEp) btnPrevEp.disabled = (index === 0);
+    if (btnNextEp) btnNextEp.disabled = (index >= currentEpList.length - 1);
+
+    saveLastWatched();
+
+    const fallback = document.querySelector('.iframe-fallback');
+
     if (epData.link_m3u8) {
         if (fallback) {
             fallback.style.display = 'flex';
@@ -205,28 +563,46 @@ async function playVideo(index) {
         try {
             await initPlayerIfNeeded();
         } catch (e) {
-            console.error('Player init failed, falling back to iframe:', e);
-            if (epData.link_embed) {
+            if (token !== playRequestToken) return;
+            console.error('Player init failed, falling back to SV2/iframe:', e);
+            cleanupHlsAndVideo();
+            if (attemptAutoFallbackToSv2(index)) {
+                return;
+            }
+            const safeEmbed = getSafeEmbedUrl(epData.link_embed);
+            if (safeEmbed !== 'about:blank' && iframePlayer) {
                 if (fallback) fallback.style.display = 'flex';
                 iframePlayer.style.display = 'block';
-                iframePlayer.src = /^https?:\/\//.test(epData.link_embed) ? epData.link_embed : 'about:blank';
-                iframePlayer.onload = () => { if (fallback) fallback.style.display = 'none'; };
+                iframePlayer.onload = () => {
+                    if (token !== playRequestToken) return;
+                    if (fallback) fallback.style.display = 'none';
+                };
+                iframePlayer.src = safeEmbed;
                 return;
             }
             showToast('Không thể khởi tạo trình phát. Vui lòng thử lại!', 'error');
             if (fallback) fallback.style.display = 'none';
             return;
         }
+
+        if (token !== playRequestToken) return;
+
         if (fallback) {
             fallback.style.display = 'none';
             fallback.innerText = 'Chờ xíu đi, sắp xem được rồi...';
         }
         const plyrWrapper = document.querySelector('.plyr');
         const videoElement = document.getElementById('myPlayer');
-        iframePlayer.style.display = 'none';
+        if (!videoElement) return;
+
+        if (iframePlayer) {
+            iframePlayer.onload = null;
+            iframePlayer.style.display = 'none';
+            iframePlayer.src = 'about:blank';
+        }
         if (plyrWrapper) plyrWrapper.style.display = 'block';
         videoElement.style.display = 'block';
-        iframePlayer.src = 'about:blank';
+
         let epBadge = document.getElementById('plyrEpBadge');
         if (!epBadge && plyrWrapper) {
             epBadge = document.createElement('div');
@@ -235,65 +611,96 @@ async function playVideo(index) {
             plyrWrapper.appendChild(epBadge);
         }
         if (epBadge) {
-            epBadge.innerText = `Đang phát: ${epData.name}`;
+            epBadge.innerText = `Đang phát: ${epData.name || `Tập ${index + 1}`}`;
         }
-        if (Hls.isSupported()) {
-            if (hls) hls.destroy();
-            hls = new Hls();
-            hls.loadSource(epData.link_m3u8);
-            hls.attachMedia(videoElement);
-            hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                const savedTime = localStorage.getItem(`freefilm_time_${slug}_${index}`);
-                if (savedTime && parseFloat(savedTime) > 5) {
-                    videoElement.currentTime = parseFloat(savedTime);
+
+        cleanupHlsAndVideo();
+
+        const attachMetadataGuard = () => {
+            const onLoadedMetadata = () => {
+                videoElement.removeEventListener('loadedmetadata', onLoadedMetadata);
+                activeMetadataCleanup = null;
+                if (token !== playRequestToken) return;
+                if (resumeSeconds > 5) {
+                    const maxSeek = Number.isFinite(videoElement.duration) && videoElement.duration > 5
+                        ? Math.max(0, videoElement.duration - 2)
+                        : resumeSeconds;
+                    const targetSeek = Math.min(resumeSeconds, maxSeek);
+                    if (targetSeek > 5) {
+                        try { videoElement.currentTime = targetSeek; } catch { }
+                    }
                 }
+                isMetadataLoaded = true;
+            };
+            activeMetadataCleanup = () => videoElement.removeEventListener('loadedmetadata', onLoadedMetadata);
+            videoElement.addEventListener('loadedmetadata', onLoadedMetadata);
+        };
+
+        if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+            attachMetadataGuard();
+            const hlsInstance = new Hls();
+            hls = hlsInstance;
+            hlsInstance.loadSource(epData.link_m3u8);
+            hlsInstance.attachMedia(videoElement);
+            hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                if (token !== playRequestToken || hls !== hlsInstance) return;
                 videoElement.play().catch(() => { });
             });
-            hls.on(Hls.Events.ERROR, (event, data) => {
-                if (data.fatal) {
-                    showToast('Server M3U8 đang quá tải hoặc link hỏng. Hãy chọn Server 2 để xem tạm nhé 🥲', 'error', 5000);
-                    hls.destroy();
+            hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                if (token !== playRequestToken || hls !== hlsInstance) return;
+                if (data && data.fatal) {
+                    cleanupHlsAndVideo();
+                    if (!attemptAutoFallbackToSv2(index)) {
+                        showToast('Server M3U8 đang quá tải hoặc link hỏng. Vui lòng thử lại sau nhé 🥲', 'error', 5000);
+                    }
                 }
             });
         } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
+            attachMetadataGuard();
             videoElement.src = epData.link_m3u8;
-            videoElement.addEventListener('loadedmetadata', () => {
-                const savedTime = localStorage.getItem(`freefilm_time_${slug}_${index}`);
-                if (savedTime && parseFloat(savedTime) > 5) {
-                    videoElement.currentTime = parseFloat(savedTime);
-                }
-            }, { once: true });
             videoElement.play().catch(() => { });
+        } else {
+            if (!attemptAutoFallbackToSv2(index)) {
+                showToast('Trình duyệt không hỗ trợ phát luồng M3U8 này.', 'error');
+            }
         }
-        localStorage.setItem(`${STORAGE_HISTORY_PREFIX}${slug}`, epData.link_m3u8);
-    }
-    else {
-        if (player) player.pause();
+    } else {
+        if (player) {
+            try { player.pause(); } catch { }
+        }
+        cleanupHlsAndVideo();
+
         const plyrWrapper = document.querySelector('.plyr');
         const videoElement = document.getElementById('myPlayer');
         if (plyrWrapper) plyrWrapper.style.display = 'none';
         if (videoElement) videoElement.style.display = 'none';
-        iframePlayer.style.display = 'block';
-        if (fallback) fallback.style.display = 'flex';
-        iframePlayer.src = /^https?:\/\//.test(epData.link_embed) ? epData.link_embed : 'about:blank';
-        iframePlayer.onload = () => { if (fallback) fallback.style.display = 'none'; };
-        localStorage.setItem(`${STORAGE_HISTORY_PREFIX}${slug}`, epData.link_embed);
+        if (iframePlayer) {
+            iframePlayer.style.display = 'block';
+            if (fallback) {
+                fallback.style.display = 'flex';
+                fallback.innerText = 'Chờ xíu đi, sắp xem được rồi...';
+            }
+            iframePlayer.onload = () => {
+                if (token !== playRequestToken) return;
+                if (fallback) fallback.style.display = 'none';
+            };
+            iframePlayer.src = getSafeEmbedUrl(epData.link_embed);
+        }
     }
-    saveLastWatched();
-    episodeListDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
-    let buttonIndexInChunk = index - chunkStart;
-    let currentButtonEl = episodeListDiv.children[buttonIndexInChunk];
-    if (currentButtonEl) currentButtonEl.classList.add('active');
-    if (btnPrevEp) btnPrevEp.disabled = (index === 0);
-    if (btnNextEp) btnNextEp.disabled = (index === currentEpList.length - 1);
 }
+
 async function fetchRelatedMovies(catSlug) {
+    if (!catSlug || !VALID_GENRES.has(catSlug)) {
+        const relGrid = document.getElementById('relatedMoviesGrid');
+        if (relGrid) relGrid.innerHTML = '';
+        return;
+    }
     try {
-        const res = await fetch(`${API_BASE}/v1/api/the-loai/${catSlug}?page=1`, fetchOptions).then(r => r.json());
+        const res = await fetch(`${API_BASE}/v1/api/the-loai/${encodeURIComponent(catSlug)}?page=1`, fetchOptions).then(r => r.json());
         let items = res.data?.items || res.items || [];
         let related = items.filter(m => m.slug !== slug);
         related = related.sort(() => 0.5 - Math.random()).slice(0, 6);
-        let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
+        const imgDomain = sanitizeCdnDomain(res.data?.APP_DOMAIN_CDN_IMAGE);
         related = related.map(m => {
             let thumb = m.poster_url || m.thumb_url || '';
             m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
@@ -306,82 +713,82 @@ async function fetchRelatedMovies(catSlug) {
         if (relGrid) relGrid.innerHTML = '<p style="color:#aaa; text-align:center; width:100%;">Tạm thời không tải được gợi ý 🥲</p>';
     }
 }
+
 async function fetchDetail() {
     if (!slug) {
-        document.getElementById('movieTitle').innerText = "Lỗi đường dẫn!";
+        setRobotsMeta('noindex, nofollow');
+        const titleEl = document.getElementById('movieTitle');
+        if (titleEl) titleEl.innerText = "Lỗi đường dẫn!";
         return;
     }
+    const encodedSlug = encodeURIComponent(slug);
+    const canonicalUrl = `${SITE_ORIGIN}/phim/${encodedSlug}`;
     try {
-        const resPhim = await fetch(`${API_BASE}/phim/${slug}`, fetchOptions).then(r => r.json());
-        const dataObj = resPhim.data || resPhim;
-        const movie = dataObj.item || dataObj.movie;
-        if (movie) {
-            document.title = `FreeFilm - Đang xem: ${movie.name}`;
+        const resPhim = await fetch(`${API_BASE}/phim/${encodedSlug}`, fetchOptions).then(r => r.json());
+        const dataObj = resPhim?.data || resPhim || {};
+        const movie = (resPhim && resPhim.status === false) ? null : (dataObj?.item || dataObj?.movie || null);
+        if (movie && movie.name) {
+            setRobotsMeta('index, follow');
+            const pageTitle = `${movie.name}${movie.year ? ` (${movie.year})` : ''} - Xem Phim Online | FreeFilm`;
+            document.title = pageTitle;
             document.getElementById('movieTitle').innerText = movie.name;
-            let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
+            const imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
             let detailThumb = movie.poster_url || movie.thumb_url || '';
             detailThumb = buildProxiedThumbUrl(detailThumb, imgDomain);
-            document.getElementById('movieDetailThumb').src = detailThumb;
+            const detailThumbEl = document.getElementById('movieDetailThumb');
+            if (detailThumbEl) {
+                detailThumbEl.src = detailThumb || '/assets/icon.webp';
+                detailThumbEl.alt = movie.name;
+            }
             currentMovieName = movie.name;
             currentMovieThumb = detailThumb;
+            if (btnFav) {
+                btnFav.disabled = false;
+            }
+            checkFavoriteStatus();
+
             const backdropEl = document.getElementById('watchBackdrop');
             if (backdropEl && detailThumb) {
-                backdropEl.style.backgroundImage = `url('${detailThumb}')`;
+                backdropEl.style.backgroundImage = `url('${safeCssUrl(detailThumb)}')`;
                 backdropEl.classList.add('loaded');
             }
+            const resolvedBackdrop = resolveThumbUrl(movie.thumb_url || movie.poster_url || '', imgDomain);
+            const ogImage1200 = resolvedBackdrop
+                ? `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`
+                : `${SITE_ORIGIN}/assets/og-image.png`;
+
             const metaDesc = document.querySelector('meta[name="description"]');
             const ogTitle = document.querySelector('meta[property="og:title"]');
             const ogDesc = document.querySelector('meta[property="og:description"]');
             const ogImage = document.querySelector('meta[property="og:image"]');
             const ogUrl = document.querySelector('meta[property="og:url"]');
             let cleanDesc = movie.content ? movie.content.replace(/<[^>]*>?/gm, '').trim() : '';
-            let shortDesc = cleanDesc ? (cleanDesc.length > 150 ? cleanDesc.substring(0, 150) + '...' : cleanDesc) : `Xem phim ${movie.name} miễn phí, cực mượt tại FreeFilm.`;
+            let shortDesc = cleanDesc
+                ? (cleanDesc.length > 155 ? cleanDesc.substring(0, 155) + '...' : cleanDesc)
+                : `Xem phim ${movie.name} online miễn phí chất lượng cao tại FreeFilm.`;
             if (metaDesc) metaDesc.content = shortDesc;
-            if (ogTitle) ogTitle.content = `Đang xem: ${movie.name} - FreeFilm`;
+            if (ogTitle) ogTitle.content = pageTitle;
             if (ogDesc) ogDesc.content = shortDesc;
-            if (ogImage) ogImage.content = detailThumb;
-            if (ogUrl) ogUrl.content = window.location.href;
+            if (ogImage) ogImage.content = ogImage1200;
+            if (ogUrl) ogUrl.content = canonicalUrl;
             let canonicalEl = document.querySelector('link[rel="canonical"]');
-            if (canonicalEl) canonicalEl.href = window.location.href;
-            movieTrailerUrl = movie.trailer_url || '';
-            const oldSchema = document.getElementById('seo-schema');
-            if (oldSchema) oldSchema.remove();
-            const schemaData = {
-                "@context": "https://schema.org",
-                "@type": "Movie",
-                "name": movie.name,
-                "image": detailThumb,
-                "description": shortDesc,
-                "dateCreated": movie.year ? movie.year.toString() : "",
-                "director": {
-                    "@type": "Person",
-                    "name": (movie.director && movie.director.length > 0) ? movie.director.join(', ') : "Đang cập nhật"
-                }
-            };
-            let schemaScore = parseFloat(movie.tmdb?.vote_average || 0);
-            if (schemaScore > 0) {
-                let ratingCount = movie.tmdb?.vote_count || 0;
-                if (ratingCount > 0) {
-                    schemaData.aggregateRating = {
-                        "@type": "AggregateRating",
-                        "ratingValue": schemaScore,
-                        "bestRating": "10",
-                        "ratingCount": ratingCount
-                    };
-                }
+            if (!canonicalEl) {
+                canonicalEl = document.createElement('link');
+                canonicalEl.rel = 'canonical';
+                document.head.appendChild(canonicalEl);
             }
-            const scriptSchema = document.createElement('script');
-            scriptSchema.id = 'seo-schema';
-            scriptSchema.type = 'application/ld+json';
-            scriptSchema.text = JSON.stringify(schemaData);
-            document.head.appendChild(scriptSchema);
+            canonicalEl.href = canonicalUrl;
+
+            movieTrailerUrl = movie.trailer_url || '';
+            injectJsonLdSchema(buildMovieSchemaPayload(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc));
+
             let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
             document.getElementById('movieTmdbScore').innerHTML = `⭐ Điểm đánh giá: <strong>${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}</strong>`;
             document.getElementById('movieMetaInfo').innerHTML = `
                 <div><span>Tên gốc:</span> ${escapeHTML(movie.origin_name || 'Đang cập nhật')}</div>
-                ${movie.alternative_names && movie.alternative_names.length > 0 ? `<div><span>Tên khác:</span> ${escapeHTML(movie.alternative_names.join(', '))}</div>` : ''}
+                ${Array.isArray(movie.alternative_names) && movie.alternative_names.length > 0 ? `<div><span>Tên khác:</span> ${escapeHTML(movie.alternative_names.join(', '))}</div>` : ''}
                 <div><span>Đạo diễn:</span> ${escapeHTML(Array.isArray(movie.director) && movie.director.some(d => d) ? movie.director.filter(Boolean).join(', ') : 'Đang cập nhật')}</div>
-                <div><span>Quốc gia:</span> ${escapeHTML(Array.isArray(movie.country) && movie.country.some(c => c.name) ? movie.country.filter(c => c.name).map(c => c.name).join(', ') : 'Đang cập nhật')}</div>
+                <div><span>Quốc gia:</span> ${escapeHTML(Array.isArray(movie.country) && movie.country.some(c => c?.name) ? movie.country.filter(c => c?.name).map(c => c.name).join(', ') : 'Đang cập nhật')}</div>
                 <div><span>Năm phát hành:</span> ${escapeHTML(movie.year || 'Đang cập nhật')}</div>
                 <div><span>Thời lượng:</span> ${escapeHTML(movie.time || 'Đang cập nhật')}</div>
                 <div><span>Tập:</span> ${escapeHTML(movie.episode_current || '?')} / ${escapeHTML(movie.episode_total || '?')}</div>
@@ -390,147 +797,149 @@ async function fetchDetail() {
             `;
             document.getElementById('movieDesc').innerHTML = sanitizeHTML(movie.content) || "Chưa có mô tả chi tiết.";
 
-            let isTrailerOnly = movie.episode_current && movie.episode_current.toLowerCase().includes('trailer');
+            const isTrailerOnly = typeof movie?.episode_current === 'string' && movie.episode_current.toLowerCase().includes('trailer');
             if (isTrailerOnly) {
                 showToast("Phim này hiện tại mới chỉ có trailer, bạn thông cảm nhé!", "info", 6000);
             }
 
-            let episodesArray = movie.episodes || resPhim.episodes;
-            if (episodesArray && episodesArray.length > 0) {
-                let newServers = [];
-                episodesArray.forEach(server => {
-                    let typeName = server.server_name.toLowerCase().includes('thuyết minh') ? 'Thuyết Minh' : 'Vietsub';
-                    newServers.push({ server_name: `SV1 ${typeName}`, server_data: server.server_data.map(ep => ({ name: ep.name, link_embed: "", link_m3u8: ep.link_m3u8 })) });
-                    newServers.push({ server_name: `SV2 ${typeName}`, server_data: server.server_data.map(ep => ({ name: ep.name, link_embed: ep.link_embed, link_m3u8: "" })) });
-                });
-                episodesArray = newServers;
-            }
-            if (!episodesArray || episodesArray.length === 0) {
-                episodeListDiv.innerHTML = '<p>Chưa cập nhật link xem.</p>';
-            } else {
-                function renderEpisodes(serverIndex) {
-                    episodeListDiv.innerHTML = '';
-                    currentEpList = episodesArray[serverIndex].server_data || [];
-                    const savedEp = localStorage.getItem(`${STORAGE_HISTORY_PREFIX}${slug}`);
-                    let oldRangeDiv = document.getElementById('rangeSelector');
-                    if (oldRangeDiv) oldRangeDiv.remove();
-                    let targetIndex = currentEpIndex >= currentEpList.length ? 0 : currentEpIndex;
-                    let historyIndex = currentEpList.findIndex(tap => savedEp && (tap.link_embed === savedEp || tap.link_m3u8 === savedEp));
-                    if (historyIndex !== -1) targetIndex = historyIndex;
-                    function renderChunk(startIndex) {
-                        episodeListDiv.innerHTML = '';
-                        let endIndex = Math.min(startIndex + EP_CHUNK_SIZE, currentEpList.length);
-                        for (let i = startIndex; i < endIndex; i++) {
-                            let tap = currentEpList[i];
-                            const btn = document.createElement('button');
-                            btn.className = 'ep-btn';
-                            btn.innerText = tap.name || `Tập ${i + 1}`;
-                            btn.onclick = () => { playVideo(i); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-                            episodeListDiv.appendChild(btn);
-                        }
-                    }
-                    if (currentEpList.length > EP_CHUNK_SIZE) {
-                        const rangeDiv = document.createElement('div');
-                        rangeDiv.id = 'rangeSelector';
-                        for (let i = 0; i < currentEpList.length; i += EP_CHUNK_SIZE) {
-                            let end = Math.min(i + EP_CHUNK_SIZE, currentEpList.length);
-                            let btnRange = document.createElement('button');
-                            btnRange.className = 'ep-btn';
-                            let firstEpName = currentEpList[i].name || (i + 1);
-                            let lastEpName = currentEpList[end - 1].name || end;
-                            btnRange.innerText = `${firstEpName} - ${lastEpName}`;
-                            btnRange.onclick = () => {
-                                rangeDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
-                                btnRange.classList.add('active');
-                                renderChunk(i);
-                                rangeDiv.scrollTo({ left: btnRange.offsetLeft, behavior: 'smooth' });
-                            };
-                            rangeDiv.appendChild(btnRange);
-                            if (targetIndex >= i && targetIndex < end) {
-                                btnRange.classList.add('active');
-                            }
-                        }
-                        episodeListDiv.parentNode.insertBefore(rangeDiv, episodeListDiv);
-                        makeDraggable(rangeDiv);
-                        let activeRangeBtn = rangeDiv.querySelector('.active');
-                        if (activeRangeBtn) {
-                            setTimeout(() => {
-                                rangeDiv.scrollTo({ left: activeRangeBtn.offsetLeft, behavior: 'smooth' });
-                            }, 50);
-                        }
-                    }
-                    let initialStart = Math.floor(targetIndex / EP_CHUNK_SIZE) * EP_CHUNK_SIZE;
-                    renderChunk(initialStart);
-                    const targetBtn = episodeListDiv.children[targetIndex - initialStart];
-                    if (targetBtn) playVideo(targetIndex);
+            const rawEpisodes = Array.isArray(movie?.episodes)
+                ? movie.episodes
+                : (Array.isArray(resPhim?.episodes) ? resPhim.episodes : []);
+
+            const builtServers = [];
+            rawEpisodes.forEach(server => {
+                const rawServerData = Array.isArray(server?.server_data) ? server.server_data : [];
+                if (rawServerData.length === 0) return;
+
+                const rawServerName = String(server?.server_name || '').toLowerCase();
+                const typeName = rawServerName.includes('thuyết minh')
+                    ? 'Thuyết Minh'
+                    : (rawServerName.includes('lồng tiếng') ? 'Lồng Tiếng' : 'Vietsub');
+
+                const m3u8Data = rawServerData
+                    .filter(ep => Boolean(ep?.link_m3u8 && String(ep.link_m3u8).trim()))
+                    .map(ep => ({
+                        name: ep?.name || '',
+                        link_embed: '',
+                        link_m3u8: String(ep.link_m3u8).trim()
+                    }));
+
+                const embedData = rawServerData
+                    .filter(ep => Boolean(ep?.link_embed && String(ep.link_embed).trim()))
+                    .map(ep => ({
+                        name: ep?.name || '',
+                        link_embed: String(ep.link_embed).trim(),
+                        link_m3u8: ''
+                    }));
+
+                if (m3u8Data.length > 0) {
+                    builtServers.push({
+                        server_name: `SV1 ${typeName}`,
+                        server_kind: 'sv1',
+                        audio_type: typeName,
+                        server_data: m3u8Data
+                    });
                 }
-                document.getElementById('serverSection').style.display = 'block';
-                episodesArray.forEach((server, i) => {
+                if (embedData.length > 0) {
+                    builtServers.push({
+                        server_name: `SV2 ${typeName}`,
+                        server_kind: 'sv2',
+                        audio_type: typeName,
+                        server_data: embedData
+                    });
+                }
+            });
+
+            serversList = builtServers;
+
+            if (serversList.length === 0) {
+                const serverSectionEl = document.getElementById('serverSection');
+                if (serverSectionEl) serverSectionEl.style.display = 'none';
+                if (episodeListDiv) episodeListDiv.innerHTML = '<p>Chưa cập nhật link xem.</p>';
+                if (btnPrevEp) btnPrevEp.disabled = true;
+                if (btnNextEp) btnNextEp.disabled = true;
+            } else {
+                const serverSectionEl = document.getElementById('serverSection');
+                if (serverSectionEl) serverSectionEl.style.display = 'block';
+                if (serverListDiv) serverListDiv.innerHTML = '';
+
+                const savedProgress = readMovieProgress(slug);
+                const initialEpIndex = (savedProgress && savedProgress.ep >= 0) ? savedProgress.ep : 0;
+
+                serversList.forEach((server, i) => {
                     const btn = document.createElement('button');
                     btn.className = 'ep-btn';
-                    btn.innerText = server.server_name || `Server ${i + 1}`;
+                    btn.innerText = server?.server_name || `Server ${i + 1}`;
                     btn.onclick = () => {
-                        serverListDiv.querySelectorAll('button').forEach(b => { b.classList.remove('active'); b.style.background = ''; b.style.color = ''; });
-                        btn.classList.add('active');
-                        renderEpisodes(i);
+                        selectServer(i, currentEpIndex);
                     };
-                    serverListDiv.appendChild(btn);
-                    if (i === 0) btn.click();
+                    if (serverListDiv) serverListDiv.appendChild(btn);
                 });
 
+                selectServer(0, initialEpIndex);
             }
 
-            if (isTrailerOnly) {
+            if (isTrailerOnly && episodeListDiv && episodeListDiv.parentNode) {
                 let trailerMsg = document.getElementById('trailerOnlyMsg');
                 if (!trailerMsg) {
                     trailerMsg = document.createElement('p');
                     trailerMsg.id = 'trailerOnlyMsg';
                     trailerMsg.style.textAlign = 'center';
                     trailerMsg.style.marginTop = '15px';
-                    trailerMsg.innerHTML = 'Hiện tại phim mới chỉ có trailer. Bạn có thể xem Trailer ở nút bên trên hoặc quay lại sau nhé!';
+                    trailerMsg.innerText = 'Hiện tại phim mới chỉ có trailer. Bạn có thể xem Trailer ở nút bên trên hoặc quay lại sau nhé!';
                     episodeListDiv.parentNode.appendChild(trailerMsg);
                 }
             }
 
-            if (movie.category && movie.category.length > 0) fetchRelatedMovies(movie.category[0].slug);
-            const pPeoples = fetch(`${API_BASE}/v1/api/phim/${slug}/peoples`, fetchOptions).then(r => r.json()).catch(() => null);
-            const pImages = fetch(`${API_BASE}/v1/api/phim/${slug}/images`, fetchOptions).then(r => r.json()).catch(() => null);
+            const firstCatSlug = movie?.category?.[0]?.slug;
+            if (firstCatSlug) fetchRelatedMovies(firstCatSlug);
+
+            const pPeoples = fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/peoples`, fetchOptions).then(r => r.json()).catch(() => null);
+            const pImages = fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/images`, fetchOptions).then(r => r.json()).catch(() => null);
             const resPeoples = await pPeoples;
             const actorsList = document.getElementById('actorsList');
-            actorsList.innerHTML = '';
-            if (resPeoples?.data?.peoples?.length > 0) {
-                let actorsHtml = '';
-                resPeoples.data.peoples.slice(0, 27).forEach(actor => {
-                    let escapedName = escapeHTML(actor.name);
-                    actorsHtml += `
-                        <div class="actor-card">
-                        ${actor.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img fallback">🤹</div>`}
-                            <div class="actor-name">${escapedName}</div>
-                        </div>
-                    `;
-                });
-                actorsList.innerHTML = actorsHtml;
-            } else if (movie.actor && movie.actor.length > 0) {
-                let actorsHtml = '';
-                movie.actor.slice(0, 27).forEach(actorName => {
-                    let escapedName = escapeHTML(actorName);
-                    actorsHtml += `
-                        <div class="actor-card">
-                        <div class="actor-img fallback">🤹</div>
-                            <div class="actor-name">${escapedName}</div>
-                        </div>
-                    `;
-                });
-                actorsList.innerHTML = actorsHtml;
-            } else {
-                actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>';
+            if (actorsList) {
+                actorsList.innerHTML = '';
+                if (resPeoples?.data?.peoples?.length > 0) {
+                    let actorsHtml = '';
+                    const fetchedActorNames = [];
+                    resPeoples.data.peoples.slice(0, 27).forEach(actor => {
+                        if (actor?.name) fetchedActorNames.push(actor.name);
+                        let escapedName = escapeHTML(actor?.name || '');
+                        actorsHtml += `
+                            <div class="actor-card">
+                            ${actor?.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img fallback">🤹</div>`}
+                                <div class="actor-name">${escapedName}</div>
+                            </div>
+                        `;
+                    });
+                    actorsList.innerHTML = actorsHtml;
+                    if (fetchedActorNames.length > 0) {
+                        injectJsonLdSchema(buildMovieSchemaPayload(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc, fetchedActorNames));
+                    }
+                } else if (Array.isArray(movie?.actor) && movie.actor.length > 0) {
+                    let actorsHtml = '';
+                    movie.actor.slice(0, 27).forEach(actorName => {
+                        let escapedName = escapeHTML(actorName);
+                        actorsHtml += `
+                            <div class="actor-card">
+                            <div class="actor-img fallback">🤹</div>
+                                <div class="actor-name">${escapedName}</div>
+                            </div>
+                        `;
+                    });
+                    actorsList.innerHTML = actorsHtml;
+                } else {
+                    actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>';
+                }
             }
+
             const resImages = await pImages;
             const imagesPanel = document.getElementById('movieImagesPanel');
             const imagesList = document.getElementById('movieImagesList');
             let imagesHtml = '';
-            if (resImages && resImages.data && resImages.data.images) {
-                let backdrops = resImages.data.images.filter(img => img.type === 'backdrop');
+            if (resImages && resImages.data && Array.isArray(resImages.data.images)) {
+                let backdrops = resImages.data.images.filter(img => img && img.type === 'backdrop' && typeof img.file_path === 'string');
                 if (backdropEl && backdrops.length > 0) {
                     let firstBg = backdrops[0].file_path;
                     let fullTmdbBg = firstBg.startsWith('/') ? 'https://image.tmdb.org/t/p/w1280' + firstBg : firstBg;
@@ -538,7 +947,7 @@ async function fetchDetail() {
                     const hdImg = new Image();
                     hdImg.src = hdBackdropUrl;
                     hdImg.onload = () => {
-                        backdropEl.style.backgroundImage = `url('${hdBackdropUrl}')`;
+                        backdropEl.style.backgroundImage = `url('${safeCssUrl(hdBackdropUrl)}')`;
                     };
                 }
                 backdrops.forEach(img => {
@@ -548,22 +957,23 @@ async function fetchDetail() {
                     }
                     let fullImgUrl = imgUrl.replace('/w500/', '/original/');
                     let encUrl = encodeURIComponent(imgUrl);
-                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${encodeURI(fullImgUrl)}">`;
+                    let safeFullAttr = escapeHTML(encodeURI(fullImgUrl));
+                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${safeFullAttr}">`;
                 });
             }
             if (imagesHtml === '') {
-                let imgDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
-                const getFullImg = (path) => resolveThumbUrl(path, imgDomain);
+                const safeImgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
+                const getFullImg = (path) => resolveThumbUrl(path, safeImgDomain);
                 let thumbFallback = getFullImg(movie.thumb_url);
                 let posterFallback = getFullImg(movie.poster_url);
                 if (thumbFallback) {
-                    imagesHtml += `<img src="${thumbFallback}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${encodeURI(thumbFallback)}">`;
+                    imagesHtml += `<img src="${escapeHTML(thumbFallback)}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${escapeHTML(encodeURI(thumbFallback))}">`;
                 }
                 if (posterFallback && posterFallback !== thumbFallback) {
-                    imagesHtml += `<img src="${posterFallback}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${encodeURI(posterFallback)}">`;
+                    imagesHtml += `<img src="${escapeHTML(posterFallback)}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${escapeHTML(encodeURI(posterFallback))}">`;
                 }
             }
-            if (imagesHtml !== '') {
+            if (imagesHtml !== '' && imagesList && imagesPanel) {
                 imagesList.innerHTML = `
                 <div class="movie-images-container">
                     <div id="imgSliderTrack" class="movie-images-track">
@@ -573,7 +983,7 @@ async function fetchDetail() {
             `;
                 imagesList.querySelectorAll('.movie-image-item[data-fullimg]').forEach(img => {
                     img.addEventListener('click', () => {
-                        window.open(img.dataset.fullimg, '_blank', 'noopener,noreferrer');
+                        openSafeExternalUrl(img.dataset.fullimg);
                     });
                 });
                 imagesPanel.style.display = 'block';
@@ -581,40 +991,49 @@ async function fetchDetail() {
                 if (imgTrack) makeDraggable(imgTrack);
             }
         } else {
-            document.title = "FreeFilm - Không tìm thấy phim";
+            setRobotsMeta('noindex, nofollow');
+            document.title = "404 - Không tìm thấy phim | FreeFilm";
             document.getElementById('movieTitle').innerText = "Phim không tồn tại hoặc đã bị xóa 🥲";
-            document.getElementById('movieDesc').innerHTML = "Vui lòng quay lại trang chủ và chọn phim khác nhé!";
+            document.getElementById('movieDesc').innerText = "Vui lòng quay lại trang chủ và chọn phim khác nhé!";
             document.getElementById('serverSection').style.display = 'none';
-            document.querySelector('.player-wrapper').style.display = 'none';
+            const playerWrapper = document.querySelector('.player-wrapper');
+            if (playerWrapper) playerWrapper.style.display = 'none';
         }
     } catch (error) {
         console.error(error);
         document.title = "FreeFilm - Lỗi kết nối";
         document.getElementById('movieTitle').innerText = "Oops! Lỗi tải dữ liệu 🥲";
-        document.getElementById('movieDesc').innerHTML = "Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.";
+        document.getElementById('movieDesc').innerText = "Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.";
     }
 }
 
 async function checkFavoriteStatus() {
+    if (!btnFav) return;
     const user = getCurrentUser();
-    const btnFav = document.getElementById('btnFavorite');
-    if (!user || !btnFav) return;
+    if (!user || !slug) {
+        btnFav.textContent = '❤️ Thêm vào yêu thích';
+        btnFav.dataset.isFav = 'false';
+        return;
+    }
     try {
         const favRef = doc(db, `users/${user.uid}/favorites`, slug);
         const snap = await getDoc(favRef);
+        if (getCurrentUser()?.uid !== user.uid) return;
         if (snap.exists()) {
-            btnFav.innerHTML = '💔 Bỏ thích';
+            btnFav.textContent = '💔 Bỏ thích';
             btnFav.dataset.isFav = 'true';
         } else {
-            btnFav.innerHTML = '❤️ Yêu thích';
+            btnFav.textContent = '❤️ Thêm vào yêu thích';
             btnFav.dataset.isFav = 'false';
         }
-    } catch (e) { console.error(e); }
+    } catch (e) {
+        console.error(e);
+    }
 }
 
-const btnFav = document.getElementById('btnFavorite');
 if (btnFav) {
     btnFav.onclick = async () => {
+        if (!currentMovieName || !slug) return;
         const user = getCurrentUser();
         if (!user) {
             showToast("Vui lòng đăng nhập để lưu phim!", "warning");
@@ -624,16 +1043,16 @@ if (btnFav) {
         try {
             if (btnFav.dataset.isFav === 'true') {
                 await deleteDoc(favRef);
-                btnFav.innerHTML = '❤️ Yêu thích';
+                btnFav.textContent = '❤️ Thêm vào yêu thích';
                 btnFav.dataset.isFav = 'false';
                 showToast("Đã xóa khỏi danh sách yêu thích");
             } else {
                 await setDoc(favRef, {
-                    name: currentMovieName,
-                    thumb: currentMovieThumb,
+                    name: String(currentMovieName).slice(0, 500),
+                    thumb: /^https:\/\//.test(currentMovieThumb) ? String(currentMovieThumb).slice(0, 1000) : '',
                     timestamp: Date.now()
                 });
-                btnFav.innerHTML = '💔 Bỏ thích';
+                btnFav.textContent = '💔 Bỏ thích';
                 btnFav.dataset.isFav = 'true';
                 showToast("Đã thêm vào yêu thích!", "success");
             }
@@ -645,7 +1064,7 @@ if (btnFav) {
 
 window.addEventListener('auth-changed', () => {
     checkFavoriteStatus();
-    if (typeof currentMovieName !== 'undefined' && currentMovieName) {
+    if (currentMovieName) {
         saveLastWatched();
     }
 });

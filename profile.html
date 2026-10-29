@@ -2,21 +2,14 @@
 <html lang="vi">
 
 <head>
+    <meta charset="utf-8">
     <meta name="referrer" content="no-referrer" />
-    <script>
-        if (window.location.search.indexOf('fbclid=') !== -1) {
-            var cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete('fbclid');
-            window.history.replaceState(null, document.title, cleanUrl.toString());
-        }
-    </script>
-    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Hồ sơ của tôi - FreeFilm</title>
-    <link rel="icon" type="image/webp" href="assets/icon.webp">
-    <link rel="stylesheet" href="css/style.min.css">
-    <script src="js/components.min.js"></script>
+    <link rel="icon" type="image/webp" href="/assets/icon.webp">
+    <link rel="stylesheet" href="/css/style.min.css">
+    <script src="/js/components.min.js"></script>
 </head>
 
 <body>
@@ -24,7 +17,7 @@
 
     <main class="profile-container">
         <div class="profile-header">
-            <img id="mainProfileAvatar" src="assets/icon.webp" class="profile-avatar" alt="Avatar">
+            <img id="mainProfileAvatar" src="/assets/icon.webp" class="profile-avatar" alt="Avatar">
             <div class="profile-info">
                 <h1 id="mainProfileName">Khách</h1>
                 <p id="mainProfileEmail">Vui lòng đăng nhập để đồng bộ dữ liệu.</p>
@@ -47,8 +40,8 @@
 
     <app-footer></app-footer>
 
-    <script type="module" src="js/auth.min.js"></script>
-    <script type="module" src="js/profile.min.js"></script>
+    <script type="module" src="/js/auth.min.js"></script>
+    <script type="module" src="/js/profile.min.js"></script>
 </body>
 
 </html>

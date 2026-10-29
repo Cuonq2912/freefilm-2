@@ -2,46 +2,64 @@
 <html lang="vi">
 
 <head>
+    <meta charset="utf-8">
     <meta name="referrer" content="no-referrer" />
-    <script>
-        if (window.location.search.indexOf('fbclid=') !== -1) {
-            var cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete('fbclid');
-            window.history.replaceState(null, document.title, cleanUrl.toString());
-        }
-    </script>
-    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
         content="FreeFilm - Xem phim bộ, phim lẻ, hoạt hình online chất lượng cao, cập nhật liên tục mỗi ngày, giao diện siêu mượt và không giật lag.">
     <meta name="keywords"
-        content="xem phim, phim online, phim moi, freefilm, phim hay, vietsub, phim lậu không quảng cáo, phim chiếu rạp chuẩn hd, phim bộ hàn quốc mới nhất, xem phim không giật lag, motchill, phim lẻ mới nhất, phim hoạt hình online, phim tv shows, xem phim miễn phí">
+        content="freefilm, xem phim online, phim mới, phim bộ, phim lẻ, phim hoạt hình, tv shows, phim vietsub, phim thuyết minh">
     <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
     <meta property="og:title" content="FreeFilm - Huyền Thoại Phim Miễn Phí">
     <meta property="og:description"
         content="Xem phim online miễn phí tốc độ cao, giao diện siêu mượt và không giật lag. Cập nhật liên tục mỗi ngày với kho phim bộ, phim lẻ, hoạt hình và TV shows khổng lồ.">
-    <meta property="og:image" content="https://freefilm.pp.ua/assets/logo.webp">
+    <meta property="og:image" content="https://freefilm.pp.ua/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta property="og:url" content="https://freefilm.pp.ua/">
     <title>FreeFilm - Huyền Thoại Phim Miễn Phí</title>
     <link rel="canonical" href="https://freefilm.pp.ua/" />
-    <link rel="icon" type="image/webp" href="assets/icon.webp">
+    <link rel="icon" type="image/webp" href="/assets/icon.webp">
     <link rel="preconnect" href="https://phimapi.com">
     <link rel="dns-prefetch" href="https://phimapi.com">
     <link rel="preconnect" href="https://phimimg.com">
     <link rel="preconnect" href="https://wsrv.nl" crossorigin>
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
-    <link rel="stylesheet" href="css/style.min.css">
-    <script>
-        if (sessionStorage.getItem('introPlayed')) {
-            document.documentElement.classList.add('no-intro');
-        }
+    <link rel="stylesheet" href="/css/style.min.css">
+    <script id="home-seo-schema" type="application/ld+json">
+        [
+            {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                "name": "FreeFilm",
+                "url": "https://freefilm.pp.ua/",
+                "potentialAction": {
+                    "@type": "SearchAction",
+                    "target": "https://freefilm.pp.ua/tim-kiem?search={search_term_string}",
+                    "query-input": "required name=search_term_string"
+                }
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Trang chủ",
+                        "item": "https://freefilm.pp.ua/"
+                    }
+                ]
+            }
+        ]
     </script>
-    <script src="js/components.min.js"></script>
+    <script src="/js/components.min.js"></script>
 </head>
 
 <body>
     <div id="siteIntro" class="site-intro">
-        <img src="assets/logo.webp" alt="FreeFilm Loading..." class="intro-logo-anim" width="649" height="88"
+        <img src="/assets/logo.webp" alt="FreeFilm Loading..." class="intro-logo-anim" width="649" height="88"
             fetchpriority="high">
     </div>
     <div id="globalSkeletonOverlay" class="global-skeleton-overlay">
@@ -64,6 +82,7 @@
     </div>
     <app-header></app-header>
     <main class="main-container">
+        <h1 id="mainPageH1" class="sr-only">FreeFilm - Xem Phim Online Miễn Phí Chất Lượng Cao</h1>
         <section class="hero-section">
             <div class="hero-grid" id="heroGrid"></div>
         </section>
@@ -73,78 +92,78 @@
             </div>
             <div class="movie-images-container">
                 <div class="movie-images-track">
-                    <div class="interest-card"
+                    <a href="/quoc-gia/viet-nam" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/oujSPSyHlQ80mBCrr4zZvwwFfwX.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="country" data-slug="viet-nam" data-title="Quốc Gia: Việt Nam">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
                             <div class="interest-title">Việt Nam</div>
                         </div>
-                    </div>
-                    <div class="interest-card"
+                    </a>
+                    <a href="/quoc-gia/trung-quoc" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/hNCeL6NDTG7E2kqiWHQY7GpRqo9.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="country" data-slug="trung-quoc" data-title="Quốc Gia: Trung Quốc">
                         <div class="interest-content">
                             <div class="interest-icon" style="color: #4ade80;">#</div>
                             <div class="interest-title">Trung Quốc</div>
                         </div>
-                    </div>
-                    <div class="interest-card"
+                    </a>
+                    <a href="/quoc-gia/han-quoc" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/cI1RBfqXbWaITTjcKGYLhd9F083.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="country" data-slug="han-quoc" data-title="Quốc Gia: Hàn Quốc">
                         <div class="interest-content">
                             <div class="interest-icon" style="color: #f472b6;">#</div>
                             <div class="interest-title">Hàn Quốc</div>
                         </div>
-                    </div>
-                    <div class="interest-card"
+                    </a>
+                    <a href="/quoc-gia/au-my" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="country" data-slug="au-my" data-title="Quốc Gia: Âu Mỹ">
                         <div class="interest-content">
                             <div class="interest-icon" style="color: #60a5fa;">#</div>
                             <div class="interest-title">Âu Mỹ</div>
                         </div>
-                    </div>
-                    <div class="interest-card"
+                    </a>
+                    <a href="/the-loai/co-trang" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/aoHiMjRt0Qs1dtkV61LyxTnQtJl.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="genre" data-slug="co-trang" data-title="Thể Loại: Cổ Trang">
                         <div class="interest-content">
                             <div class="interest-icon" style="color: #fbbf24;">#</div>
                             <div class="interest-title">Cổ Trang</div>
                         </div>
-                    </div>
-                    <div class="interest-card"
+                    </a>
+                    <a href="/the-loai/kinh-di" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/ecKQlAEG95k62SMGhvX83oEqANK.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="genre" data-slug="kinh-di" data-title="Thể Loại: Kinh Dị">
                         <div class="interest-content">
                             <div class="interest-icon" style="color: #ef4444;">#</div>
                             <div class="interest-title">Kinh Dị</div>
                         </div>
-                    </div>
-                    <div class="interest-card"
+                    </a>
+                    <a href="/danh-sach/hoat-hinh" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/m8nYDmVYmEgkeQSoKVrCIvXf5wN.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="category" data-slug="hoat-hinh" data-title="Hoạt Hình">
                         <div class="interest-content">
                             <div class="interest-icon" style="color: #a78bfa;">#</div>
                             <div class="interest-title">Hoạt Hình</div>
                         </div>
-                    </div>
-                    <div class="interest-card"
+                    </a>
+                    <a href="/danh-sach/phim-long-tieng" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/vjMvFSmGUxEtqVdaZgvFee9XkZl.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="category" data-slug="phim-long-tieng" data-title="Phim Lồng Tiếng">
                         <div class="interest-content">
                             <div class="interest-icon" style="color: #38bdf8;">#</div>
                             <div class="interest-title">Lồng Tiếng</div>
                         </div>
-                    </div>
-                    <div class="interest-card"
+                    </a>
+                    <a href="/danh-sach/phim-thuyet-minh" class="interest-card"
                         style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/d2Tlb0lCms7Y1VNhWR239Gakjjm.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="category" data-slug="phim-thuyet-minh" data-title="Phim Thuyết Minh">
                         <div class="interest-content">
                             <div class="interest-icon" style="color: #10b981;">#</div>
                             <div class="interest-title">Thuyết Minh</div>
                         </div>
-                    </div>
+                    </a>
                 </div>
             </div>
         </section>
@@ -160,60 +179,28 @@
             </div>
             <div class="ads-responsive-container">
                 <div class="ads-pc">
-                    <script>
-                        atOptions = {
-                            'key': 'ad008a6194c608cec17c3aead6f4850e',
-                            'format': 'iframe',
-                            'height': 90,
-                            'width': 728,
-                            'params': {}
-                        };
-                    </script>
-                    <script
-                        src="https://www.highperformanceformat.com/ad008a6194c608cec17c3aead6f4850e/invoke.js"></script>
+                    <iframe class="ad-sandbox-frame" data-ad-src="/ads/pc.html" width="728" height="90"
+                        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+                        referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
                 </div>
                 <div class="ads-mobile">
-                    <script>
-                        atOptions = {
-                            'key': '7a3f4cd10d5ff5b97f7b1d322093e02b',
-                            'format': 'iframe',
-                            'height': 50,
-                            'width': 320,
-                            'params': {}
-                        };
-                    </script>
-                    <script
-                        src="https://www.highperformanceformat.com/7a3f4cd10d5ff5b97f7b1d322093e02b/invoke.js"></script>
+                    <iframe class="ad-sandbox-frame" data-ad-src="/ads/mobile.html" width="320" height="50"
+                        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+                        referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
                 </div>
             </div>
             <div class="movies-grid" id="movieGrid"></div>
             <div class="pagination" id="pagination"></div>
             <div class="ads-responsive-container">
                 <div class="ads-pc">
-                    <script>
-                        atOptions = {
-                            'key': 'ad008a6194c608cec17c3aead6f4850e',
-                            'format': 'iframe',
-                            'height': 90,
-                            'width': 728,
-                            'params': {}
-                        };
-                    </script>
-                    <script
-                        src="https://www.highperformanceformat.com/ad008a6194c608cec17c3aead6f4850e/invoke.js"></script>
+                    <iframe class="ad-sandbox-frame" data-ad-src="/ads/pc.html" width="728" height="90"
+                        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+                        referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
                 </div>
                 <div class="ads-mobile">
-                    <script>
-                        atOptions = {
-                            'key': '7a3f4cd10d5ff5b97f7b1d322093e02b',
-                            'format': 'iframe',
-                            'height': 50,
-                            'width': 320,
-                            'params': {}
-                        };
-                    </script>
-                    <script
-                        src="https://www.highperformanceformat.com/7a3f4cd10d5ff5b97f7b1d322093e02b/invoke.js"></script>
+                    <iframe class="ad-sandbox-frame" data-ad-src="/ads/mobile.html" width="320" height="50"
+                        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+                        referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
                 </div>
             </div>
         </section>
@@ -227,30 +214,14 @@
             </div>
             <div class="ads-responsive-container">
                 <div class="ads-pc">
-                    <script>
-                        atOptions = {
-                            'key': 'ad008a6194c608cec17c3aead6f4850e',
-                            'format': 'iframe',
-                            'height': 90,
-                            'width': 728,
-                            'params': {}
-                        };
-                    </script>
-                    <script
-                        src="https://www.highperformanceformat.com/ad008a6194c608cec17c3aead6f4850e/invoke.js"></script>
+                    <iframe class="ad-sandbox-frame" data-ad-src="/ads/pc.html" width="728" height="90"
+                        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+                        referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
                 </div>
                 <div class="ads-mobile">
-                    <script>
-                        atOptions = {
-                            'key': '7a3f4cd10d5ff5b97f7b1d322093e02b',
-                            'format': 'iframe',
-                            'height': 50,
-                            'width': 320,
-                            'params': {}
-                        };
-                    </script>
-                    <script
-                        src="https://www.highperformanceformat.com/7a3f4cd10d5ff5b97f7b1d322093e02b/invoke.js"></script>
+                    <iframe class="ad-sandbox-frame" data-ad-src="/ads/mobile.html" width="320" height="50"
+                        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+                        referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
                 </div>
             </div>
         </section>
@@ -265,24 +236,24 @@
             <button id="closeFilterBtn" class="close-modal-btn">✕</button>
             <h2>Khám Phá Phim</h2>
             <div class="filter-group">
-                <h4 class="filter-group-title">📌 Sắp xếp</h4>
+                <h3 class="filter-group-title">📌 Sắp xếp</h3>
                 <div id="modalSorts" class="filter-grid" style="margin-bottom: 15px;"></div>
                 <div id="modalSortTypes" class="filter-grid"></div>
             </div>
             <div class="filter-group">
-                <h4 class="filter-group-title">🗣 Ngôn ngữ</h4>
+                <h3 class="filter-group-title">🗣 Ngôn ngữ</h3>
                 <div id="modalLangs" class="filter-grid"></div>
             </div>
             <div class="filter-group">
-                <h4 class="filter-group-title">🎭 Thể loại</h4>
+                <h3 class="filter-group-title">🎭 Thể loại</h3>
                 <div id="modalGenres" class="filter-grid"></div>
             </div>
             <div class="filter-group">
-                <h4 class="filter-group-title">🌍 Quốc gia</h4>
+                <h3 class="filter-group-title">🌍 Quốc gia</h3>
                 <div id="modalCountries" class="filter-grid"></div>
             </div>
             <div class="filter-group">
-                <h4 class="filter-group-title">📅 Năm sản xuất</h4>
+                <h3 class="filter-group-title">📅 Năm sản xuất</h3>
                 <div id="modalYears" class="filter-grid"></div>
             </div>
             <div class="modal-footer">
@@ -291,10 +262,11 @@
         </div>
     </div>
     <app-footer></app-footer>
-    <script type="module" src="js/auth.min.js"></script>
-    <script type="module" src="js/app.min.js"></script>
-    <script async
-        src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
+    <script type="module" src="/js/auth.min.js"></script>
+    <script type="module" src="/js/app.min.js"></script>
+    <iframe class="ad-sandbox-frame ad-sandbox-pop" data-ad-src="/ads/pop.html" width="0" height="0"
+        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+        referrerpolicy="no-referrer" aria-hidden="true" tabindex="-1" title="Ad Network"></iframe>
 </body>
 
 </html>

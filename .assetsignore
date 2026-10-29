@@ -1,0 +1,29 @@
+# Version control & editor directories
+.git
+.gitignore
+.vscode
+
+# Environment & secrets
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+
+# Agent rules & security rules
+.agents
+firestore.rules
+
+# Cloudflare Worker & build configs
+.wrangler
+wrangler.jsonc
+wrangler.toml
+worker.js
+node_modules
+node-v20.14.0-win-x64
+package.json
+package-lock.json
+
+# Source & docs not needed as public web assets
+README.md
+LICENSE
+

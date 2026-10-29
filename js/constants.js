@@ -1,4 +1,5 @@
 export const API_BASE = 'https://phimapi.com';
+export const SITE_ORIGIN = 'https://freefilm.pp.ua';
 export const fetchOptions = { method: 'GET', headers: { accept: 'application/json' } };
 export const SORTS = [
     { name: '🕒 Thời gian cập nhật', slug: 'modified.time' },
@@ -92,10 +93,18 @@ export const TYPES = [
     { name: '👥 Subteam', slug: 'subteam', mode: 'category' },
     { name: '🎟️ Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
 ];
-export const YEARS = Array.from({ length: 2026 - 1970 + 1 }, (_, i) => {
-    const y = (2026 - i).toString();
+const CURRENT_YEAR = new Date().getFullYear();
+export const YEARS = Array.from({ length: CURRENT_YEAR - 1970 + 1 }, (_, i) => {
+    const y = (CURRENT_YEAR - i).toString();
     return { name: y, slug: y };
 });
+
+export const VALID_TYPES = new Set(TYPES.map(t => t.slug));
+export const VALID_GENRES = new Set(GENRES.map(g => g.slug));
+export const VALID_COUNTRIES = new Set(COUNTRIES.map(c => c.slug));
+export const VALID_SORTS = new Set(SORTS.map(s => s.slug));
+export const VALID_SORT_TYPES = new Set(SORT_TYPES.map(s => s.slug));
+export const VALID_LANGS = new Set(LANGS.map(l => l.slug));
 
 export const SEARCH_DEBOUNCE = 400;
 export const HERO_INTERVAL = 5000;
@@ -106,28 +115,76 @@ export const API_CACHE_TTL = 5 * 60 * 1000;
 export const STORAGE_LAST_WATCHED = 'ff_last_watched';
 export const STORAGE_HISTORY_PREFIX = 'ff_history_';
 
+export function sanitizeCdnDomain(domain, fallback = 'https://phimimg.com') {
+    if (!domain || typeof domain !== 'string') return fallback;
+    try {
+        const parsed = new URL(domain.trim());
+        if (parsed.protocol !== 'https:') return fallback;
+        return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '');
+    } catch {
+        return fallback;
+    }
+}
+
+export function safeCssUrl(rawUrl) {
+    if (!rawUrl) return '';
+    return encodeURI(String(rawUrl)).replace(/['"()\\]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).toUpperCase());
+}
+
 export function resolveThumbUrl(thumbUrl, imgDomain = 'https://phimimg.com') {
-    if (!thumbUrl) return '';
+    if (!thumbUrl || typeof thumbUrl !== 'string') return '';
+    const trimmed = thumbUrl.trim();
+    if (!trimmed) return '';
+    const safeDomain = sanitizeCdnDomain(imgDomain);
 
-    if (thumbUrl.startsWith('http')) return thumbUrl;
-    if (thumbUrl.startsWith('//')) return 'https:' + thumbUrl;
-
-    if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\//.test(thumbUrl)) {
-        return 'https://' + thumbUrl;
+    if (/^https?:\/\//i.test(trimmed)) {
+        try {
+            const parsed = new URL(trimmed);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                return parsed.href;
+            }
+        } catch {
+            return '';
+        }
+        return '';
+    }
+    if (trimmed.startsWith('//')) {
+        try {
+            return new URL('https:' + trimmed).href;
+        } catch {
+            return '';
+        }
     }
 
-    let path = thumbUrl.startsWith('/') ? thumbUrl : '/' + thumbUrl;
+    if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\//.test(trimmed)) {
+        try {
+            return new URL('https://' + trimmed).href;
+        } catch {
+            return '';
+        }
+    }
+
+    let path = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
     if (!path.includes('/upload')) {
         path = '/uploads/movies' + path;
     }
-    return imgDomain.replace(/\/$/, '') + path;
+    try {
+        return new URL(safeDomain + path).href;
+    } catch {
+        return '';
+    }
 }
 
 export function buildProxiedThumbUrl(rawThumbUrl, imgDomain, wsrvParams = WSRV_PARAMS) {
     let resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
     if (!resolvedUrl) return '';
-    if (resolvedUrl.includes('phimimg.com') || resolvedUrl.includes('phimapi.com')) {
-        return resolvedUrl;
+    try {
+        const parsed = new URL(resolvedUrl);
+        if (parsed.hostname.endsWith('phimimg.com') || parsed.hostname.endsWith('phimapi.com')) {
+            return parsed.href;
+        }
+    } catch {
+        return '';
     }
     return `https://wsrv.nl/?url=${encodeURIComponent(resolvedUrl)}&output=webp${wsrvParams}`;
 }

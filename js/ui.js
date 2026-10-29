@@ -1,14 +1,33 @@
-import { API_BASE, fetchOptions, HERO_INTERVAL, SEARCH_DEBOUNCE, buildProxiedThumbUrl, resolveThumbUrl, STORAGE_LAST_WATCHED } from './constants.min.js';
-import { db, collection, getDocs, doc, deleteDoc, setDoc } from './firebase-config.min.js';
+import {
+    API_BASE,
+    fetchOptions,
+    HERO_INTERVAL,
+    SEARCH_DEBOUNCE,
+    buildProxiedThumbUrl,
+    resolveThumbUrl,
+    STORAGE_LAST_WATCHED,
+    sanitizeCdnDomain,
+    safeCssUrl
+} from './constants.min.js';
+import { db, collection, getDocs, doc, deleteDoc, setDoc, query, orderBy, limit } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 
 let userFavorites = new Set();
-
 
 export function hasFavorite(slug) { return userFavorites.has(slug); }
 export function addFavorite(slug) { userFavorites.add(slug); }
 export function removeFavorite(slug) { userFavorites.delete(slug); }
 export function clearFavorites() { userFavorites.clear(); }
+
+function bindFallbackImages(container) {
+    if (!container) return;
+    container.querySelectorAll('img[data-fallback]').forEach(img => {
+        img.addEventListener('error', function onImgError() {
+            img.removeEventListener('error', onImgError);
+            img.src = '/assets/icon.webp';
+        });
+    });
+}
 
 export function initSmartHeader() {
     let lastScrollTop = 0;
@@ -83,6 +102,7 @@ export function makeDraggable(slider) {
         }
     }, true);
 }
+
 export function renderMoviesGrid(movies, containerId) {
     const movieGrid = document.getElementById(containerId);
     if (!movieGrid) return;
@@ -94,8 +114,8 @@ export function renderMoviesGrid(movies, containerId) {
     movies.forEach(movie => {
         const card = document.createElement('a');
         card.className = 'movie-card';
-        card.href = `/watch.html?slug=${encodeURIComponent(movie.slug)}`;
-        card.setAttribute('aria-label', `Xem phim ${escapeHTML(movie.name)}`);
+        card.href = `/phim/${encodeURIComponent(movie.slug || '')}`;
+        card.setAttribute('aria-label', `Xem phim ${movie.name || ''}`);
         let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
         let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
         let typeText = 'Phim Bộ';
@@ -110,7 +130,7 @@ export function renderMoviesGrid(movies, containerId) {
         const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
         card.innerHTML = `
             <div class="thumb-wrapper">
-                <img data-src="${escapeHTML(movie.full_thumb)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async" onerror="this.src='assets/icon.webp'; this.onerror=null;">
+                <img data-src="${escapeHTML(movie.full_thumb)}" data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async">
                 <div class="thumb-bottom-actions">
                     <div class="${favClass}" data-slug="${escapeHTML(movie.slug)}" data-name="${escapeHTML(movie.name)}" data-thumb="${escapeHTML(movie.full_thumb)}">${heartIcon}</div>
                     ${episodeInfo}
@@ -125,94 +145,81 @@ export function renderMoviesGrid(movies, containerId) {
         `;
         movieGrid.appendChild(card);
     });
+    bindFallbackImages(movieGrid);
     initLazyLoad();
 }
+
 let heroInterval = null;
 let heroObserver = null;
-export async function renderHero(movies, containerId) {
-    const heroGrid = document.getElementById(containerId);
-    if (!heroGrid) return;
+let heroRenderToken = 0;
+
+export function destroyHero() {
+    heroRenderToken++;
     if (heroInterval) {
         clearInterval(heroInterval);
+        heroInterval = null;
     }
-    heroGrid.innerHTML = '';
+    if (heroObserver) {
+        heroObserver.disconnect();
+        heroObserver = null;
+    }
+    const heroGrid = document.getElementById('heroGrid');
+    if (heroGrid) {
+        heroGrid.onkeydown = null;
+        heroGrid.onmouseenter = null;
+        heroGrid.onmouseleave = null;
+        heroGrid.innerHTML = '';
+    }
+}
+
+function buildInitialHeroBackdrop(movie) {
+    const candidate = movie.thumb_url || movie.poster_url || '';
+    if (candidate) {
+        const resolved = resolveThumbUrl(candidate, 'https://phimimg.com');
+        if (resolved) {
+            return `https://wsrv.nl/?url=${encodeURIComponent(resolved)}&output=webp&q=75&w=1280`;
+        }
+    }
+    return movie.full_thumb || '';
+}
+
+export function renderHero(movies, containerId) {
+    const heroGrid = document.getElementById(containerId);
+    if (!heroGrid) return;
+
     const heroSection = document.querySelector('.hero-section');
+    if (heroSection && heroSection.dataset.suppressed === '1') {
+        return;
+    }
+
+    destroyHero();
+    const activeToken = heroRenderToken;
+    heroGrid.innerHTML = '';
+
     if (!movies || movies.length === 0) {
         if (heroSection) heroSection.style.display = 'none';
         return;
     }
     if (heroSection) heroSection.style.display = 'block';
+
     const shuffled = [...movies].sort(() => 0.5 - Math.random());
     const top5 = shuffled.slice(0, 5);
-
-    const top5Full = await Promise.all(top5.map(async (m) => {
-        try {
-            const [resDetail, resImages] = await Promise.all([
-                fetch(`${API_BASE}/phim/${m.slug}`, fetchOptions).then(r => r.json()).catch(() => null),
-                fetch(`${API_BASE}/v1/api/phim/${m.slug}/images`, fetchOptions).then(r => r.json()).catch(() => null)
-            ]);
-
-            let itemData = {};
-            let cdnDomain = 'https://phimimg.com';
-            if (resDetail) {
-                const dataObj = resDetail.data || resDetail;
-                itemData = dataObj.item || dataObj.movie || {};
-                cdnDomain = (dataObj.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
-            }
-
-            let backdropUrl = '';
-            if (resImages && resImages.data && Array.isArray(resImages.data.images)) {
-                const backdrops = resImages.data.images.filter(img => img.type === 'backdrop');
-                const targetBackdrop = backdrops.length > 0 ? backdrops[0] : resImages.data.images[0];
-                if (targetBackdrop && targetBackdrop.file_path) {
-                    let imgPath = targetBackdrop.file_path;
-                    if (imgPath.startsWith('/')) {
-                        imgPath = 'https://image.tmdb.org/t/p/w1280' + imgPath;
-                    }
-                    backdropUrl = `https://wsrv.nl/?url=${encodeURIComponent(imgPath)}&output=webp&q=75&w=1280`;
-                }
-            }
-
-            if (!backdropUrl) {
-                const fallbackImg = itemData.poster_url || itemData.thumb_url || m.poster_url || m.thumb_url || '';
-                if (fallbackImg) {
-                    const resolved = resolveThumbUrl(fallbackImg, cdnDomain);
-                    backdropUrl = resolved ? `https://wsrv.nl/?url=${encodeURIComponent(resolved)}&output=webp&q=75&w=1280` : '';
-                }
-                if (!backdropUrl && m.full_thumb) {
-                    backdropUrl = m.full_thumb;
-                }
-            }
-
-            return {
-                ...m,
-                ...itemData,
-                hero_backdrop: backdropUrl
-            };
-        } catch (e) {
-            return {
-                ...m,
-                hero_backdrop: m.full_thumb || ''
-            };
-        }
-    }));
 
     const sliderContainer = document.createElement('div');
     sliderContainer.className = 'hero-slider';
     const dotsContainer = document.createElement('div');
     dotsContainer.className = 'hero-dots';
 
-    top5Full.forEach((movie, index) => {
-        let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
-        let displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
+    top5.forEach((movie, index) => {
+        const rawScore = parseFloat(movie.tmdb?.vote_average || 0);
+        const displayScore = (rawScore > 0) ? rawScore.toFixed(1) : 'N/A';
 
-        let countryStr = movie.country && movie.country.length ? movie.country[0].name : '';
-        let yearStr = movie.year || '';
-        let categoryStr = movie.category && movie.category.length ? movie.category[0].name : '';
-        let timeStr = movie.time || '';
-        let qualityStr = movie.quality || '';
-        let epCurrent = movie.episode_current || '';
-
+        const countryStr = movie.country && movie.country.length ? movie.country[0].name : '';
+        const yearStr = movie.year || '';
+        const categoryStr = movie.category && movie.category.length ? movie.category[0].name : '';
+        const timeStr = movie.time || '';
+        const qualityStr = movie.quality || '';
+        const epCurrent = movie.episode_current || '';
 
         let cleanDesc = '';
         if (movie.content) {
@@ -228,18 +235,19 @@ export async function renderHero(movies, containerId) {
         const card = document.createElement('div');
         card.className = `hero-slide ${index === 0 ? 'active' : ''}`;
         const safeThumb = escapeHTML(movie.full_thumb);
-        const safeSlug = escapeHTML(movie.slug);
+        const safeSlugAttr = escapeHTML(movie.slug);
+        const encodedSlug = encodeURIComponent(movie.slug || '');
         const safeName = escapeHTML(movie.name);
         const safeOrigin = escapeHTML(movie.origin_name || '');
-        const backdropImg = escapeHTML(movie.hero_backdrop || movie.full_thumb || '');
+        const initialBackdrop = escapeHTML(buildInitialHeroBackdrop(movie));
 
         card.innerHTML = `
             <div class="hero-bg-container">
-                <img class="hero-bg-image" src="${backdropImg}" alt="${safeName}" decoding="async" fetchpriority="${index === 0 ? 'high' : 'low'}">
+                <img class="hero-bg-image" src="${initialBackdrop}" alt="${safeName}" decoding="async" fetchpriority="${index === 0 ? 'high' : 'low'}">
                 <div class="hero-overlay"></div>
             </div>
             <div class="hero-content">
-                <a href="/watch.html?slug=${safeSlug}" class="hero-poster" aria-label="Xem phim ${safeName}">
+                <a href="/phim/${encodedSlug}" class="hero-poster" aria-label="Xem phim ${safeName}">
                     <img src="${safeThumb}" decoding="async" width="170" height="255" alt="${safeName}">
                     ${qualityStr ? `<span class="hero-badge-quality">${escapeHTML(qualityStr)}</span>` : ''}
                 </a>
@@ -250,7 +258,7 @@ export async function renderHero(movies, containerId) {
                         ${epCurrent ? `<span class="hero-badge-ep">${escapeHTML(epCurrent)}</span>` : ''}
                     </div>
                     <h2 class="hero-title">
-                        <a href="/watch.html?slug=${safeSlug}">${safeName}</a>
+                        <a href="/phim/${encodedSlug}">${safeName}</a>
                     </h2>
                     ${safeOrigin ? `<h3 class="hero-origin-title" title="${safeOrigin}">${safeOrigin}</h3>` : ''}
                     <div class="hero-meta">
@@ -259,13 +267,13 @@ export async function renderHero(movies, containerId) {
                         ${yearStr ? `<span class="hero-meta-item">${escapeHTML(String(yearStr))}</span>` : ''}
                         ${timeStr ? `<span class="hero-meta-item">${escapeHTML(timeStr)}</span>` : ''}
                     </div>
-                    ${cleanDesc ? `<p class="hero-desc">${escapeHTML(cleanDesc)}</p>` : ''}
+                    <p class="hero-desc"${cleanDesc ? '' : ' style="display:none;"'}>${escapeHTML(cleanDesc)}</p>
                     <div class="hero-actions">
-                        <a href="/watch.html?slug=${safeSlug}" class="btn-play hero-play-btn" tabindex="0">
+                        <a href="/phim/${encodedSlug}" class="btn-play hero-play-btn" tabindex="0">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                             <span>Xem ngay</span>
                         </a>
-                        <button class="btn-hero-fav" data-slug="${safeSlug}" data-name="${safeName}" data-thumb="${safeThumb}" data-isfav="${isFav}">${favText}</button>
+                        <button class="btn-hero-fav" data-slug="${safeSlugAttr}" data-name="${safeName}" data-thumb="${safeThumb}" data-isfav="${isFav}">${favText}</button>
                     </div>
                 </div>
             </div>
@@ -274,8 +282,8 @@ export async function renderHero(movies, containerId) {
 
         const dot = document.createElement('div');
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
-        dot.style.backgroundImage = `url('${movie.full_thumb.replace(/'/g, "\\'")}')`;
-        dot.setAttribute('title', safeName);
+        dot.style.backgroundImage = `url('${safeCssUrl(movie.full_thumb)}')`;
+        dot.setAttribute('title', movie.name || '');
         dot.onclick = (e) => {
             e.stopPropagation();
             goToSlide(index);
@@ -287,7 +295,6 @@ export async function renderHero(movies, containerId) {
     heroGrid.appendChild(dotsContainer);
 
     let currentIndex = 0;
-
 
     const prevBtn = document.createElement('button');
     prevBtn.className = 'hero-nav-btn prev';
@@ -312,12 +319,63 @@ export async function renderHero(movies, containerId) {
     const slides = sliderContainer.querySelectorAll('.hero-slide');
     const dots = dotsContainer.querySelectorAll('.hero-dot');
 
+    const enhancedSlides = new Set();
+    async function enhanceSlideInBackground(index) {
+        if (enhancedSlides.has(index) || activeToken !== heroRenderToken) return;
+        if (heroSection && (heroSection.style.display === 'none' || heroSection.dataset.suppressed === '1')) return;
+        const movie = top5[index];
+        const slideEl = slides[index];
+        if (!movie || !movie.slug || !slideEl) return;
+        enhancedSlides.add(index);
+
+        try {
+            const encodedSlug = encodeURIComponent(movie.slug);
+            const resImages = await fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/images`, fetchOptions)
+                .then(r => r.ok ? r.json() : null)
+                .catch(() => null);
+            if (activeToken !== heroRenderToken) return;
+            if (heroSection && (heroSection.style.display === 'none' || heroSection.dataset.suppressed === '1')) return;
+
+            if (resImages && resImages.data && Array.isArray(resImages.data.images)) {
+                const backdrops = resImages.data.images.filter(img => img && img.type === 'backdrop' && typeof img.file_path === 'string');
+                const targetBackdrop = backdrops.length > 0 ? backdrops[0] : resImages.data.images[0];
+                if (targetBackdrop && typeof targetBackdrop.file_path === 'string') {
+                    let imgPath = targetBackdrop.file_path;
+                    if (imgPath.startsWith('/')) {
+                        imgPath = 'https://image.tmdb.org/t/p/w1280' + imgPath;
+                    }
+                    const hdUrl = `https://wsrv.nl/?url=${encodeURIComponent(imgPath)}&output=webp&q=75&w=1280`;
+                    const bgImgEl = slideEl.querySelector('.hero-bg-image');
+                    if (bgImgEl) {
+                        const preload = new Image();
+                        preload.src = hdUrl;
+                        preload.onload = () => {
+                            if (activeToken === heroRenderToken && bgImgEl.isConnected) {
+                                bgImgEl.src = hdUrl;
+                            }
+                        };
+                    }
+                }
+            }
+        } catch {
+            // Keep initial instant backdrop on failure
+        }
+    }
+
+    enhanceSlideInBackground(0);
+    if (top5.length > 1) {
+        setTimeout(() => enhanceSlideInBackground(1), 600);
+    }
+
     function goToSlide(index) {
+        if (!slides[currentIndex] || !slides[index]) return;
         slides[currentIndex].classList.remove('active');
         dots[currentIndex].classList.remove('active');
         currentIndex = index;
         slides[currentIndex].classList.add('active');
         dots[currentIndex].classList.add('active');
+        enhanceSlideInBackground(index);
+        enhanceSlideInBackground((index + 1) % top5.length);
         resetInterval();
     }
 
@@ -331,13 +389,9 @@ export async function renderHero(movies, containerId) {
         heroInterval = setInterval(nextSlide, HERO_INTERVAL);
     }
 
-
     heroGrid.onmouseenter = () => clearInterval(heroInterval);
     heroGrid.onmouseleave = () => resetInterval();
 
-    if (heroObserver) {
-        heroObserver.disconnect();
-    }
     heroObserver = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting) {
             resetInterval();
@@ -352,7 +406,7 @@ export async function renderHero(movies, containerId) {
     heroGrid.setAttribute('tabindex', '0');
     heroGrid.setAttribute('aria-roledescription', 'carousel');
     heroGrid.setAttribute('aria-label', 'Phim nổi bật');
-    heroGrid.addEventListener('keydown', (e) => {
+    heroGrid.onkeydown = (e) => {
         if (e.key === 'ArrowRight') {
             e.preventDefault();
             goToSlide((currentIndex + 1) % top5.length);
@@ -360,7 +414,7 @@ export async function renderHero(movies, containerId) {
             e.preventDefault();
             goToSlide((currentIndex - 1 + top5.length) % top5.length);
         }
-    });
+    };
 }
 
 export async function renderContinueWatching() {
@@ -369,21 +423,11 @@ export async function renderContinueWatching() {
     if (user) {
         try {
             const historyRef = collection(db, `users/${user.uid}/history`);
-            const snapshot = await getDocs(historyRef);
-            let historyList = [];
-            snapshot.forEach(docSnap => {
-                historyList.push({ id: docSnap.id, ...docSnap.data() });
-            });
-            if (historyList.length > 0) {
-                historyList.sort((a, b) => b.timestamp - a.timestamp);
-                item = historyList[0];
-
-                if (historyList.length > 18) {
-                    const toDelete = historyList.slice(18);
-                    toDelete.forEach(oldItem => {
-                        deleteDoc(doc(db, `users/${user.uid}/history`, oldItem.id)).catch(e => console.error(e));
-                    });
-                }
+            const latestQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(1));
+            const snapshot = await getDocs(latestQuery);
+            if (!snapshot.empty) {
+                const latestDoc = snapshot.docs[0];
+                item = { id: latestDoc.id, ...latestDoc.data() };
             }
         } catch (e) { console.error(e); }
     }
@@ -394,29 +438,34 @@ export async function renderContinueWatching() {
             if (storedData) item = JSON.parse(storedData);
         } catch (error) {
             console.error("Dữ liệu lịch sử xem bị hỏng:", error);
-            localStorage.removeItem(STORAGE_LAST_WATCHED);
+            try { localStorage.removeItem(STORAGE_LAST_WATCHED); } catch { }
         }
     }
 
     let block = document.getElementById('continueWatchingBlock');
-    if (!item) {
-        if (block) block.style.display = 'none';
+    const targetSlug = item ? (item.slug || item.id || '') : '';
+    if (!item || !targetSlug) {
+        if (block) {
+            delete block.dataset.hasContent;
+            block.style.display = 'none';
+        }
         return;
     }
+    const heroSection = document.querySelector('.hero-section');
     if (!block) {
+        if (!heroSection || !heroSection.parentNode) return;
         block = document.createElement('div');
         block.id = 'continueWatchingBlock';
-        const heroSection = document.querySelector('.hero-section');
-        if (heroSection) {
-            heroSection.parentNode.insertBefore(block, heroSection.nextSibling);
-        }
+        heroSection.parentNode.insertBefore(block, heroSection.nextSibling);
     }
-    block.style.display = 'block';
+    block.dataset.hasContent = '1';
+    const isHomeActive = !heroSection || (heroSection.style.display !== 'none' && heroSection.dataset.suppressed !== '1');
+    block.style.display = isHomeActive ? 'block' : 'none';
     block.innerHTML = `
         <div class="section-header flex-between" style="margin-bottom: 15px;">
             <h2 style="font-size: 20px;">Đang Xem Dở Nè 👀</h2>
         </div>
-        <div class="cw-banner">
+        <a href="/phim/${encodeURIComponent(targetSlug)}" class="cw-banner">
             <div class="cw-bg-container">
                 <img class="cw-bg-image" src="${escapeHTML(item.thumb)}" alt="" decoding="async">
                 <div class="cw-overlay"></div>
@@ -434,20 +483,17 @@ export async function renderContinueWatching() {
                     </div>
                 </div>
                 <div class="cw-btn-wrapper">
-                    <button class="cw-btn" tabindex="-1">
+                    <span class="cw-btn">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                         <span>Phát tiếp</span>
-                    </button>
+                    </span>
                 </div>
             </div>
-        </div>
+        </a>
     `;
-    const banner = block.querySelector('.cw-banner');
-    if (banner) {
-        banner.onclick = () => window.location.href = `watch.html?slug=${encodeURIComponent(item.slug)}`;
-    }
     initLazyLoad();
 }
+
 export function renderPagination(currentPage, totalPages, containerId, onPageClick) {
     const pagDiv = document.getElementById(containerId);
     if (!pagDiv) return;
@@ -494,6 +540,7 @@ export function renderPagination(currentPage, totalPages, containerId, onPageCli
     nextBtn.onclick = () => onPageClick(currentPage + 1);
     pagDiv.appendChild(nextBtn);
 }
+
 export function initBackToTop() {
     const btn = document.createElement('button');
     btn.className = 'back-to-top';
@@ -518,6 +565,7 @@ export function initBackToTop() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 }
+
 export function initSearch(onEnterCallback) {
     const navPill = document.getElementById('navPill');
     const searchToggleBtn = document.getElementById('searchToggleBtn');
@@ -555,15 +603,15 @@ export function initSearch(onEnterCallback) {
                     liveSearchResults.style.display = 'block';
                     return;
                 }
-                let imgDomain = (res.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com').replace(/\/$/, '');
+                const imgDomain = sanitizeCdnDomain(res.data?.APP_DOMAIN_CDN_IMAGE);
                 let html = items.slice(0, 4).map(m => {
                     let thumb = m.poster_url || m.thumb_url || '';
                     thumb = buildProxiedThumbUrl(thumb, imgDomain);
                     let year = m.year || 'Đang cập nhật';
                     let type = m.type === 'series' ? 'Phim Bộ' : (m.type === 'single' ? 'Phim Lẻ' : 'TV Shows');
                     return `
-                        <a href="watch.html?slug=${m.slug}" class="search-result-item">
-                            <img src="${thumb}" class="search-result-thumb" width="50" height="75" alt="${escapeHTML(m.name)}" loading="lazy" decoding="async" onerror="this.src='assets/icon.webp'; this.onerror=null;">
+                        <a href="/phim/${encodeURIComponent(m.slug || '')}" class="search-result-item">
+                            <img src="${escapeHTML(thumb)}" data-fallback="1" class="search-result-thumb" width="50" height="75" alt="${escapeHTML(m.name)}" loading="lazy" decoding="async">
                             <div class="search-result-info">
                                 <div class="search-result-title">${escapeHTML(m.name)}</div>
                                 <div class="search-result-meta">${escapeHTML(String(year))} • ${type}</div>
@@ -572,6 +620,7 @@ export function initSearch(onEnterCallback) {
                     `;
                 }).join('');
                 liveSearchResults.innerHTML = html;
+                bindFallbackImages(liveSearchResults);
                 liveSearchResults.style.display = 'block';
             } catch (err) {
                 console.error("Lỗi Live Search:", err);
@@ -587,7 +636,7 @@ export function initSearch(onEnterCallback) {
                 if (onEnterCallback) {
                     onEnterCallback(query);
                 } else {
-                    window.location.href = `/?search=${encodeURIComponent(query)}`;
+                    window.location.href = `/tim-kiem?search=${encodeURIComponent(query)}`;
                 }
             }
         }
@@ -603,6 +652,7 @@ export function initSearch(onEnterCallback) {
         }
     });
 }
+
 let lazyObserver = null;
 export function initLazyLoad() {
     if (!lazyObserver) {
@@ -656,8 +706,14 @@ export function showToast(message, type = 'info', duration = 3500) {
 }
 
 export function escapeHTML(str) {
-    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
 }
+
 export function renderSkeletonGrid(containerId, count = 12) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -685,7 +741,7 @@ window.addEventListener('auth-changed', async (e) => {
             clearFavorites();
             snap.forEach(d => addFavorite(d.id));
             document.querySelectorAll('.fav-badge').forEach(b => {
-                if (hasFavorite(b.dataset.slug)) {
+                if (hasFavorite(b.dataset.slug) || b.closest('#favoritesGrid')) {
                     b.classList.add('is-fav');
                     b.innerText = '❤️';
                 }
@@ -727,8 +783,9 @@ document.addEventListener('click', async (e) => {
 
     if (favBtn) {
         const slug = favBtn.dataset.slug;
-        const name = favBtn.dataset.name;
-        const thumb = favBtn.dataset.thumb;
+        const name = String(favBtn.dataset.name || '').slice(0, 500);
+        const rawThumb = favBtn.dataset.thumb || '';
+        const thumb = /^https:\/\//.test(rawThumb) ? rawThumb.slice(0, 1000) : '';
         const isFav = favBtn.classList.contains('is-fav');
 
         const favRef = doc(db, `users/${user.uid}/favorites`, slug);
@@ -755,8 +812,9 @@ document.addEventListener('click', async (e) => {
         }
     } else if (heroFavBtn) {
         const slug = heroFavBtn.dataset.slug;
-        const name = heroFavBtn.dataset.name;
-        const thumb = heroFavBtn.dataset.thumb;
+        const name = String(heroFavBtn.dataset.name || '').slice(0, 500);
+        const rawThumb = heroFavBtn.dataset.thumb || '';
+        const thumb = /^https:\/\//.test(rawThumb) ? rawThumb.slice(0, 1000) : '';
         const isFav = heroFavBtn.dataset.isfav === 'true';
 
         const favRef = doc(db, `users/${user.uid}/favorites`, slug);
@@ -789,23 +847,37 @@ document.addEventListener('click', async (e) => {
     }
 });
 
-
+const ALLOWED_SANITIZE_TAGS = new Set(['P', 'BR', 'B', 'I', 'STRONG', 'EM']);
+const DROP_SUBTREE_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'MATH', 'HEAD', 'TITLE']);
 
 export function sanitizeHTML(html) {
     if (!html) return '';
     const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    const dangerousTags = ['script', 'iframe', 'object', 'embed', 'form', 'input', 'link', 'style'];
-    dangerousTags.forEach(tag => {
-        doc.querySelectorAll(tag).forEach(el => el.remove());
-    });
-    doc.querySelectorAll('*').forEach(el => {
-        for (const attr of [...el.attributes]) {
-            if (attr.name.startsWith('on') || attr.name === 'srcdoc' || (attr.name === 'href' && attr.value.trim().toLowerCase().startsWith('javascript:'))) {
-                el.removeAttribute(attr.name);
+    const parsedDoc = parser.parseFromString(String(html), 'text/html');
+    const cleanRoot = document.createElement('div');
+
+    function appendCleanChildren(sourceParent, targetParent) {
+        for (const node of sourceParent.childNodes) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                targetParent.appendChild(document.createTextNode(node.nodeValue || ''));
+            } else if (node.nodeType === Node.ELEMENT_NODE) {
+                const tagName = node.tagName.toUpperCase();
+                if (DROP_SUBTREE_TAGS.has(tagName)) {
+                    continue;
+                }
+                if (ALLOWED_SANITIZE_TAGS.has(tagName)) {
+                    const cleanEl = document.createElement(tagName.toLowerCase());
+                    if (tagName !== 'BR') {
+                        appendCleanChildren(node, cleanEl);
+                    }
+                    targetParent.appendChild(cleanEl);
+                } else {
+                    appendCleanChildren(node, targetParent);
+                }
             }
         }
-    });
-    return doc.body.innerHTML;
-}
+    }
 
+    appendCleanChildren(parsedDoc.body, cleanRoot);
+    return cleanRoot.innerHTML;
+}

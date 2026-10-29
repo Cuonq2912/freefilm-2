@@ -3,35 +3,68 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isValidThumb(thumb) {
+      return thumb is string
+        && thumb.size() <= 1000
+        && (thumb == '' || thumb.matches('^https://[^\\s"<>]+$'));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is number
+        && ts > 0
+        && ts <= request.time.toMillis() + 86400000;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
 
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'photoURL', 'email', 'updatedAt'])
+        && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 200))
+        && (!('photoURL' in request.resource.data) || isValidThumb(request.resource.data.photoURL))
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 320))
+        && (!('updatedAt' in request.resource.data) || isValidTimestamp(request.resource.data.updatedAt));
       allow delete: if false;
 
       match /history/{movieSlug} {
-        allow read, delete: if request.auth != null && request.auth.uid == userId;
-        allow create, update: if request.auth != null
-          && request.auth.uid == userId
-          && request.resource.data.keys().hasAll(['slug', 'name', 'timestamp'])
-          && request.resource.data.name is string
-          && request.resource.data.name.size() <= 500
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && movieSlug.size() >= 1
+          && movieSlug.size() <= 200
+          && request.resource.data.keys().hasOnly(['slug', 'name', 'thumb', 'epName', 'timestamp'])
+          && request.resource.data.keys().hasAll(['slug', 'name', 'thumb', 'epName', 'timestamp'])
           && request.resource.data.slug is string
+          && request.resource.data.slug == movieSlug
+          && request.resource.data.slug.size() >= 1
           && request.resource.data.slug.size() <= 200
-          && request.resource.data.timestamp is number;
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 500
+          && isValidThumb(request.resource.data.thumb)
+          && request.resource.data.epName is string
+          && request.resource.data.epName.size() <= 100
+          && isValidTimestamp(request.resource.data.timestamp);
       }
 
       match /favorites/{movieSlug} {
-        allow read, delete: if request.auth != null && request.auth.uid == userId;
-        allow create, update: if request.auth != null
-          && request.auth.uid == userId
-          && request.resource.data.keys().hasAll(['name', 'timestamp'])
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && movieSlug.size() >= 1
+          && movieSlug.size() <= 200
+          && request.resource.data.keys().hasOnly(['name', 'thumb', 'timestamp'])
+          && request.resource.data.keys().hasAll(['name', 'thumb', 'timestamp'])
           && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
           && request.resource.data.name.size() <= 500
-          && request.resource.data.timestamp is number;
+          && isValidThumb(request.resource.data.thumb)
+          && isValidTimestamp(request.resource.data.timestamp);
       }
     }
   }

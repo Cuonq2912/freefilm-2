@@ -2,23 +2,24 @@
 <html lang="vi">
 
 <head>
+    <meta charset="utf-8">
     <meta name="referrer" content="no-referrer" />
-    <script>
-        if (window.location.search.indexOf('fbclid=') !== -1) {
-            var cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete('fbclid');
-            window.history.replaceState(null, document.title, cleanUrl.toString());
-        }
-    </script>
-    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Liên Hệ - FreeFilm</title>
     <meta name="description"
         content="Liên hệ với ban quản trị FreeFilm qua email hoặc fanpage chính thức. Chúng tôi luôn sẵn sàng lắng nghe phản hồi của bạn.">
-    <link rel="icon" type="image/webp" href="assets/icon.webp">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Liên Hệ - FreeFilm">
+    <meta property="og:description"
+        content="Liên hệ với ban quản trị FreeFilm qua email hoặc fanpage chính thức. Chúng tôi luôn sẵn sàng lắng nghe phản hồi của bạn.">
+    <meta property="og:image" content="https://freefilm.pp.ua/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:url" content="https://freefilm.pp.ua/contact.html">
+    <link rel="icon" type="image/webp" href="/assets/icon.webp">
     <link rel="canonical" href="https://freefilm.pp.ua/contact.html" />
-    <link rel="stylesheet" href="css/style.min.css">
-    <script src="js/components.min.js"></script>
+    <link rel="stylesheet" href="/css/style.min.css">
+    <script src="/js/components.min.js"></script>
 </head>
 
 <body>
@@ -64,46 +65,22 @@
         </div>
         <div class="ads-responsive-container">
             <div class="ads-pc">
-                <script>
-                    atOptions = {
-                        'key': 'ad008a6194c608cec17c3aead6f4850e',
-                        'format': 'iframe',
-                        'height': 90,
-                        'width': 728,
-                        'params': {}
-                    };
-                </script>
-                <script src="https://www.highperformanceformat.com/ad008a6194c608cec17c3aead6f4850e/invoke.js"></script>
+                <iframe class="ad-sandbox-frame" data-ad-src="/ads/pc.html" width="728" height="90"
+                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
             </div>
             <div class="ads-mobile">
-                <script>
-                    atOptions = {
-                        'key': '7a3f4cd10d5ff5b97f7b1d322093e02b',
-                        'format': 'iframe',
-                        'height': 50,
-                        'width': 320,
-                        'params': {}
-                    };
-                </script>
-                <script src="https://www.highperformanceformat.com/7a3f4cd10d5ff5b97f7b1d322093e02b/invoke.js"></script>
+                <iframe class="ad-sandbox-frame" data-ad-src="/ads/mobile.html" width="320" height="50"
+                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
             </div>
         </div>
     </main>
     <app-footer></app-footer>
-    <script type="module" src="js/auth.min.js"></script>
-    <script type="module">
-        import { initSmartHeader, initBackToTop, initSearch } from './js/ui.min.js';
-        initSmartHeader();
-        initBackToTop();
-        initSearch();
-        document.querySelectorAll('.nav-item[data-slug]').forEach(item => {
-            item.onclick = () => {
-                window.location.href = `/?category=${item.dataset.slug}`;
-            };
-        });
-    </script>
-    <script async
-        src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
+    <script type="module" src="/js/auth.min.js"></script>
+    <iframe class="ad-sandbox-frame ad-sandbox-pop" data-ad-src="/ads/pop.html" width="0" height="0"
+        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
+        referrerpolicy="no-referrer" aria-hidden="true" tabindex="-1" title="Ad Network"></iframe>
 </body>
 
 </html>

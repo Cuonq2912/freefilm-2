@@ -1,3 +1,37 @@
+(function initEarlyHeadGuards() {
+    try {
+        if (window.location.search.indexOf('fbclid=') !== -1) {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('fbclid');
+            window.history.replaceState(null, document.title, cleanUrl.toString());
+        }
+    } catch (e) { }
+    try {
+        if (sessionStorage.getItem('introPlayed')) {
+            document.documentElement.classList.add('no-intro');
+        }
+    } catch (e) { }
+})();
+
+function escapeComponentHTML(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function getSafeAvatarUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return '/assets/icon.webp';
+    try {
+        const parsed = new URL(rawUrl);
+        return parsed.protocol === 'https:' ? parsed.href : '/assets/icon.webp';
+    } catch {
+        return '/assets/icon.webp';
+    }
+}
+
 class AppHeader extends HTMLElement {
     connectedCallback() {
         let cachedUser = null;
@@ -8,26 +42,24 @@ class AppHeader extends HTMLElement {
 
         const loginStyle = cachedUser ? 'display: none;' : 'display: block;';
         const profileStyle = cachedUser ? 'display: flex;' : 'display: none;';
-        const avatarSrc = cachedUser && cachedUser.photoURL && /^https?:\/\//.test(cachedUser.photoURL) ? cachedUser.photoURL : 'assets/icon.webp';
-        const userNameText = cachedUser && cachedUser.displayName ? cachedUser.displayName.split(' ')[0] : 'User';
+        const avatarSrc = escapeComponentHTML(cachedUser ? getSafeAvatarUrl(cachedUser.photoURL) : '/assets/icon.webp');
+        const rawFirstName = (cachedUser && typeof cachedUser.displayName === 'string' && cachedUser.displayName.trim())
+            ? cachedUser.displayName.trim().split(/\s+/)[0]
+            : 'User';
+        const safeUserNameText = escapeComponentHTML(rawFirstName);
 
         this.innerHTML = `
             <header class="glass-header">
                 <div class="header-container">
                     <a href="/" class="logo">
-                        <img src="assets/logo.webp" alt="FreeFilm" width="649" height="88"
-                            onerror="this.outerHTML='<span class=\\'logo-text\\'>FREEFILM</span>'">
+                        <img src="/assets/logo.webp" alt="FreeFilm" width="649" height="88">
                     </a>
                     <div class="nav-pill" id="navPill">
                         <nav class="nav-links" id="navLinks" aria-label="Danh mục phim">
-                            <span class="nav-item" data-slug="phim-bo" role="button" tabindex="0" aria-label="Xem phim bộ">Phim
-                                Bộ</span>
-                            <span class="nav-item" data-slug="phim-le" role="button" tabindex="0" aria-label="Xem phim lẻ">Phim
-                                Lẻ</span>
-                            <span class="nav-item" data-slug="hoat-hinh" role="button" tabindex="0"
-                                aria-label="Xem hoạt hình">Hoạt Hình</span>
-                            <span class="nav-item" data-slug="tv-shows" role="button" tabindex="0" aria-label="Xem TV Shows">TV
-                                Shows</span>
+                            <a href="/danh-sach/phim-bo" class="nav-item" data-slug="phim-bo" aria-label="Xem phim bộ">Phim Bộ</a>
+                            <a href="/danh-sach/phim-le" class="nav-item" data-slug="phim-le" aria-label="Xem phim lẻ">Phim Lẻ</a>
+                            <a href="/danh-sach/hoat-hinh" class="nav-item" data-slug="hoat-hinh" aria-label="Xem hoạt hình">Hoạt Hình</a>
+                            <a href="/danh-sach/tv-shows" class="nav-item" data-slug="tv-shows" aria-label="Xem TV Shows">TV Shows</a>
                         </nav>
                         <div class="search-box" id="searchBox">
                             <input type="text" id="searchInput" placeholder="Gõ đi, sau đó Enter nha 😉"
@@ -47,10 +79,10 @@ class AppHeader extends HTMLElement {
                         <div class="user-auth-section">
                             <button id="btnLogin" class="btn-play btn-login" style="${loginStyle}">Đăng nhập</button>
                             <div id="userProfileBtn" class="user-profile-btn" style="${profileStyle}">
-                                <img id="userAvatar" src="${avatarSrc}" class="user-avatar">
-                                <span id="userName" class="user-name">${userNameText}</span>
+                                <img id="userAvatar" src="${avatarSrc}" alt="Avatar" class="user-avatar">
+                                <span id="userName" class="user-name">${safeUserNameText}</span>
                                 <div id="userDropdown" class="user-dropdown">
-                                    <a href="profile.html">Hồ sơ của tôi</a>
+                                    <a href="/profile.html">Hồ sơ của tôi</a>
                                     <div id="btnLogout">Đăng xuất</div>
                                 </div>
                             </div>
@@ -59,6 +91,16 @@ class AppHeader extends HTMLElement {
                 </div>
             </header>
         `;
+
+        const logoImg = this.querySelector('.logo img');
+        if (logoImg) {
+            logoImg.addEventListener('error', () => {
+                const fallbackSpan = document.createElement('span');
+                fallbackSpan.className = 'logo-text';
+                fallbackSpan.textContent = 'FREEFILM';
+                logoImg.replaceWith(fallbackSpan);
+            }, { once: true });
+        }
     }
 }
 customElements.define('app-header', AppHeader);
@@ -70,8 +112,7 @@ class AppFooter extends HTMLElement {
                 <div class="footer-container">
                     <div class="footer-col brand-col">
                         <a href="/" class="logo">
-                            <img src="assets/logo.webp" alt="FreeFilm" width="649" height="88"
-                                onerror="this.outerHTML='<span class=\\'logo-text\\' style=\\'font-size: 24px; color: var(--text-color);\\'>FREEFILM</span>'">
+                            <img src="/assets/logo.webp" alt="FreeFilm" width="649" height="88">
                         </a>
                         <p class="footer-desc">
                             Nền tảng cung cấp giao diện trải nghiệm điện ảnh trực tuyến chất lượng cao, mượt mà và hoàn toàn
@@ -79,19 +120,19 @@ class AppFooter extends HTMLElement {
                         </p>
                     </div>
                     <div class="footer-col links-col">
-                        <h4>ĐIỀU HƯỚNG</h4>
+                        <div class="footer-heading">ĐIỀU HƯỚNG</div>
                         <ul>
                             <li><a href="/">Trang chủ</a></li>
-                            <li><a href="/?category=phim-moi">Phim mới</a></li>
-                            <li><a href="/?category=phim-bo">Phim bộ</a></li>
-                            <li><a href="/?category=phim-le">Phim lẻ</a></li>
+                            <li><a href="/danh-sach/phim-moi">Phim mới</a></li>
+                            <li><a href="/danh-sach/phim-bo">Phim bộ</a></li>
+                            <li><a href="/danh-sach/phim-le">Phim lẻ</a></li>
                         </ul>
                     </div>
                     <div class="footer-col legal-col">
-                        <h4>PHÁP LÝ</h4>
+                        <div class="footer-heading">PHÁP LÝ</div>
                         <ul>
-                            <li><a href="disclaimer.html">Tuyên bố miễn trừ và Chính sách bảo mật</a></li>
-                            <li><a href="contact.html">Liên hệ</a></li>
+                            <li><a href="/disclaimer.html">Tuyên bố miễn trừ và Chính sách bảo mật</a></li>
+                            <li><a href="/contact.html">Liên hệ</a></li>
                         </ul>
                     </div>
                 </div>
@@ -100,7 +141,61 @@ class AppFooter extends HTMLElement {
                 </div>
             </footer>
         `;
+
+        const logoImg = this.querySelector('.logo img');
+        if (logoImg) {
+            logoImg.addEventListener('error', () => {
+                const fallbackSpan = document.createElement('span');
+                fallbackSpan.className = 'logo-text';
+                fallbackSpan.style.fontSize = '24px';
+                fallbackSpan.style.color = 'var(--text-color)';
+                fallbackSpan.textContent = 'FREEFILM';
+                logoImg.replaceWith(fallbackSpan);
+            }, { once: true });
+        }
     }
 }
 customElements.define('app-footer', AppFooter);
 
+function initSandboxedAds() {
+    const hydrateFrame = (frame) => {
+        if (!frame || frame.dataset.hydrated === '1') return;
+        const src = frame.dataset.adSrc;
+        if (!src || !src.startsWith('/ads/')) return;
+        const parentSlot = frame.closest('.ads-pc, .ads-mobile');
+        if (parentSlot && window.getComputedStyle(parentSlot).display === 'none') {
+            return;
+        }
+        frame.dataset.hydrated = '1';
+        frame.src = src;
+    };
+
+    const frames = Array.from(document.querySelectorAll('iframe.ad-sandbox-frame[data-ad-src]'));
+    if (frames.length === 0) return;
+
+    if ('IntersectionObserver' in window) {
+        const adObserver = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    hydrateFrame(entry.target);
+                    obs.unobserve(entry.target);
+                }
+            });
+        }, { rootMargin: '200px 0px' });
+
+        frames.forEach(frame => {
+            if (frame.classList.contains('ad-sandbox-pop')) {
+                hydrateFrame(frame);
+            } else {
+                adObserver.observe(frame);
+            }
+        });
+    } else {
+        frames.forEach(hydrateFrame);
+    }
+}
+
+window.addEventListener('load', () => {
+    const schedule = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
+    schedule(() => initSandboxedAds());
+});
