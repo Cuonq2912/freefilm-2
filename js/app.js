@@ -221,36 +221,33 @@ function updateSeoMeta(mode, query, page = 1, isNotFound = false) {
     schemaEl.textContent = JSON.stringify(homeSchemas);
 }
 
+let hideSiteIntro = null;
+(function initSiteIntro() {
+    const intro = document.getElementById('siteIntro');
+    if (!intro) return;
+    if (!sessionStorage.getItem('introPlayed')) {
+        let introHidden = false;
+        hideSiteIntro = () => {
+            if (introHidden) return;
+            introHidden = true;
+            intro.classList.add('hidden');
+            sessionStorage.setItem('introPlayed', 'true');
+            setTimeout(() => intro.remove(), 400);
+        };
+        setTimeout(hideSiteIntro, 400);
+    } else {
+        intro.style.display = 'none';
+        intro.remove();
+    }
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     initSmartHeader();
     initBackToTop();
     renderContinueWatching();
-    loadWibuSection();
+    initWibuSectionLazy();
     makeDraggable(document.querySelector('.interest-section .movie-images-track'));
     bindFooterAndLogoSpaLinks();
-    const intro = document.getElementById('siteIntro');
-    if (intro) {
-        if (!sessionStorage.getItem('introPlayed')) {
-            let introHidden = false;
-            const hideIntro = () => {
-                if (introHidden) return;
-                introHidden = true;
-                intro.classList.add('hidden');
-                sessionStorage.setItem('introPlayed', 'true');
-                setTimeout(() => intro.remove(), 400);
-            };
-            const startTime = Date.now();
-            window.addEventListener('load', () => {
-                const elapsed = Date.now() - startTime;
-                const waitTime = Math.max(0, 150 - elapsed);
-                setTimeout(hideIntro, waitTime);
-            });
-            setTimeout(hideIntro, 800);
-        } else {
-            intro.style.display = 'none';
-            intro.remove();
-        }
-    }
 });
 
 const sectionTitle = document.getElementById('sectionTitle');
@@ -268,6 +265,9 @@ function dismissInitialSkeleton() {
         if (skel) {
             skel.classList.add('hidden');
             setTimeout(() => skel.remove(), 500);
+        }
+        if (hideSiteIntro) {
+            setTimeout(hideSiteIntro, 120);
         }
     }
 }
@@ -721,25 +721,13 @@ async function displayPage(rawPage) {
     }
 }
 
-async function loadWibuSection() {
-    const gridId = 'wibuMovieGrid';
-    const container = document.getElementById(gridId);
+let wibuLoaded = false;
+let wibuObserver = null;
+
+function bindWibuMoreButton() {
     const btnMore = document.getElementById('btnMoreWibu');
-    if (!container) return;
-    container.innerHTML = '<div class="loader-container"><div class="spinner"></div></div>';
-    try {
-        const { items } = await fetchMoviesFromApi('filter', '', 1, { type: 'hoat-hinh', country: 'nhat-ban' });
-        const finalItems = items.slice(0, 12);
-        if (finalItems.length > 0) {
-            renderMoviesGrid(finalItems, gridId);
-        } else {
-            container.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Đang cập nhật phim... 🤭</p>';
-        }
-    } catch (error) {
-        console.error(error);
-        container.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Tạm thời chưa tải được mục này 🥲</p>';
-    }
-    if (btnMore) {
+    if (btnMore && !btnMore.dataset.bound) {
+        btnMore.dataset.bound = '1';
         btnMore.onclick = () => {
             AppState.selectedFilters = {
                 type: { slug: 'hoat-hinh', name: 'Hoạt Hình' },
@@ -753,6 +741,52 @@ async function loadWibuSection() {
             document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
             setMode('filter', '', 'Tự hào vì là WIBU 🗾', true);
         };
+    }
+}
+
+function initWibuSectionLazy() {
+    bindWibuMoreButton();
+    if (wibuLoaded) return;
+    const wibuSection = document.querySelector('.wibu-section');
+    if (!wibuSection) return;
+    if (!('IntersectionObserver' in window)) {
+        wibuLoaded = true;
+        loadWibuSection();
+        return;
+    }
+    if (wibuObserver) return;
+    wibuObserver = new IntersectionObserver((entries) => {
+        if (entries.some(entry => entry.isIntersecting)) {
+            if (wibuObserver) {
+                wibuObserver.disconnect();
+                wibuObserver = null;
+            }
+            if (!wibuLoaded) {
+                wibuLoaded = true;
+                loadWibuSection();
+            }
+        }
+    }, { rootMargin: '350px 0px' });
+    wibuObserver.observe(wibuSection);
+}
+
+async function loadWibuSection() {
+    const gridId = 'wibuMovieGrid';
+    const container = document.getElementById(gridId);
+    bindWibuMoreButton();
+    if (!container) return;
+    container.innerHTML = '<div class="loader-container"><div class="spinner"></div></div>';
+    try {
+        const { items } = await fetchMoviesFromApi('filter', '', 1, { type: 'hoat-hinh', country: 'nhat-ban' });
+        const finalItems = items.slice(0, 12);
+        if (finalItems.length > 0) {
+            renderMoviesGrid(finalItems, gridId);
+        } else {
+            container.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Đang cập nhật phim... 🤭</p>';
+        }
+    } catch (error) {
+        console.error(error);
+        container.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Tạm thời chưa tải được mục này 🥲</p>';
     }
 }
 

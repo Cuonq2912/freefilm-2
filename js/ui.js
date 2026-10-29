@@ -9,7 +9,7 @@ import {
     sanitizeCdnDomain,
     safeCssUrl
 } from './constants.min.js';
-import { db, collection, getDocs, doc, deleteDoc, setDoc, query, orderBy, limit } from './firebase-config.min.js';
+import { loadFirebase } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 
 let userFavorites = new Set();
@@ -241,14 +241,18 @@ export function renderHero(movies, containerId) {
         const safeOrigin = escapeHTML(movie.origin_name || '');
         const initialBackdrop = escapeHTML(buildInitialHeroBackdrop(movie));
 
+        const isFirstSlide = index === 0;
+        const bgPlaceholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E";
+        const posterPlaceholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E";
+
         card.innerHTML = `
             <div class="hero-bg-container">
-                <img class="hero-bg-image" src="${initialBackdrop}" alt="${safeName}" decoding="async" fetchpriority="${index === 0 ? 'high' : 'low'}">
+                <img class="hero-bg-image" src="${isFirstSlide ? initialBackdrop : bgPlaceholder}"${isFirstSlide ? ' fetchpriority="high"' : ` data-hero-bg="${initialBackdrop}"`} alt="${safeName}" decoding="async">
                 <div class="hero-overlay"></div>
             </div>
             <div class="hero-content">
                 <a href="/phim/${encodedSlug}" class="hero-poster" aria-label="Xem phim ${safeName}">
-                    <img src="${safeThumb}" decoding="async" width="170" height="255" alt="${safeName}">
+                    <img class="hero-poster-img" src="${isFirstSlide ? safeThumb : posterPlaceholder}"${isFirstSlide ? '' : ` data-hero-poster="${safeThumb}"`} decoding="async" width="170" height="255" alt="${safeName}">
                     ${qualityStr ? `<span class="hero-badge-quality">${escapeHTML(qualityStr)}</span>` : ''}
                 </a>
                 <div class="hero-details">
@@ -319,6 +323,21 @@ export function renderHero(movies, containerId) {
     const slides = sliderContainer.querySelectorAll('.hero-slide');
     const dots = dotsContainer.querySelectorAll('.hero-dot');
 
+    function hydrateHeroSlide(index) {
+        const slideEl = slides[index];
+        if (!slideEl) return;
+        const bgImg = slideEl.querySelector('.hero-bg-image[data-hero-bg]');
+        if (bgImg && bgImg.dataset.heroBg) {
+            bgImg.src = bgImg.dataset.heroBg;
+            bgImg.removeAttribute('data-hero-bg');
+        }
+        const posterImg = slideEl.querySelector('.hero-poster-img[data-hero-poster]');
+        if (posterImg && posterImg.dataset.heroPoster) {
+            posterImg.src = posterImg.dataset.heroPoster;
+            posterImg.removeAttribute('data-hero-poster');
+        }
+    }
+
     const enhancedSlides = new Set();
     async function enhanceSlideInBackground(index) {
         if (enhancedSlides.has(index) || activeToken !== heroRenderToken) return;
@@ -351,6 +370,7 @@ export function renderHero(movies, containerId) {
                         preload.src = hdUrl;
                         preload.onload = () => {
                             if (activeToken === heroRenderToken && bgImgEl.isConnected) {
+                                bgImgEl.removeAttribute('data-hero-bg');
                                 bgImgEl.src = hdUrl;
                             }
                         };
@@ -362,13 +382,22 @@ export function renderHero(movies, containerId) {
         }
     }
 
-    enhanceSlideInBackground(0);
+    setTimeout(() => {
+        if (activeToken !== heroRenderToken) return;
+        enhanceSlideInBackground(0);
+    }, 1200);
     if (top5.length > 1) {
-        setTimeout(() => enhanceSlideInBackground(1), 600);
+        setTimeout(() => {
+            if (activeToken !== heroRenderToken) return;
+            hydrateHeroSlide(1);
+            enhanceSlideInBackground(1);
+        }, 2500);
     }
 
     function goToSlide(index) {
         if (!slides[currentIndex] || !slides[index]) return;
+        hydrateHeroSlide(index);
+        hydrateHeroSlide((index + 1) % top5.length);
         slides[currentIndex].classList.remove('active');
         dots[currentIndex].classList.remove('active');
         currentIndex = index;
@@ -422,6 +451,7 @@ export async function renderContinueWatching() {
     const user = getCurrentUser();
     if (user) {
         try {
+            const { db, collection, query, orderBy, limit, getDocs } = await loadFirebase();
             const historyRef = collection(db, `users/${user.uid}/history`);
             const latestQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(1));
             const snapshot = await getDocs(latestQuery);
@@ -736,6 +766,7 @@ window.addEventListener('auth-changed', async (e) => {
     const user = e.detail?.user;
     if (user) {
         try {
+            const { db, collection, getDocs } = await loadFirebase();
             const favRef = collection(db, `users/${user.uid}/favorites`);
             const snap = await getDocs(favRef);
             clearFavorites();
@@ -780,6 +811,8 @@ document.addEventListener('click', async (e) => {
         showToast("Vui lòng đăng nhập để lưu phim!", "warning");
         return;
     }
+
+    const { db, doc, deleteDoc, setDoc } = await loadFirebase();
 
     if (favBtn) {
         const slug = favBtn.dataset.slug;

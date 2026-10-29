@@ -37,6 +37,43 @@ function setCachedResponse(key, data) {
     apiCache.set(key, { data, timestamp: Date.now() });
 }
 
+function formatApiListPayload(json) {
+    const dataObj = json.data || json;
+    const items = dataObj.items || json.items || [];
+    let apiTotalPages = 1;
+    if (dataObj.params && dataObj.params.pagination) {
+        apiTotalPages = dataObj.params.pagination.totalPages || Math.ceil(dataObj.params.pagination.totalItems / dataObj.params.pagination.totalItemsPerPage) || 1;
+    } else if (dataObj.pagination) {
+        apiTotalPages = dataObj.pagination.totalPages || 1;
+    }
+    const imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
+    const formattedItems = items.map(m => {
+        const thumb = m.poster_url || m.thumb_url || '';
+        m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
+        return m;
+    });
+    return { items: formattedItems, totalPages: Math.max(1, Number(apiTotalPages) || 1) };
+}
+
+function hydrateSsrListCache() {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById('ssr-list-data');
+    if (!el) return;
+    const rawText = el.textContent;
+    el.remove();
+    if (!rawText) return;
+    try {
+        const parsed = JSON.parse(rawText);
+        if (parsed && typeof parsed.url === 'string' && parsed.payload && parsed.payload.status !== false) {
+            setCachedResponse(getCacheKey(parsed.url), formatApiListPayload(parsed.payload));
+        }
+    } catch {
+        // Ignore malformed SSR payload and fallback to client fetch
+    }
+}
+
+hydrateSsrListCache();
+
 export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}, options = {}) {
     const { signal } = options;
     if (signal?.aborted) {
@@ -136,21 +173,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
             if (json && json.status === false) {
                 throw new Error(json.msg || 'API returned error status');
             }
-            const dataObj = json.data || json;
-            const items = dataObj.items || json.items || [];
-            let apiTotalPages = 1;
-            if (dataObj.params && dataObj.params.pagination) {
-                apiTotalPages = dataObj.params.pagination.totalPages || Math.ceil(dataObj.params.pagination.totalItems / dataObj.params.pagination.totalItemsPerPage) || 1;
-            } else if (dataObj.pagination) {
-                apiTotalPages = dataObj.pagination.totalPages || 1;
-            }
-            const imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
-            const formattedItems = items.map(m => {
-                const thumb = m.poster_url || m.thumb_url || '';
-                m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
-                return m;
-            });
-            const result = { items: formattedItems, totalPages: Math.max(1, Number(apiTotalPages) || 1) };
+            const result = formatApiListPayload(json);
             setCachedResponse(cacheKey, result);
             return result;
         } catch (error) {

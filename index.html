@@ -22,11 +22,17 @@
     <link rel="canonical" href="https://freefilm.pp.ua/" />
     <link rel="icon" type="image/webp" href="/assets/icon.webp">
     <link rel="preconnect" href="https://phimapi.com">
-    <link rel="dns-prefetch" href="https://phimapi.com">
     <link rel="preconnect" href="https://phimimg.com">
     <link rel="preconnect" href="https://wsrv.nl" crossorigin>
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+    <link rel="preload" href="/assets/Nunito-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="/css/style.min.css">
+    <link rel="modulepreload" href="/js/app.min.js">
+    <link rel="modulepreload" href="/js/ui.min.js">
+    <link rel="modulepreload" href="/js/api.min.js">
+    <link rel="modulepreload" href="/js/constants.min.js">
+    <link rel="modulepreload" href="/js/auth.min.js">
+    <link rel="modulepreload" href="/js/firebase-config.min.js">
     <script id="home-seo-schema" type="application/ld+json">
         [
             {
@@ -54,7 +60,7 @@
             }
         ]
     </script>
-    <script src="/js/components.min.js"></script>
+    <script src="/js/components.min.js" defer></script>
 </head>
 
 <body>
@@ -93,7 +99,7 @@
             <div class="movie-images-container">
                 <div class="movie-images-track">
                     <a href="/quoc-gia/viet-nam" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/oujSPSyHlQ80mBCrr4zZvwwFfwX.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/oujSPSyHlQ80mBCrr4zZvwwFfwX.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="country" data-slug="viet-nam" data-title="Quốc Gia: Việt Nam">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
@@ -101,7 +107,7 @@
                         </div>
                     </a>
                     <a href="/quoc-gia/trung-quoc" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/hNCeL6NDTG7E2kqiWHQY7GpRqo9.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/hNCeL6NDTG7E2kqiWHQY7GpRqo9.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="country" data-slug="trung-quoc" data-title="Quốc Gia: Trung Quốc">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
@@ -109,7 +115,7 @@
                         </div>
                     </a>
                     <a href="/quoc-gia/han-quoc" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/cI1RBfqXbWaITTjcKGYLhd9F083.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/cI1RBfqXbWaITTjcKGYLhd9F083.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="country" data-slug="han-quoc" data-title="Quốc Gia: Hàn Quốc">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
@@ -117,7 +123,7 @@
                         </div>
                     </a>
                     <a href="/quoc-gia/au-my" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="country" data-slug="au-my" data-title="Quốc Gia: Âu Mỹ">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
@@ -125,7 +131,7 @@
                         </div>
                     </a>
                     <a href="/the-loai/co-trang" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/aoHiMjRt0Qs1dtkV61LyxTnQtJl.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/aoHiMjRt0Qs1dtkV61LyxTnQtJl.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="genre" data-slug="co-trang" data-title="Thể Loại: Cổ Trang">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
@@ -133,7 +139,7 @@
                         </div>
                     </a>
                     <a href="/the-loai/kinh-di" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/ecKQlAEG95k62SMGhvX83oEqANK.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/ecKQlAEG95k62SMGhvX83oEqANK.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="genre" data-slug="kinh-di" data-title="Thể Loại: Kinh Dị">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
@@ -141,7 +147,7 @@
                         </div>
                     </a>
                     <a href="/danh-sach/hoat-hinh" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/m8nYDmVYmEgkeQSoKVrCIvXf5wN.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/m8nYDmVYmEgkeQSoKVrCIvXf5wN.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="category" data-slug="hoat-hinh" data-title="Hoạt Hình">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
@@ -149,7 +155,7 @@
                         </div>
                     </a>
                     <a href="/danh-sach/phim-long-tieng" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/vjMvFSmGUxEtqVdaZgvFee9XkZl.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/vjMvFSmGUxEtqVdaZgvFee9XkZl.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="category" data-slug="phim-long-tieng" data-title="Phim Lồng Tiếng">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>
@@ -157,7 +163,7 @@
                         </div>
                     </a>
                     <a href="/danh-sach/phim-thuyet-minh" class="interest-card"
-                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/original/d2Tlb0lCms7Y1VNhWR239Gakjjm.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
+                        style="background-image: url('https://wsrv.nl/?url=image.tmdb.org/t/p/w500/d2Tlb0lCms7Y1VNhWR239Gakjjm.jpg&output=webp&q=60&w=256&h=144&fit=cover');"
                         data-type="category" data-slug="phim-thuyet-minh" data-title="Phim Thuyết Minh">
                         <div class="interest-content">
                             <div class="interest-icon">#</div>

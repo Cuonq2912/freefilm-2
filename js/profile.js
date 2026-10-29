@@ -1,4 +1,4 @@
-import { db, collection, getDocs, doc, deleteDoc, query, orderBy, limit } from './firebase-config.min.js';
+import { loadFirebase } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 import { initSmartHeader, initSearch, initBackToTop, escapeHTML, hasFavorite, addFavorite, showToast } from './ui.min.js';
 import { STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
@@ -39,6 +39,8 @@ async function fetchProfileData() {
         if (btnClearHistory) btnClearHistory.style.display = 'none';
         return;
     }
+
+    const { db, collection, getDocs, doc, deleteDoc, query, orderBy, limit } = await loadFirebase();
 
     const mainAvatar = document.getElementById('mainProfileAvatar');
     const mainName = document.getElementById('mainProfileName');

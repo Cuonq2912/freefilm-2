@@ -12,7 +12,7 @@ import {
     safeCssUrl
 } from './constants.min.js';
 import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, showToast, sanitizeHTML, escapeHTML, makeDraggable } from './ui.min.js';
-import { db, doc, setDoc, deleteDoc, getDoc } from './firebase-config.min.js';
+import { loadFirebase } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 
 initSmartHeader();
@@ -411,6 +411,7 @@ async function saveLastWatched() {
     const user = getCurrentUser();
     if (user) {
         try {
+            const { db, doc, setDoc } = await loadFirebase();
             const historyRef = doc(db, `users/${user.uid}/history`, slug);
             await setDoc(historyRef, lastWatched);
         } catch (err) {
@@ -731,6 +732,23 @@ async function fetchRelatedMovies(catSlug) {
     }
 }
 
+function consumeSsrMovieData(expectedSlug) {
+    const el = document.getElementById('ssr-movie-data');
+    if (!el) return null;
+    const rawText = el.textContent;
+    el.remove();
+    if (!rawText) return null;
+    try {
+        const parsed = JSON.parse(rawText);
+        if (parsed && parsed.slug === expectedSlug && parsed.payload) {
+            return parsed.payload;
+        }
+    } catch {
+        // Ignore malformed SSR payload and fallback to client fetch
+    }
+    return null;
+}
+
 async function fetchDetail() {
     if (!slug) {
         setRobotsMeta('noindex, nofollow');
@@ -741,7 +759,7 @@ async function fetchDetail() {
     const encodedSlug = encodeURIComponent(slug);
     const canonicalUrl = `${SITE_ORIGIN}/phim/${encodedSlug}`;
     try {
-        const resPhim = await fetch(`${API_BASE}/phim/${encodedSlug}`, fetchOptions).then(r => r.json());
+        const resPhim = consumeSsrMovieData(slug) || await fetch(`${API_BASE}/phim/${encodedSlug}`, fetchOptions).then(r => r.json());
         const dataObj = resPhim?.data || resPhim || {};
         const movie = (resPhim && resPhim.status === false) ? null : (dataObj?.item || dataObj?.movie || null);
         if (movie && movie.name) {
@@ -908,105 +926,111 @@ async function fetchDetail() {
                 }
             }
 
-            const firstCatSlug = movie?.category?.[0]?.slug;
-            if (firstCatSlug) fetchRelatedMovies(firstCatSlug);
+            setTimeout(async () => {
+                try {
+                    const firstCatSlug = movie?.category?.[0]?.slug;
+                    if (firstCatSlug) fetchRelatedMovies(firstCatSlug);
 
-            const pPeoples = fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/peoples`, fetchOptions).then(r => r.json()).catch(() => null);
-            const pImages = fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/images`, fetchOptions).then(r => r.json()).catch(() => null);
-            const resPeoples = await pPeoples;
-            const actorsList = document.getElementById('actorsList');
-            if (actorsList) {
-                actorsList.innerHTML = '';
-                if (resPeoples?.data?.peoples?.length > 0) {
-                    let actorsHtml = '';
-                    const fetchedActorNames = [];
-                    resPeoples.data.peoples.slice(0, 27).forEach(actor => {
-                        if (actor?.name) fetchedActorNames.push(actor.name);
-                        let escapedName = escapeHTML(actor?.name || '');
-                        actorsHtml += `
-                            <div class="actor-card">
-                            ${actor?.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img fallback">🤹</div>`}
-                                <div class="actor-name">${escapedName}</div>
-                            </div>
-                        `;
-                    });
-                    actorsList.innerHTML = actorsHtml;
-                    if (fetchedActorNames.length > 0) {
-                        injectJsonLdSchema(buildMovieSchemaPayload(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc, fetchedActorNames));
+                    const pPeoples = fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/peoples`, fetchOptions).then(r => r.json()).catch(() => null);
+                    const pImages = fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/images`, fetchOptions).then(r => r.json()).catch(() => null);
+                    const resPeoples = await pPeoples;
+                    const actorsList = document.getElementById('actorsList');
+                    if (actorsList) {
+                        actorsList.innerHTML = '';
+                        if (resPeoples?.data?.peoples?.length > 0) {
+                            let actorsHtml = '';
+                            const fetchedActorNames = [];
+                            resPeoples.data.peoples.slice(0, 27).forEach(actor => {
+                                if (actor?.name) fetchedActorNames.push(actor.name);
+                                let escapedName = escapeHTML(actor?.name || '');
+                                actorsHtml += `
+                                    <div class="actor-card">
+                                    ${actor?.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img fallback">🤹</div>`}
+                                        <div class="actor-name">${escapedName}</div>
+                                    </div>
+                                `;
+                            });
+                            actorsList.innerHTML = actorsHtml;
+                            if (fetchedActorNames.length > 0) {
+                                injectJsonLdSchema(buildMovieSchemaPayload(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc, fetchedActorNames));
+                            }
+                        } else if (Array.isArray(movie?.actor) && movie.actor.length > 0) {
+                            let actorsHtml = '';
+                            movie.actor.slice(0, 27).forEach(actorName => {
+                                let escapedName = escapeHTML(actorName);
+                                actorsHtml += `
+                                    <div class="actor-card">
+                                    <div class="actor-img fallback">🤹</div>
+                                        <div class="actor-name">${escapedName}</div>
+                                    </div>
+                                `;
+                            });
+                            actorsList.innerHTML = actorsHtml;
+                        } else {
+                            actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>';
+                        }
                     }
-                } else if (Array.isArray(movie?.actor) && movie.actor.length > 0) {
-                    let actorsHtml = '';
-                    movie.actor.slice(0, 27).forEach(actorName => {
-                        let escapedName = escapeHTML(actorName);
-                        actorsHtml += `
-                            <div class="actor-card">
-                            <div class="actor-img fallback">🤹</div>
-                                <div class="actor-name">${escapedName}</div>
-                            </div>
-                        `;
-                    });
-                    actorsList.innerHTML = actorsHtml;
-                } else {
-                    actorsList.innerHTML = '<span style="color:#aaa;">Đang cập nhật...</span>';
-                }
-            }
 
-            const resImages = await pImages;
-            const imagesPanel = document.getElementById('movieImagesPanel');
-            const imagesList = document.getElementById('movieImagesList');
-            let imagesHtml = '';
-            if (resImages && resImages.data && Array.isArray(resImages.data.images)) {
-                let backdrops = resImages.data.images.filter(img => img && img.type === 'backdrop' && typeof img.file_path === 'string');
-                if (backdropEl && backdrops.length > 0) {
-                    let firstBg = backdrops[0].file_path;
-                    let fullTmdbBg = firstBg.startsWith('/') ? 'https://image.tmdb.org/t/p/w1280' + firstBg : firstBg;
-                    let hdBackdropUrl = `https://wsrv.nl/?url=${encodeURIComponent(fullTmdbBg)}&w=1280&output=webp&q=75`;
-                    const hdImg = new Image();
-                    hdImg.src = hdBackdropUrl;
-                    hdImg.onload = () => {
-                        backdropEl.style.backgroundImage = `url('${safeCssUrl(hdBackdropUrl)}')`;
-                    };
-                }
-                backdrops.forEach(img => {
-                    let imgUrl = img.file_path;
-                    if (imgUrl.startsWith('/')) {
-                        imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
+                    const resImages = await pImages;
+                    const imagesPanel = document.getElementById('movieImagesPanel');
+                    const imagesList = document.getElementById('movieImagesList');
+                    let imagesHtml = '';
+                    if (resImages && resImages.data && Array.isArray(resImages.data.images)) {
+                        let backdrops = resImages.data.images.filter(img => img && img.type === 'backdrop' && typeof img.file_path === 'string');
+                        if (backdropEl && backdrops.length > 0) {
+                            let firstBg = backdrops[0].file_path;
+                            let fullTmdbBg = firstBg.startsWith('/') ? 'https://image.tmdb.org/t/p/w1280' + firstBg : firstBg;
+                            let hdBackdropUrl = `https://wsrv.nl/?url=${encodeURIComponent(fullTmdbBg)}&w=1280&output=webp&q=75`;
+                            const hdImg = new Image();
+                            hdImg.src = hdBackdropUrl;
+                            hdImg.onload = () => {
+                                backdropEl.style.backgroundImage = `url('${safeCssUrl(hdBackdropUrl)}')`;
+                            };
+                        }
+                        backdrops.forEach(img => {
+                            let imgUrl = img.file_path;
+                            if (imgUrl.startsWith('/')) {
+                                imgUrl = 'https://image.tmdb.org/t/p/w500' + imgUrl;
+                            }
+                            let fullImgUrl = imgUrl.replace('/w500/', '/original/');
+                            let encUrl = encodeURIComponent(imgUrl);
+                            let safeFullAttr = escapeHTML(encodeURI(fullImgUrl));
+                            imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${safeFullAttr}">`;
+                        });
                     }
-                    let fullImgUrl = imgUrl.replace('/w500/', '/original/');
-                    let encUrl = encodeURIComponent(imgUrl);
-                    let safeFullAttr = escapeHTML(encodeURI(fullImgUrl));
-                    imagesHtml += `<img src="https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp" srcset="https://wsrv.nl/?url=${encUrl}&w=160&h=90&fit=cover&output=webp 480w, https://wsrv.nl/?url=${encUrl}&w=280&h=157&fit=cover&output=webp 1024w" sizes="(max-width: 480px) 160px, 280px" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${safeFullAttr}">`;
-                });
-            }
-            if (imagesHtml === '') {
-                const safeImgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
-                const getFullImg = (path) => resolveThumbUrl(path, safeImgDomain);
-                let thumbFallback = getFullImg(movie.thumb_url);
-                let posterFallback = getFullImg(movie.poster_url);
-                if (thumbFallback) {
-                    imagesHtml += `<img src="${escapeHTML(thumbFallback)}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${escapeHTML(encodeURI(thumbFallback))}">`;
+                    if (imagesHtml === '') {
+                        const safeImgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
+                        const getFullImg = (path) => resolveThumbUrl(path, safeImgDomain);
+                        let thumbFallback = getFullImg(movie.thumb_url);
+                        let posterFallback = getFullImg(movie.poster_url);
+                        if (thumbFallback) {
+                            imagesHtml += `<img src="${escapeHTML(thumbFallback)}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${escapeHTML(encodeURI(thumbFallback))}">`;
+                        }
+                        if (posterFallback && posterFallback !== thumbFallback) {
+                            imagesHtml += `<img src="${escapeHTML(posterFallback)}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${escapeHTML(encodeURI(posterFallback))}">`;
+                        }
+                    }
+                    if (imagesHtml !== '' && imagesList && imagesPanel) {
+                        imagesList.innerHTML = `
+                        <div class="movie-images-container">
+                            <div id="imgSliderTrack" class="movie-images-track">
+                                ${imagesHtml}
+                            </div>
+                        </div>
+                    `;
+                        imagesList.querySelectorAll('.movie-image-item[data-fullimg]').forEach(img => {
+                            img.addEventListener('click', () => {
+                                openSafeExternalUrl(img.dataset.fullimg);
+                            });
+                        });
+                        imagesPanel.style.display = 'block';
+                        const imgTrack = document.getElementById('imgSliderTrack');
+                        if (imgTrack) makeDraggable(imgTrack);
+                    }
+                } catch (e) {
+                    console.error(e);
                 }
-                if (posterFallback && posterFallback !== thumbFallback) {
-                    imagesHtml += `<img src="${escapeHTML(posterFallback)}" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" style="object-fit: cover;" data-fullimg="${escapeHTML(encodeURI(posterFallback))}">`;
-                }
-            }
-            if (imagesHtml !== '' && imagesList && imagesPanel) {
-                imagesList.innerHTML = `
-                <div class="movie-images-container">
-                    <div id="imgSliderTrack" class="movie-images-track">
-                        ${imagesHtml}
-                    </div>
-                </div>
-            `;
-                imagesList.querySelectorAll('.movie-image-item[data-fullimg]').forEach(img => {
-                    img.addEventListener('click', () => {
-                        openSafeExternalUrl(img.dataset.fullimg);
-                    });
-                });
-                imagesPanel.style.display = 'block';
-                const imgTrack = document.getElementById('imgSliderTrack');
-                if (imgTrack) makeDraggable(imgTrack);
-            }
+            }, 200);
         } else {
             setRobotsMeta('noindex, nofollow');
             document.title = "404 - Không tìm thấy phim | FreeFilm";
@@ -1033,6 +1057,7 @@ async function checkFavoriteStatus() {
         return;
     }
     try {
+        const { db, doc, getDoc } = await loadFirebase();
         const favRef = doc(db, `users/${user.uid}/favorites`, slug);
         const snap = await getDoc(favRef);
         if (getCurrentUser()?.uid !== user.uid) return;
@@ -1056,8 +1081,9 @@ if (btnFav) {
             showToast("Vui lòng đăng nhập để lưu phim!", "warning");
             return;
         }
-        const favRef = doc(db, `users/${user.uid}/favorites`, slug);
         try {
+            const { db, doc, setDoc, deleteDoc } = await loadFirebase();
+            const favRef = doc(db, `users/${user.uid}/favorites`, slug);
             if (btnFav.dataset.isFav === 'true') {
                 await deleteDoc(favRef);
                 btnFav.textContent = '❤️ Thêm vào yêu thích';

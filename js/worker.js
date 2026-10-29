@@ -121,7 +121,9 @@ function serializeJsonLd(obj) {
     return JSON.stringify(obj)
         .replace(/</g, '\\u003c')
         .replace(/>/g, '\\u003e')
-        .replace(/&/g, '\\u0026');
+        .replace(/&/g, '\\u0026')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
 }
 
 function escapeXml(str) {
@@ -272,6 +274,7 @@ async function handleMovieRoute(request, env, rawSlug) {
     const encodedSlug = encodeURIComponent(slug);
     const canonicalUrl = `${SITE_ORIGIN}/phim/${encodedSlug}`;
 
+    let rawMovieJson = null;
     let movie = null;
     let imgDomain = 'https://phimimg.com';
     try {
@@ -286,6 +289,7 @@ async function handleMovieRoute(request, env, rawSlug) {
         if (json && json.status === false) {
             return renderNotFoundPage(request, env, 'Phim không tồn tại hoặc đã bị xóa.');
         }
+        rawMovieJson = json;
         const dataObj = json.data || json;
         movie = dataObj.item || dataObj.movie || null;
         imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
@@ -312,6 +316,7 @@ async function handleMovieRoute(request, env, rawSlug) {
         : DEFAULT_OG_IMAGE;
 
     const jsonLdString = serializeJsonLd(buildMovieJsonLd(movie, slug, canonicalUrl, resolvedPoster || ogImageUrl, shortDesc));
+    const ssrMovieJson = rawMovieJson ? serializeJsonLd({ slug, payload: rawMovieJson }) : '';
 
     const rewritten = new HTMLRewriter()
         .on('title', {
@@ -352,14 +357,37 @@ async function handleMovieRoute(request, env, rawSlug) {
         .on('script#seo-schema', {
             element(el) { el.remove(); }
         })
+        .on('script#ssr-movie-data', {
+            element(el) { el.remove(); }
+        })
         .on('head', {
             element(el) {
                 el.append(`<script id="seo-schema" type="application/ld+json">${jsonLdString}</script>`, { html: true });
+                if (ssrMovieJson) {
+                    el.append(`<script id="ssr-movie-data" type="application/json">${ssrMovieJson}</script>`, { html: true });
+                }
             }
         })
         .transform(assetRes);
 
     return withSecurityHeaders(rewritten);
+}
+
+async function fetchEdgeCachedList(ssrApiUrl) {
+    if (!ssrApiUrl) return null;
+    try {
+        const res = await fetch(ssrApiUrl, {
+            headers: { accept: 'application/json' },
+            cf: { cacheTtl: 300, cacheEverything: true },
+            signal: AbortSignal.timeout(1800)
+        });
+        if (!res.ok) return null;
+        const json = await res.json();
+        if (!json || json.status === false) return null;
+        return { url: ssrApiUrl, payload: json };
+    } catch {
+        return null;
+    }
 }
 
 async function handleIndexRoute(request, env, options) {
@@ -369,10 +397,15 @@ async function handleIndexRoute(request, env, options) {
         canonicalUrl,
         h1Text,
         robots = 'index, follow',
-        breadcrumbName = null
+        breadcrumbName = null,
+        ssrApiUrl = null
     } = options;
 
-    const assetRes = await env.ASSETS.fetch(new Request(new URL('/index.html', request.url), { method: 'GET' }));
+    const [assetRes, ssrListData] = await Promise.all([
+        env.ASSETS.fetch(new Request(new URL('/index.html', request.url), { method: 'GET' })),
+        fetchEdgeCachedList(ssrApiUrl)
+    ]);
+    const ssrListJson = ssrListData ? serializeJsonLd(ssrListData) : '';
 
     const breadcrumbItems = [
         {
@@ -439,9 +472,15 @@ async function handleIndexRoute(request, env, options) {
         .on('script#home-seo-schema', {
             element(el) { el.remove(); }
         })
+        .on('script#ssr-list-data', {
+            element(el) { el.remove(); }
+        })
         .on('head', {
             element(el) {
                 el.append(`<script id="home-seo-schema" type="application/ld+json">${jsonLdString}</script>`, { html: true });
+                if (ssrListJson) {
+                    el.append(`<script id="ssr-list-data" type="application/json">${ssrListJson}</script>`, { html: true });
+                }
             }
         })
         .transform(assetRes);
@@ -571,7 +610,8 @@ export default {
                 title: validPage > 1 ? `FreeFilm - Huyền Thoại Phim Miễn Phí (Trang ${validPage})` : 'FreeFilm - Huyền Thoại Phim Miễn Phí',
                 description: 'FreeFilm - Xem phim bộ, phim lẻ, hoạt hình online chất lượng cao, cập nhật liên tục mỗi ngày, giao diện siêu mượt và không giật lag.',
                 canonicalUrl,
-                h1Text: 'FreeFilm - Xem Phim Online Miễn Phí Chất Lượng Cao'
+                h1Text: 'FreeFilm - Xem Phim Online Miễn Phí Chất Lượng Cao',
+                ssrApiUrl: `${API_BASE}/v1/api/danh-sach/phim-moi?page=${validPage}&limit=24`
             });
         }
 
@@ -596,7 +636,8 @@ export default {
                 description: `Xem danh sách ${label} mới nhất, chất lượng HD Vietsub & Thuyết minh miễn phí tại FreeFilm.`,
                 canonicalUrl,
                 h1Text: `${label} Mới Nhất`,
-                breadcrumbName: label
+                breadcrumbName: label,
+                ssrApiUrl: `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
             });
         }
 
@@ -612,7 +653,8 @@ export default {
                 description: `Tuyển tập phim thể loại ${label} hay nhất, cập nhật liên tục tại FreeFilm.`,
                 canonicalUrl,
                 h1Text: `Thể Loại: ${label}`,
-                breadcrumbName: `Thể Loại: ${label}`
+                breadcrumbName: `Thể Loại: ${label}`,
+                ssrApiUrl: `${API_BASE}/v1/api/the-loai/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
             });
         }
 
@@ -628,7 +670,8 @@ export default {
                 description: `Xem phim ${label} mới nhất, Vietsub và Thuyết minh tốc độ cao tại FreeFilm.`,
                 canonicalUrl,
                 h1Text: `Quốc Gia: ${label}`,
-                breadcrumbName: `Quốc Gia: ${label}`
+                breadcrumbName: `Quốc Gia: ${label}`,
+                ssrApiUrl: `${API_BASE}/v1/api/quoc-gia/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
             });
         }
 

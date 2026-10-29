@@ -1,7 +1,3 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-
 const firebaseConfig = {
   apiKey: "AIzaSyAmJe7lhNlGOXowl2ILqzOXc0X5CnqqaNg",
   authDomain: "freefilm-pd.firebaseapp.com",
@@ -11,14 +7,40 @@ const firebaseConfig = {
   appId: "1:481348896411:web:5fd18773854ba0ade8e83e"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const googleProvider = new GoogleAuthProvider();
+let firebaseBundlePromise = null;
 
-export {
-  auth, db, googleProvider,
-  signInWithPopup, signOut, onAuthStateChanged,
-  doc, setDoc, getDoc, collection, getDocs, deleteDoc,
-  query, orderBy, limit
-};
+export function loadFirebase() {
+  if (!firebaseBundlePromise) {
+    firebaseBundlePromise = Promise.all([
+      import("https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js")
+    ]).then(([appMod, authMod, fsMod]) => {
+      const app = appMod.initializeApp(firebaseConfig);
+      const auth = authMod.getAuth(app);
+      const db = fsMod.getFirestore(app);
+      const googleProvider = new authMod.GoogleAuthProvider();
+      return {
+        auth,
+        db,
+        googleProvider,
+        signInWithPopup: authMod.signInWithPopup,
+        signOut: authMod.signOut,
+        onAuthStateChanged: authMod.onAuthStateChanged,
+        doc: fsMod.doc,
+        setDoc: fsMod.setDoc,
+        getDoc: fsMod.getDoc,
+        collection: fsMod.collection,
+        getDocs: fsMod.getDocs,
+        deleteDoc: fsMod.deleteDoc,
+        query: fsMod.query,
+        orderBy: fsMod.orderBy,
+        limit: fsMod.limit
+      };
+    }).catch((err) => {
+      firebaseBundlePromise = null;
+      throw err;
+    });
+  }
+  return firebaseBundlePromise;
+}
