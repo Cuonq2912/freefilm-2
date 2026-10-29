@@ -261,29 +261,34 @@ function cleanupHlsAndVideo() {
         activeMetadataCleanup();
         activeMetadataCleanup = null;
     }
+    const hadHls = Boolean(hls);
     if (hls) {
         try { hls.destroy(); } catch { }
         hls = null;
     }
     const videoElement = document.getElementById('myPlayer');
-    if (videoElement) {
+    if (videoElement && (hadHls || videoElement.hasAttribute('src') || videoElement.currentSrc)) {
         try { videoElement.pause(); } catch { }
         videoElement.removeAttribute('src');
         try { videoElement.load(); } catch { }
     }
 }
 
-const PLYR_CSS_URL = 'https://cdn.plyr.io/3.7.8/plyr.css';
+const PLYR_CSS_URL = 'https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css';
 const PLYR_CSS_SRI = 'sha384-FDFJN4eDoTbFzL8KHLAOmtAicPaFc44D0JrdAwgO91ZDgGmAHrcpMWLCwTxBSVI7';
-const PLYR_JS_URL = 'https://cdn.plyr.io/3.7.8/plyr.polyfilled.js';
-const PLYR_JS_SRI = 'sha384-5sFtjkYC6dakcOUFuxVZ++Jv0U/CI+tM55PY+p/wi9vBpjvgY8/FTbDb5DRFMdqb';
+const PLYR_JS_URL = 'https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js';
+const PLYR_JS_SRI = 'sha384-uY96dzfvuqboyf1ttjj7NhH+Cgg8l9LT4a93HAQjtze7QeH8tVy2IfAWpb/CW9yQ';
+const PLYR_ICON_URL = 'https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.svg';
 const HLS_JS_URL = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js';
 const HLS_JS_SRI = 'sha384-V5ruNBgmYcC3SJRUQeNykAAAgde5gOFq/Hu0CZj7bygDP0yRIhkvX8+w0u/7mRvr';
 
-function loadScript(src, integrity) {
+function loadScript(src, integrity, globalName) {
     return new Promise((resolve, reject) => {
+        if (globalName && typeof window[globalName] !== 'undefined') return resolve();
         const existing = Array.from(document.scripts).find(s => s.src === src);
-        if (existing) return resolve();
+        if (existing) {
+            existing.remove();
+        }
         const script = document.createElement('script');
         script.src = src;
         if (integrity) {
@@ -291,7 +296,10 @@ function loadScript(src, integrity) {
             script.crossOrigin = 'anonymous';
         }
         script.onload = resolve;
-        script.onerror = reject;
+        script.onerror = (err) => {
+            script.remove();
+            reject(err);
+        };
         document.head.appendChild(script);
     });
 }
@@ -316,8 +324,8 @@ function initPlayerIfNeeded() {
     playerInitPromise = (async () => {
         loadStyle(PLYR_CSS_URL, PLYR_CSS_SRI);
         await Promise.all([
-            loadScript(PLYR_JS_URL, PLYR_JS_SRI),
-            loadScript(HLS_JS_URL, HLS_JS_SRI)
+            loadScript(PLYR_JS_URL, PLYR_JS_SRI, 'Plyr'),
+            loadScript(HLS_JS_URL, HLS_JS_SRI, 'Hls')
         ]);
         const videoElement = document.getElementById('myPlayer');
         if (!videoElement) {
@@ -331,6 +339,7 @@ function initPlayerIfNeeded() {
             'settings', 'pip', 'airplay', 'fullscreen'
         ];
         player = new Plyr(videoElement, {
+            iconUrl: PLYR_ICON_URL,
             controls: playerControls,
             seekTime: 10,
             keyboard: { focused: true, global: true },
@@ -639,6 +648,7 @@ async function playVideo(index) {
         if (typeof Hls !== 'undefined' && Hls.isSupported()) {
             attachMetadataGuard();
             const hlsInstance = new Hls();
+            let mediaRecoveryAttempted = false;
             hls = hlsInstance;
             hlsInstance.loadSource(epData.link_m3u8);
             hlsInstance.attachMedia(videoElement);
@@ -649,6 +659,13 @@ async function playVideo(index) {
             hlsInstance.on(Hls.Events.ERROR, (event, data) => {
                 if (token !== playRequestToken || hls !== hlsInstance) return;
                 if (data && data.fatal) {
+                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecoveryAttempted) {
+                        mediaRecoveryAttempted = true;
+                        try {
+                            hlsInstance.recoverMediaError();
+                            return;
+                        } catch { }
+                    }
                     cleanupHlsAndVideo();
                     if (!attemptAutoFallbackToSv2(index)) {
                         showToast('Server M3U8 đang quá tải hoặc link hỏng. Vui lòng thử lại sau nhé 🥲', 'error', 5000);

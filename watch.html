@@ -20,6 +20,7 @@
     <link rel="preconnect" href="https://phimimg.com">
     <link rel="preconnect" href="https://wsrv.nl" crossorigin>
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="/css/style.min.css">
     <script src="/js/components.min.js"></script>
 </head>
@@ -31,17 +32,17 @@
         <div class="ads-responsive-container">
             <div class="ads-pc">
                 <iframe class="ad-sandbox-frame" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
             <div class="ads-mobile">
                 <iframe class="ad-sandbox-frame" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
         </div>
         <div class="player-wrapper">
-            <video id="myPlayer" controls crossorigin playsinline></video>
+            <video id="myPlayer" controls playsinline></video>
             <div class="iframe-fallback">Chờ xíu đi, sắp xem được rồi...</div>
             <iframe id="iframePlayer" allowfullscreen scrolling="no"
                 sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
@@ -63,13 +64,13 @@
         <div class="ads-responsive-container">
             <div class="ads-pc">
                 <iframe class="ad-sandbox-frame" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
             <div class="ads-mobile">
                 <iframe class="ad-sandbox-frame" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
         </div>
         <div class="glass-panel info-layout">
@@ -93,13 +94,13 @@
         <div class="ads-responsive-container">
             <div class="ads-pc">
                 <iframe class="ad-sandbox-frame" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
             <div class="ads-mobile">
                 <iframe class="ad-sandbox-frame" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
         </div>
         <div class="glass-panel" id="movieImagesPanel">
@@ -115,22 +116,23 @@
         <div class="ads-responsive-container">
             <div class="ads-pc">
                 <iframe class="ad-sandbox-frame" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
             <div class="ads-mobile">
                 <iframe class="ad-sandbox-frame" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-                    referrerpolicy="no-referrer" title="Quảng cáo"></iframe>
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
         </div>
     </main>
     <app-footer></app-footer>
     <script type="module" src="/js/auth.min.js"></script>
     <script type="module" src="/js/watch.min.js"></script>
-    <iframe class="ad-sandbox-frame ad-sandbox-pop" data-ad-src="/ads/pop.html" width="0" height="0"
-        sandbox="allow-scripts allow-popups" loading="lazy" scrolling="no"
-        referrerpolicy="no-referrer" aria-hidden="true" tabindex="-1" title="Ad Network"></iframe>
+    <iframe class="ad-sandbox-frame ad-sandbox-pop" data-ad-src="/ads/pop.html" width="360" height="140"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+        scrolling="no" referrerpolicy="strict-origin-when-cross-origin" aria-hidden="true" tabindex="-1"
+        title="Ad Network"></iframe>
 </body>
 
 </html>

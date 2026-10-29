@@ -3565,12 +3565,34 @@ app-footer {
 }
 
 .ad-sandbox-pop {
-    position: absolute;
-    width: 0;
-    height: 0;
+    position: fixed;
+    top: 76px;
+    right: 12px;
+    width: 360px;
+    max-width: calc(100vw - 24px);
+    height: 140px;
     border: 0;
+    z-index: 9990;
     opacity: 0;
     pointer-events: none;
+    background: transparent;
+    overflow: hidden;
+    transition: opacity 0.2s ease;
+}
+
+.ad-sandbox-pop.ad-pop-active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+    .ad-sandbox-pop {
+        top: auto;
+        bottom: 12px;
+        right: 12px;
+        left: 12px;
+        margin: 0 auto;
+    }
 }
 
 

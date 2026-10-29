@@ -157,45 +157,93 @@ class AppFooter extends HTMLElement {
 }
 customElements.define('app-footer', AppFooter);
 
-function initSandboxedAds() {
-    const hydrateFrame = (frame) => {
-        if (!frame || frame.dataset.hydrated === '1') return;
-        const src = frame.dataset.adSrc;
-        if (!src || !src.startsWith('/ads/')) return;
-        const parentSlot = frame.closest('.ads-pc, .ads-mobile');
-        if (parentSlot && window.getComputedStyle(parentSlot).display === 'none') {
-            return;
-        }
-        frame.dataset.hydrated = '1';
-        frame.src = src;
-    };
+let adObserverInstance = null;
 
+function hydrateAdFrame(frame) {
+    if (!frame || frame.dataset.hydrated === '1') return true;
+    const src = frame.dataset.adSrc;
+    if (!src || !src.startsWith('/ads/')) return true;
+    const parentSlot = frame.closest('.ads-pc, .ads-mobile');
+    if (parentSlot && window.getComputedStyle(parentSlot).display === 'none') {
+        return false;
+    }
+    const section = frame.closest('.wibu-section');
+    if (section && window.getComputedStyle(section).display === 'none') {
+        return false;
+    }
+    frame.dataset.hydrated = '1';
+    frame.src = src;
+    return true;
+}
+
+function initSandboxedAds() {
     const frames = Array.from(document.querySelectorAll('iframe.ad-sandbox-frame[data-ad-src]'));
     if (frames.length === 0) return;
 
     if ('IntersectionObserver' in window) {
-        const adObserver = new IntersectionObserver((entries, obs) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    hydrateFrame(entry.target);
-                    obs.unobserve(entry.target);
-                }
-            });
-        }, { rootMargin: '200px 0px' });
+        if (!adObserverInstance) {
+            adObserverInstance = new IntersectionObserver((entries, obs) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && hydrateAdFrame(entry.target)) {
+                        obs.unobserve(entry.target);
+                    }
+                });
+            }, { rootMargin: '250px 0px' });
+        }
 
         frames.forEach(frame => {
+            if (frame.dataset.hydrated === '1') return;
             if (frame.classList.contains('ad-sandbox-pop')) {
-                hydrateFrame(frame);
+                hydrateAdFrame(frame);
             } else {
-                adObserver.observe(frame);
+                adObserverInstance.observe(frame);
             }
         });
     } else {
-        frames.forEach(hydrateFrame);
+        frames.forEach(hydrateAdFrame);
     }
 }
 
-window.addEventListener('load', () => {
-    const schedule = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
-    schedule(() => initSandboxedAds());
+window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data;
+    if (!data || data.type !== 'freefilm:socialbar') return;
+
+    const popFrames = document.querySelectorAll('iframe.ad-sandbox-pop');
+    popFrames.forEach(frame => {
+        if (frame.contentWindow !== event.source) return;
+        if (data.active) {
+            const rawHeight = Number(data.height);
+            const safeHeight = Number.isFinite(rawHeight)
+                ? Math.min(Math.max(Math.round(rawHeight), 110), 280)
+                : 140;
+            frame.style.height = `${safeHeight}px`;
+            frame.classList.add('ad-pop-active');
+        } else {
+            frame.classList.remove('ad-pop-active');
+        }
+    });
 });
+
+function scheduleAdInit() {
+    const schedule = window.requestIdleCallback
+        ? (cb) => window.requestIdleCallback(cb, { timeout: 1200 })
+        : (cb) => setTimeout(cb, 400);
+    schedule(() => initSandboxedAds());
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleAdInit, { once: true });
+} else {
+    scheduleAdInit();
+}
+
+if ('matchMedia' in window) {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onViewportSwitch = () => initSandboxedAds();
+    if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', onViewportSwitch);
+    } else if (typeof mq.addListener === 'function') {
+        mq.addListener(onViewportSwitch);
+    }
+}
