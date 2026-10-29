@@ -772,7 +772,7 @@ async function fetchDetail() {
             const resolvedBackdrop = resolveThumbUrl(movie.thumb_url || movie.poster_url || '', imgDomain);
             const ogImage1200 = resolvedBackdrop
                 ? `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`
-                : `${SITE_ORIGIN}/assets/og-image.png`;
+                : `${SITE_ORIGIN}/assets/og-image.webp`;
 
             const metaDesc = document.querySelector('meta[name="description"]');
             const ogTitle = document.querySelector('meta[property="og:title"]');
