@@ -380,7 +380,7 @@ function initPlayerIfNeeded() {
                         plyrContainer.appendChild(nextBtnOverlay);
                     }
                 } else {
-                    nextBtnOverlay.style.display = 'block';
+                    nextBtnOverlay.style.display = 'inline-flex';
                 }
             } else {
                 if (nextBtnOverlay) nextBtnOverlay.style.display = 'none';

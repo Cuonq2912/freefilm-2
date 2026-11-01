@@ -1837,17 +1837,21 @@ app-footer {
     top: 15px;
     left: 15px;
     z-index: 10;
-    background: rgba(0, 0, 0, 0.82);
+    background: var(--glass-bg);
+    color: var(--text-color);
+    padding: 8px 18px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid var(--btn-border);
+    box-shadow: var(--btn-shadow);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    color: var(--text-color);
-    padding: 6px 14px;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    border: 1px solid rgba(255, 255, 255, 0.15);
     pointer-events: none;
     transition: opacity 0.4s ease-in-out;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .plyr.plyr--hide-controls .plyr-ep-badge {
@@ -1876,7 +1880,7 @@ app-footer {
     color: var(--text-color);
     box-shadow: var(--btn-shadow);
     padding: 10px 20px;
-    border-radius: 12px;
+    border-radius: 9999px;
     cursor: pointer;
     transition: var(--btn-transition);
     display: flex;
@@ -3001,11 +3005,20 @@ app-footer {
         width: 100px;
     }
 
+    .plyr-ep-badge,
+    .plyr-next-btn {
+        font-size: 11px;
+        padding: 5px 12px;
+    }
+
     .plyr-ep-badge {
         top: 10px;
         left: 10px;
-        font-size: 11px;
-        padding: 4px 8px;
+    }
+
+    .plyr-next-btn {
+        bottom: 50px;
+        right: 10px;
     }
 
     #serverList {
@@ -3516,8 +3529,8 @@ app-footer {
     z-index: 20;
     background: var(--glass-bg);
     color: var(--text-color);
-    padding: 8px 14px;
-    border-radius: 12px;
+    padding: 8px 18px;
+    border-radius: 9999px;
     font-size: 13px;
     border: 1px solid var(--btn-border);
     box-shadow: var(--btn-shadow);
@@ -3526,7 +3539,7 @@ app-footer {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     transition: var(--btn-transition);
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
 }
@@ -3562,13 +3575,21 @@ app-footer {
 .plyr.plyr--full-ui.plyr--video .plyr__controls .plyr__menu>.plyr__control {
     background: var(--glass-bg);
     color: var(--text-color);
-    padding: 8px;
-    border-radius: 12px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0;
+    border-radius: 50%;
+    aspect-ratio: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--btn-border);
     box-shadow: var(--btn-shadow);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     transition: var(--btn-transition);
+    flex-shrink: 0;
 }
 
 .plyr.plyr--full-ui.plyr--video .plyr__controls>.plyr__control:hover,
@@ -3589,8 +3610,15 @@ app-footer {
 .plyr.plyr--full-ui.plyr--video .plyr__control--overlaid {
     background: var(--glass-bg);
     color: var(--text-color);
-    padding: 18px;
-    border-radius: 12px;
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    padding: 0;
+    border-radius: 50%;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--btn-border);
     box-shadow: var(--btn-shadow);
     backdrop-filter: blur(8px);
@@ -3615,12 +3643,19 @@ app-footer {
     .plyr.plyr--full-ui.plyr--video .plyr__controls>.plyr__control,
     .plyr.plyr--full-ui.plyr--video .plyr__controls .plyr__volume>.plyr__control,
     .plyr.plyr--full-ui.plyr--video .plyr__controls .plyr__menu>.plyr__control {
-        padding: 6px;
-        border-radius: 12px;
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        padding: 0;
+        border-radius: 50%;
     }
 
     .plyr.plyr--full-ui.plyr--video .plyr__control--overlaid {
-        padding: 14px;
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        padding: 0;
+        border-radius: 50%;
     }
 }
 
