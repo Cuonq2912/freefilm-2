@@ -219,6 +219,9 @@ function hydrateAdFrame(frame, useSubdomain = false) {
         return false;
     }
     frame.dataset.hydrated = '1';
+    frame.setAttribute('allowtransparency', 'true');
+    frame.style.colorScheme = 'dark';
+    frame.style.background = 'transparent';
     frame.src = resolveAdSrc(src, useSubdomain);
 
     if (useSubdomain) {
