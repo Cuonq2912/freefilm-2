@@ -241,15 +241,6 @@ let hideSiteIntro = null;
     }
 })();
 
-document.addEventListener('DOMContentLoaded', () => {
-    initSmartHeader();
-    initBackToTop();
-    renderContinueWatching();
-    initWibuSectionLazy();
-    makeDraggable(document.querySelector('.interest-section .movie-images-track'));
-    bindFooterAndLogoSpaLinks();
-});
-
 const sectionTitle = document.getElementById('sectionTitle');
 let currentMode = 'new';
 let currentQuery = '';
@@ -257,6 +248,23 @@ let listAbortController = null;
 let isHeroRendered = false;
 let initialLoadComplete = false;
 let skipPushState = false;
+let wibuLoaded = false;
+let wibuObserver = null;
+
+function initAppDom() {
+    initSmartHeader();
+    initBackToTop();
+    renderContinueWatching();
+    initWibuSectionLazy();
+    makeDraggable(document.querySelector('.interest-section .movie-images-track'));
+    bindFooterAndLogoSpaLinks();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAppDom, { once: true });
+} else {
+    initAppDom();
+}
 
 function dismissInitialSkeleton() {
     if (!initialLoadComplete) {
@@ -721,9 +729,6 @@ async function displayPage(rawPage) {
     }
 }
 
-let wibuLoaded = false;
-let wibuObserver = null;
-
 function bindWibuMoreButton() {
     const btnMore = document.getElementById('btnMoreWibu');
     if (btnMore && !btnMore.dataset.bound) {
@@ -966,3 +971,4 @@ function handleInitialLoad() {
 
 window.addEventListener('popstate', handleInitialLoad);
 handleInitialLoad();
+setTimeout(dismissInitialSkeleton, 3500);

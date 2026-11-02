@@ -1,4 +1,4 @@
-(function initEarlyHeadGuards() {
+﻿(function initEarlyHeadGuards() {
     try {
         if (window.location.search.indexOf('fbclid=') !== -1) {
             const cleanUrl = new URL(window.location.href);
@@ -82,7 +82,7 @@ class AppHeader extends HTMLElement {
                                 <img id="userAvatar" src="${avatarSrc}" alt="Avatar" class="user-avatar">
                                 <span id="userName" class="user-name">${safeUserNameText}</span>
                                 <div id="userDropdown" class="user-dropdown">
-                                    <a href="/profile.html">Hồ sơ của tôi</a>
+                                    <a href="/profile">Hồ sơ của tôi</a>
                                     <div id="btnLogout">Đăng xuất</div>
                                 </div>
                             </div>
@@ -131,8 +131,8 @@ class AppFooter extends HTMLElement {
                     <div class="footer-col legal-col">
                         <div class="footer-heading">PHÁP LÝ</div>
                         <ul>
-                            <li><a href="/disclaimer.html">Tuyên bố miễn trừ và Chính sách bảo mật</a></li>
-                            <li><a href="/contact.html">Liên hệ</a></li>
+                            <li><a href="/disclaimer">Tuyên bố miễn trừ và Chính sách bảo mật</a></li>
+                            <li><a href="/contact">Liên hệ</a></li>
                         </ul>
                     </div>
                 </div>

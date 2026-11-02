@@ -1,4 +1,4 @@
-const SITE_ORIGIN = 'https://freefilm.pp.ua';
+﻿const SITE_ORIGIN = 'https://freefilm.pp.ua';
 const API_BASE = 'https://phimapi.com';
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/assets/og-image.webp`;
 
@@ -7,7 +7,7 @@ const SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdn.plyr.io; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.plyr.io; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; frame-src 'self' https:; worker-src 'self' blob:; child-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdn.plyr.io https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.plyr.io; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; frame-src 'self' https:; worker-src 'self' blob:; child-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
 };
 
 const TYPES_MAP = new Map([
@@ -605,6 +605,12 @@ export default {
         // 1. Dynamic sitemap.xml
         if (pathname === '/sitemap.xml') {
             return handleSitemap(request);
+        }
+
+        // Direct route for user profile: serve profile.html directly without redirects
+        if (pathname === '/profile' || pathname === '/profile/' || pathname === '/profile.html') {
+            const assetRes = await env.ASSETS.fetch(new Request(new URL('/profile.html', request.url), { method: 'GET' }));
+            return withSecurityHeaders(assetRes);
         }
 
         // 2. 301 Redirects for legacy URL structures

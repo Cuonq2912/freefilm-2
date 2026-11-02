@@ -21,7 +21,10 @@
       "/tim-kiem",
       "/loc-phim",
       "/sitemap.xml",
-      "/ads/*"
+      "/ads/*",
+      "/profile",
+      "/profile/*",
+      "/profile.html"
     ]
   },
   "compatibility_flags": [
