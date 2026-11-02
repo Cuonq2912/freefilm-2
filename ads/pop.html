@@ -59,20 +59,11 @@
                     lastHeight = targetHeight;
                     try {
                         if (window.parent && window.parent !== window) {
-                            var targetOrigin = '*';
-                            if (document.referrer) {
-                                try {
-                                    var refUrl = new URL(document.referrer);
-                                    if (refUrl.hostname === 'freefilm.pp.ua' || refUrl.hostname.endsWith('.freefilm.pp.ua') || refUrl.hostname === 'localhost' || refUrl.hostname === '127.0.0.1') {
-                                        targetOrigin = refUrl.origin;
-                                    }
-                                } catch (err) { }
-                            }
                             window.parent.postMessage({
                                 type: 'freefilm:socialbar',
                                 active: active,
                                 height: targetHeight
-                            }, targetOrigin);
+                            }, '*');
                         }
                     } catch (e) { }
                 }
@@ -96,7 +87,7 @@
             setInterval(syncSocialBarState, 1000);
         })();
     </script>
-    <script data-cfasync="false" src="https://bancadeltempoidea.org/14/52ac37078a5bd76bf121b78ef478d202"></script>
+    <script data-cfasync="false" src="https://pl29331357.effectivecpmnetwork.com/f8/62/84/f862845052d63d9a24f5be0cfac1548e.js"></script>
 </body>
 
 </html>

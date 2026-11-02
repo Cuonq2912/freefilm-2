@@ -158,55 +158,8 @@ class AppFooter extends HTMLElement {
 customElements.define('app-footer', AppFooter);
 
 let adObserverInstance = null;
-const ADS_SUBDOMAIN_ORIGIN = 'https://ads.freefilm.pp.ua';
-let isAdsSubdomainHealthy = null;
-let probePromise = null;
 
-function checkAdsSubdomainHealth() {
-    if (isAdsSubdomainHealthy !== null) {
-        return Promise.resolve(isAdsSubdomainHealthy);
-    }
-    const host = window.location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1') {
-        isAdsSubdomainHealthy = false;
-        return Promise.resolve(false);
-    }
-    if (probePromise) return probePromise;
-
-    probePromise = new Promise((resolve) => {
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = setTimeout(() => {
-            if (controller) controller.abort();
-            isAdsSubdomainHealthy = false;
-            resolve(false);
-        }, 1500);
-
-        fetch(`${ADS_SUBDOMAIN_ORIGIN}/ads/mobile.html`, {
-            method: 'HEAD',
-            mode: 'no-cors',
-            signal: controller ? controller.signal : undefined
-        }).then(() => {
-            clearTimeout(timer);
-            isAdsSubdomainHealthy = true;
-            resolve(true);
-        }).catch(() => {
-            clearTimeout(timer);
-            isAdsSubdomainHealthy = false;
-            resolve(false);
-        });
-    });
-    return probePromise;
-}
-
-function resolveAdSrc(rawPath, useSubdomain) {
-    if (!rawPath) return '';
-    if (useSubdomain) {
-        return `${ADS_SUBDOMAIN_ORIGIN}${rawPath}`;
-    }
-    return rawPath;
-}
-
-function hydrateAdFrame(frame, useSubdomain = false) {
+function hydrateAdFrame(frame) {
     if (!frame || frame.dataset.hydrated === '1') return true;
     const src = frame.dataset.adSrc;
     if (!src || !src.startsWith('/ads/')) return true;
@@ -222,29 +175,19 @@ function hydrateAdFrame(frame, useSubdomain = false) {
     frame.setAttribute('allowtransparency', 'true');
     frame.style.colorScheme = 'dark';
     frame.style.background = 'transparent';
-    frame.src = resolveAdSrc(src, useSubdomain);
-
-    if (useSubdomain) {
-        frame.addEventListener('error', () => {
-            if (frame.src.startsWith(ADS_SUBDOMAIN_ORIGIN)) {
-                frame.src = src;
-            }
-        }, { once: true });
-    }
+    frame.src = src;
     return true;
 }
 
-async function initSandboxedAds() {
+function initSandboxedAds() {
     const frames = Array.from(document.querySelectorAll('iframe.ad-sandbox-frame[data-ad-src]'));
     if (frames.length === 0) return;
-
-    const canUseSubdomain = await checkAdsSubdomainHealth();
 
     if ('IntersectionObserver' in window) {
         if (!adObserverInstance) {
             adObserverInstance = new IntersectionObserver((entries, obs) => {
                 entries.forEach(entry => {
-                    if (entry.isIntersecting && hydrateAdFrame(entry.target, canUseSubdomain)) {
+                    if (entry.isIntersecting && hydrateAdFrame(entry.target)) {
                         obs.unobserve(entry.target);
                     }
                 });
@@ -254,13 +197,13 @@ async function initSandboxedAds() {
         frames.forEach(frame => {
             if (frame.dataset.hydrated === '1') return;
             if (frame.classList.contains('ad-sandbox-pop')) {
-                hydrateAdFrame(frame, canUseSubdomain);
+                hydrateAdFrame(frame);
             } else {
                 adObserverInstance.observe(frame);
             }
         });
     } else {
-        frames.forEach(f => hydrateAdFrame(f, canUseSubdomain));
+        frames.forEach(f => hydrateAdFrame(f));
     }
 }
 
