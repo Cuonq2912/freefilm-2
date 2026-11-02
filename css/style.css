@@ -1,7 +1,7 @@
 @font-face {
-    font-family: 'Nunito';
-    src: url('../assets/Nunito-ExtraBold.ttf') format('truetype');
-    font-weight: 800;
+    font-family: 'webfont';
+    src: url('../assets/webfont.woff2') format('woff2');
+    font-weight: 100 900;
     font-style: normal;
     font-display: swap;
 }
@@ -21,7 +21,13 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Nunito', sans-serif;
+    font-family: 'webfont', sans-serif;
+}
+
+html {
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100%;
 }
 
 body {
@@ -29,6 +35,8 @@ body {
     color: var(--text-color);
     min-height: 100vh;
     overflow-x: hidden;
+    width: 100%;
+    max-width: 100%;
     padding-bottom: 50px;
     position: relative;
     z-index: 0;
@@ -1727,7 +1735,9 @@ app-footer {
     position: absolute;
     top: 0;
     left: 0;
+    right: 0;
     width: 100%;
+    max-width: 100%;
     height: 750px;
     max-height: 85vh;
     background-size: cover;
@@ -1738,8 +1748,8 @@ app-footer {
     pointer-events: none;
     z-index: 0;
     filter: blur(48px) brightness(0.28) saturate(1.3);
-    transform: scale(1.08);
     overflow: hidden;
+    clip-path: inset(0);
 }
 
 .watch-backdrop-bg.loaded {
@@ -1755,9 +1765,9 @@ app-footer {
 }
 
 .watch-container {
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
-    padding: 110px 20px 60px 20px;
+    padding: 115px 40px 60px 40px;
     width: 100%;
     position: relative;
     z-index: 1;
@@ -2595,9 +2605,10 @@ app-footer {
         border-radius: 12px;
     }
 
+    html,
     body {
-        width: 100vw;
-        max-width: 100vw;
+        width: 100%;
+        max-width: 100%;
         overflow-x: hidden;
         margin: 0;
         padding: 0;
@@ -2605,18 +2616,23 @@ app-footer {
 
     .app-layout,
     main,
+    .main-container,
     .watch-container {
         width: 100%;
+        max-width: 100%;
         box-sizing: border-box;
         overflow-x: hidden;
         padding-top: 150px;
         padding-bottom: 45px;
+        padding-left: 10px;
+        padding-right: 10px;
     }
 
     header.glass-header {
         padding: 0;
         height: auto;
-        width: 100vw;
+        width: 100%;
+        max-width: 100%;
         box-sizing: border-box;
     }
 
@@ -2956,7 +2972,46 @@ app-footer {
     }
 
     .watch-container {
-        padding-top: 120px;
+        padding-top: 150px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .watch-container .recommended-section .movies-grid {
+        padding: 0;
+    }
+
+    .watch-container .glass-panel {
+        padding: 16px 14px;
+        margin-bottom: 18px;
+    }
+
+    .watch-container .info-layout {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 16px;
+    }
+
+    .watch-container .info-poster {
+        width: 180px;
+        max-width: 70%;
+        margin-bottom: 8px;
+    }
+
+    .watch-container .info-text {
+        width: 100%;
+    }
+
+    .watch-container .movie-meta-info {
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 8px;
+        text-align: left;
+    }
+
+    .watch-container .movie-desc {
+        text-align: left;
+        padding: 14px;
     }
 
     .control-btn {
@@ -3035,8 +3090,8 @@ app-footer {
     }
 
     .episodes-grid {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
     }
 
     .episodes-grid .ep-btn {
@@ -3772,7 +3827,7 @@ app-footer {
     top: 76px;
     right: 12px;
     width: 360px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100% - 24px);
     height: 140px;
     border: 0;
     z-index: 9990;
