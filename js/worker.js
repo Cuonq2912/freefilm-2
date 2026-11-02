@@ -568,6 +568,40 @@ export default {
         const pathname = url.pathname;
         const params = url.searchParams;
 
+        // Subdomain Isolation for Ads: ads.freefilm.pp.ua
+        if (url.hostname === 'ads.freefilm.pp.ua' || url.hostname.startsWith('ads.')) {
+            let assetPath = pathname;
+            if (!assetPath.startsWith('/ads/')) {
+                assetPath = `/ads${assetPath.startsWith('/') ? '' : '/'}${assetPath}`;
+            }
+            if (assetPath === '/ads' || assetPath === '/ads/') {
+                return new Response('Ads Subdomain Ready', {
+                    status: 200,
+                    headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+                });
+            }
+            const assetUrl = new URL(request.url);
+            assetUrl.pathname = assetPath;
+            const assetReq = new Request(assetUrl.toString(), request);
+            const res = await env.ASSETS.fetch(assetReq);
+            const headers = new Headers(res.headers);
+            headers.set('Access-Control-Allow-Origin', '*');
+            headers.set('X-Robots-Tag', 'noindex, nofollow');
+            headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+            headers.delete('X-Frame-Options');
+            headers.set('Content-Security-Policy', "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; font-src 'self' data: https:; frame-src 'self' about: data: blob: https:; child-src 'self' about: data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; frame-ancestors 'self' https://freefilm.pp.ua https://*.freefilm.pp.ua;");
+            return new Response(res.body, {
+                status: res.status,
+                statusText: res.statusText,
+                headers
+            });
+        }
+
+        // Serve /ads/* directly from assets if matched
+        if (pathname.startsWith('/ads/')) {
+            return env.ASSETS.fetch(request);
+        }
+
         // 1. Dynamic sitemap.xml
         if (pathname === '/sitemap.xml') {
             return handleSitemap(request);

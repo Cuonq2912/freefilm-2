@@ -20,7 +20,8 @@
       "/quoc-gia/*",
       "/tim-kiem",
       "/loc-phim",
-      "/sitemap.xml"
+      "/sitemap.xml",
+      "/ads/*"
     ]
   },
   "compatibility_flags": [

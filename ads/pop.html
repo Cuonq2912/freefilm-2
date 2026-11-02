@@ -52,11 +52,20 @@
                     lastHeight = targetHeight;
                     try {
                         if (window.parent && window.parent !== window) {
+                            var targetOrigin = '*';
+                            if (document.referrer) {
+                                try {
+                                    var refUrl = new URL(document.referrer);
+                                    if (refUrl.hostname === 'freefilm.pp.ua' || refUrl.hostname.endsWith('.freefilm.pp.ua') || refUrl.hostname === 'localhost' || refUrl.hostname === '127.0.0.1') {
+                                        targetOrigin = refUrl.origin;
+                                    }
+                                } catch (err) { }
+                            }
                             window.parent.postMessage({
                                 type: 'freefilm:socialbar',
                                 active: active,
                                 height: targetHeight
-                            }, window.location.origin);
+                            }, targetOrigin);
                         }
                     } catch (e) { }
                 }

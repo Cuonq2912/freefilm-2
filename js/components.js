@@ -158,8 +158,55 @@ class AppFooter extends HTMLElement {
 customElements.define('app-footer', AppFooter);
 
 let adObserverInstance = null;
+const ADS_SUBDOMAIN_ORIGIN = 'https://ads.freefilm.pp.ua';
+let isAdsSubdomainHealthy = null;
+let probePromise = null;
 
-function hydrateAdFrame(frame) {
+function checkAdsSubdomainHealth() {
+    if (isAdsSubdomainHealthy !== null) {
+        return Promise.resolve(isAdsSubdomainHealthy);
+    }
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+        isAdsSubdomainHealthy = false;
+        return Promise.resolve(false);
+    }
+    if (probePromise) return probePromise;
+
+    probePromise = new Promise((resolve) => {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = setTimeout(() => {
+            if (controller) controller.abort();
+            isAdsSubdomainHealthy = false;
+            resolve(false);
+        }, 1500);
+
+        fetch(`${ADS_SUBDOMAIN_ORIGIN}/ads/mobile.html`, {
+            method: 'HEAD',
+            mode: 'no-cors',
+            signal: controller ? controller.signal : undefined
+        }).then(() => {
+            clearTimeout(timer);
+            isAdsSubdomainHealthy = true;
+            resolve(true);
+        }).catch(() => {
+            clearTimeout(timer);
+            isAdsSubdomainHealthy = false;
+            resolve(false);
+        });
+    });
+    return probePromise;
+}
+
+function resolveAdSrc(rawPath, useSubdomain) {
+    if (!rawPath) return '';
+    if (useSubdomain) {
+        return `${ADS_SUBDOMAIN_ORIGIN}${rawPath}`;
+    }
+    return rawPath;
+}
+
+function hydrateAdFrame(frame, useSubdomain = false) {
     if (!frame || frame.dataset.hydrated === '1') return true;
     const src = frame.dataset.adSrc;
     if (!src || !src.startsWith('/ads/')) return true;
@@ -172,19 +219,29 @@ function hydrateAdFrame(frame) {
         return false;
     }
     frame.dataset.hydrated = '1';
-    frame.src = src;
+    frame.src = resolveAdSrc(src, useSubdomain);
+
+    if (useSubdomain) {
+        frame.addEventListener('error', () => {
+            if (frame.src.startsWith(ADS_SUBDOMAIN_ORIGIN)) {
+                frame.src = src;
+            }
+        }, { once: true });
+    }
     return true;
 }
 
-function initSandboxedAds() {
+async function initSandboxedAds() {
     const frames = Array.from(document.querySelectorAll('iframe.ad-sandbox-frame[data-ad-src]'));
     if (frames.length === 0) return;
+
+    const canUseSubdomain = await checkAdsSubdomainHealth();
 
     if ('IntersectionObserver' in window) {
         if (!adObserverInstance) {
             adObserverInstance = new IntersectionObserver((entries, obs) => {
                 entries.forEach(entry => {
-                    if (entry.isIntersecting && hydrateAdFrame(entry.target)) {
+                    if (entry.isIntersecting && hydrateAdFrame(entry.target, canUseSubdomain)) {
                         obs.unobserve(entry.target);
                     }
                 });
@@ -194,18 +251,24 @@ function initSandboxedAds() {
         frames.forEach(frame => {
             if (frame.dataset.hydrated === '1') return;
             if (frame.classList.contains('ad-sandbox-pop')) {
-                hydrateAdFrame(frame);
+                hydrateAdFrame(frame, canUseSubdomain);
             } else {
                 adObserverInstance.observe(frame);
             }
         });
     } else {
-        frames.forEach(hydrateAdFrame);
+        frames.forEach(f => hydrateAdFrame(f, canUseSubdomain));
     }
 }
 
 window.addEventListener('message', (event) => {
-    if (event.origin !== window.location.origin) return;
+    const isAllowedOrigin = (
+        event.origin === window.location.origin ||
+        event.origin === ADS_SUBDOMAIN_ORIGIN ||
+        event.origin.endsWith('.freefilm.pp.ua')
+    );
+    if (!isAllowedOrigin) return;
+
     const data = event.data;
     if (!data || data.type !== 'freefilm:socialbar') return;
 
