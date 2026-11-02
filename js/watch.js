@@ -8,6 +8,7 @@ import {
     STORAGE_LAST_WATCHED,
     STORAGE_HISTORY_PREFIX,
     VALID_GENRES,
+    VALID_TYPES,
     sanitizeCdnDomain,
     safeCssUrl
 } from './constants.min.js';
@@ -707,31 +708,81 @@ async function playVideo(index) {
     }
 }
 
-async function fetchRelatedMovies(catSlug) {
-    if (!catSlug || !VALID_GENRES.has(catSlug)) {
-        const relGrid = document.getElementById('relatedMoviesGrid');
+async function fetchRelatedMovies(target) {
+    const relGrid = document.getElementById('relatedMoviesGrid');
+    const recSection = document.querySelector('.recommended-section');
+    if (!target) {
         if (relGrid) relGrid.innerHTML = '';
+        if (recSection) recSection.style.display = 'none';
         return;
     }
+
+    let reqUrl = '';
+    if (typeof target === 'object') {
+        const isAnime = target.type === 'hoathinh' ||
+            (Array.isArray(target.category) && target.category.some(c => c?.slug === 'hoat-hinh'));
+
+        if (isAnime) {
+            reqUrl = `${API_BASE}/v1/api/danh-sach/hoat-hinh?page=1`;
+        } else {
+            const validGenre = Array.isArray(target.category)
+                ? target.category.find(c => c?.slug && VALID_GENRES.has(c.slug))?.slug
+                : null;
+            if (validGenre) {
+                reqUrl = `${API_BASE}/v1/api/the-loai/${encodeURIComponent(validGenre)}?page=1`;
+            } else if (target.type === 'tvshows') {
+                reqUrl = `${API_BASE}/v1/api/danh-sach/tv-shows?page=1`;
+            } else if (target.type === 'series') {
+                reqUrl = `${API_BASE}/v1/api/danh-sach/phim-bo?page=1`;
+            } else if (target.type === 'single') {
+                reqUrl = `${API_BASE}/v1/api/danh-sach/phim-le?page=1`;
+            } else {
+                reqUrl = `${API_BASE}/v1/api/danh-sach/phim-moi?page=1`;
+            }
+        }
+    } else if (typeof target === 'string') {
+        const cleanSlug = target.trim();
+        if (cleanSlug === 'hoat-hinh') {
+            reqUrl = `${API_BASE}/v1/api/danh-sach/hoat-hinh?page=1`;
+        } else if (VALID_GENRES.has(cleanSlug)) {
+            reqUrl = `${API_BASE}/v1/api/the-loai/${encodeURIComponent(cleanSlug)}?page=1`;
+        } else if (VALID_TYPES.has(cleanSlug)) {
+            reqUrl = `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(cleanSlug)}?page=1`;
+        } else {
+            reqUrl = `${API_BASE}/v1/api/danh-sach/phim-moi?page=1`;
+        }
+    }
+
+    if (!reqUrl) {
+        if (relGrid) relGrid.innerHTML = '';
+        if (recSection) recSection.style.display = 'none';
+        return;
+    }
+
     try {
-        const res = await fetch(`${API_BASE}/v1/api/the-loai/${encodeURIComponent(catSlug)}?page=1`, fetchOptions).then(r => r.json());
+        const res = await fetch(reqUrl, fetchOptions).then(r => r.json());
         let items = res.data?.items || res.items || [];
-        let related = items.filter(m => m.slug !== slug);
+        const currentSlug = (typeof target === 'object' && target?.slug) ? target.slug : slug;
+        let related = items.filter(m => m && m.slug !== currentSlug);
         related = related.sort(() => 0.5 - Math.random()).slice(0, 6);
+        if (related.length === 0) {
+            if (relGrid) relGrid.innerHTML = '';
+            if (recSection) recSection.style.display = 'none';
+            return;
+        }
         const imgDomain = sanitizeCdnDomain(res.data?.APP_DOMAIN_CDN_IMAGE);
         related = related.map(m => {
             let thumb = m.poster_url || m.thumb_url || '';
             m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
             return m;
         });
+        if (recSection) recSection.style.display = '';
         renderMoviesGrid(related, 'relatedMoviesGrid');
     } catch (e) {
-        console.error('Lỗi tải phim gợi ý:', e);
-        const relGrid = document.getElementById('relatedMoviesGrid');
-        if (relGrid) relGrid.innerHTML = '<p style="color:#aaa; text-align:center; width:100%;">Tạm thời không tải được gợi ý 🥲</p>';
+        console.error('L\u1ED7i t\u1EA3i phim g\u1EE3i \u00FD:', e);
+        if (relGrid) relGrid.innerHTML = '<p style="color:#aaa; text-align:center; width:100%;">T\u1EA1m th\u1EDDi kh\u00F4ng t\u1EA3i \u0111\u01B0\u1EE3c g\u1EE3i \u00FD \uD83E\uDD72</p>';
     }
 }
-
 function consumeSsrMovieData(expectedSlug) {
     const el = document.getElementById('ssr-movie-data');
     if (!el) return null;
@@ -928,8 +979,7 @@ async function fetchDetail() {
 
             setTimeout(async () => {
                 try {
-                    const firstCatSlug = movie?.category?.[0]?.slug;
-                    if (firstCatSlug) fetchRelatedMovies(firstCatSlug);
+                    fetchRelatedMovies(movie);
 
                     const pPeoples = fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/peoples`, fetchOptions).then(r => r.json()).catch(() => null);
                     const pImages = fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/images`, fetchOptions).then(r => r.json()).catch(() => null);
