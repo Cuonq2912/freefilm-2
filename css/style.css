@@ -1017,32 +1017,40 @@ app-footer {
 }
 
 .page-btn {
-    background: var(--glass-bg);
+    background: rgba(0, 0, 0, 0.6);
     border: 1px solid var(--btn-border);
     color: var(--text-color);
-    box-shadow: var(--btn-shadow);
-    padding: 10px 18px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    min-width: 42px;
+    height: 42px;
+    padding: 0 12px;
     border-radius: 9999px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     transition: var(--btn-transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     filter: grayscale(100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 .page-btn:hover:not(:disabled) {
-    background: var(--text-color);
-    color: var(--bg-color);
+    background: rgba(0, 0, 0, 0.85);
     border-color: var(--text-color);
+    color: var(--text-color);
     transform: translateY(-2px);
-    box-shadow: var(--btn-hover-shadow);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
 }
 
 .page-btn.active {
-    background: var(--text-color);
-    color: var(--bg-color);
-    border-color: var(--text-color);
-    font-weight: 700;
-    box-shadow: var(--btn-hover-shadow);
+    background: rgba(0, 0, 0, 0.75);
+    color: #ffffff;
+    font-weight: 800;
+    border: 1px solid var(--text-color);
+    box-shadow: 0 0 14px rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
 .page-btn:disabled {
@@ -1050,14 +1058,18 @@ app-footer {
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
+    filter: grayscale(100%);
 }
 
 .page-dots {
     color: var(--text-color);
-    font-size: 18px;
-    display: flex;
-    align-items: flex-end;
-    padding-bottom: 5px;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 42px;
+    opacity: 0.65;
     letter-spacing: 2px;
 }
 
@@ -2593,13 +2605,21 @@ app-footer {
 
     .pagination {
         flex-wrap: wrap;
-        gap: 5px;
+        gap: 6px;
         padding: 0 10px;
     }
 
     .page-btn {
-        padding: 6px 12px;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 8px;
         font-size: 12px;
+    }
+
+    .page-dots {
+        min-width: 24px;
+        height: 36px;
+        font-size: 14px;
     }
 
     .back-to-top {
