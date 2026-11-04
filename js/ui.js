@@ -151,6 +151,7 @@ export function renderMoviesGrid(movies, containerId) {
 
 let heroInterval = null;
 let heroObserver = null;
+let heroVisibilityHandler = null;
 let heroRenderToken = 0;
 
 export function destroyHero() {
@@ -162,6 +163,10 @@ export function destroyHero() {
     if (heroObserver) {
         heroObserver.disconnect();
         heroObserver = null;
+    }
+    if (heroVisibilityHandler) {
+        document.removeEventListener('visibilitychange', heroVisibilityHandler);
+        heroVisibilityHandler = null;
     }
     const heroGrid = document.getElementById('heroGrid');
     if (heroGrid) {
@@ -242,17 +247,15 @@ export function renderHero(movies, containerId) {
         const initialBackdrop = escapeHTML(buildInitialHeroBackdrop(movie));
 
         const isFirstSlide = index === 0;
-        const bgPlaceholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E";
-        const posterPlaceholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E";
 
         card.innerHTML = `
             <div class="hero-bg-container">
-                <img class="hero-bg-image" src="${isFirstSlide ? initialBackdrop : bgPlaceholder}"${isFirstSlide ? ' fetchpriority="high"' : ` data-hero-bg="${initialBackdrop}"`} alt="${safeName}" decoding="async">
+                <img class="hero-bg-image" src="${initialBackdrop}" alt="${safeName}" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
                 <div class="hero-overlay"></div>
             </div>
             <div class="hero-content">
                 <a href="/phim/${encodedSlug}" class="hero-poster" aria-label="Xem phim ${safeName}">
-                    <img class="hero-poster-img" src="${isFirstSlide ? safeThumb : posterPlaceholder}"${isFirstSlide ? '' : ` data-hero-poster="${safeThumb}"`} decoding="async" width="170" height="255" alt="${safeName}">
+                    <img class="hero-poster-img" src="${safeThumb}" decoding="async" width="170" height="255" alt="${safeName}" ${isFirstSlide ? '' : 'loading="lazy"'}>
                     ${qualityStr ? `<span class="hero-badge-quality">${escapeHTML(qualityStr)}</span>` : ''}
                 </a>
                 <div class="hero-details">
@@ -298,7 +301,22 @@ export function renderHero(movies, containerId) {
     heroGrid.appendChild(sliderContainer);
     heroGrid.appendChild(dotsContainer);
 
+    // Preload remaining hero slide images right away so next slides are instantly ready in cache
+    top5.slice(1).forEach((m) => {
+        const bgUrl = buildInitialHeroBackdrop(m);
+        if (bgUrl) {
+            const preImg = new Image();
+            preImg.src = bgUrl;
+        }
+        if (m.full_thumb) {
+            const preThumb = new Image();
+            preThumb.src = m.full_thumb;
+        }
+    });
+
     let currentIndex = 0;
+    let isTransitioning = false;
+    let transitionTimeout = null;
 
     const prevBtn = document.createElement('button');
     prevBtn.className = 'hero-nav-btn prev';
@@ -323,109 +341,73 @@ export function renderHero(movies, containerId) {
     const slides = sliderContainer.querySelectorAll('.hero-slide');
     const dots = dotsContainer.querySelectorAll('.hero-dot');
 
-    function hydrateHeroSlide(index) {
-        const slideEl = slides[index];
-        if (!slideEl) return;
-        const bgImg = slideEl.querySelector('.hero-bg-image[data-hero-bg]');
-        if (bgImg && bgImg.dataset.heroBg) {
-            bgImg.src = bgImg.dataset.heroBg;
-            bgImg.removeAttribute('data-hero-bg');
-        }
-        const posterImg = slideEl.querySelector('.hero-poster-img[data-hero-poster]');
-        if (posterImg && posterImg.dataset.heroPoster) {
-            posterImg.src = posterImg.dataset.heroPoster;
-            posterImg.removeAttribute('data-hero-poster');
-        }
-    }
-
-    const enhancedSlides = new Set();
-    async function enhanceSlideInBackground(index) {
-        if (enhancedSlides.has(index) || activeToken !== heroRenderToken) return;
-        if (heroSection && (heroSection.style.display === 'none' || heroSection.dataset.suppressed === '1')) return;
-        const movie = top5[index];
-        const slideEl = slides[index];
-        if (!movie || !movie.slug || !slideEl) return;
-        enhancedSlides.add(index);
-
-        try {
-            const encodedSlug = encodeURIComponent(movie.slug);
-            const resImages = await fetch(`${API_BASE}/v1/api/phim/${encodedSlug}/images`, fetchOptions)
-                .then(r => r.ok ? r.json() : null)
-                .catch(() => null);
-            if (activeToken !== heroRenderToken) return;
-            if (heroSection && (heroSection.style.display === 'none' || heroSection.dataset.suppressed === '1')) return;
-
-            if (resImages && resImages.data && Array.isArray(resImages.data.images)) {
-                const backdrops = resImages.data.images.filter(img => img && img.type === 'backdrop' && typeof img.file_path === 'string');
-                const targetBackdrop = backdrops.length > 0 ? backdrops[0] : resImages.data.images[0];
-                if (targetBackdrop && typeof targetBackdrop.file_path === 'string') {
-                    let imgPath = targetBackdrop.file_path;
-                    if (imgPath.startsWith('/')) {
-                        imgPath = 'https://image.tmdb.org/t/p/w1280' + imgPath;
-                    }
-                    const hdUrl = `https://wsrv.nl/?url=${encodeURIComponent(imgPath)}&output=webp&q=75&w=1280`;
-                    const bgImgEl = slideEl.querySelector('.hero-bg-image');
-                    if (bgImgEl) {
-                        const preload = new Image();
-                        preload.src = hdUrl;
-                        preload.onload = () => {
-                            if (activeToken === heroRenderToken && bgImgEl.isConnected) {
-                                bgImgEl.removeAttribute('data-hero-bg');
-                                bgImgEl.src = hdUrl;
-                            }
-                        };
-                    }
-                }
-            }
-        } catch {
-            // Keep initial instant backdrop on failure
-        }
-    }
-
-    setTimeout(() => {
-        if (activeToken !== heroRenderToken) return;
-        enhanceSlideInBackground(0);
-    }, 1200);
-    if (top5.length > 1) {
-        setTimeout(() => {
-            if (activeToken !== heroRenderToken) return;
-            hydrateHeroSlide(1);
-            enhanceSlideInBackground(1);
-        }, 2500);
-    }
-
     function goToSlide(index) {
-        if (!slides[currentIndex] || !slides[index]) return;
-        hydrateHeroSlide(index);
-        hydrateHeroSlide((index + 1) % top5.length);
-        slides[currentIndex].classList.remove('active');
-        dots[currentIndex].classList.remove('active');
+        if (index === currentIndex || !slides[index] || isTransitioning) return;
+        if (activeToken !== heroRenderToken) return;
+
+        isTransitioning = true;
+        const prevIndex = currentIndex;
+        const prevSlide = slides[prevIndex];
+        const nextSlideEl = slides[index];
+
+        slides.forEach(s => s.classList.remove('prev-slide'));
+
+        if (prevSlide) {
+            prevSlide.classList.add('prev-slide');
+            prevSlide.classList.remove('active');
+        }
+
+        nextSlideEl.classList.add('active');
+
+        if (dots[prevIndex]) dots[prevIndex].classList.remove('active');
+        if (dots[index]) dots[index].classList.add('active');
+
         currentIndex = index;
-        slides[currentIndex].classList.add('active');
-        dots[currentIndex].classList.add('active');
-        enhanceSlideInBackground(index);
-        enhanceSlideInBackground((index + 1) % top5.length);
         resetInterval();
+
+        if (transitionTimeout) clearTimeout(transitionTimeout);
+        transitionTimeout = setTimeout(() => {
+            if (prevSlide) prevSlide.classList.remove('prev-slide');
+            isTransitioning = false;
+        }, 800);
     }
 
     function nextSlide() {
+        if (activeToken !== heroRenderToken) return;
         let nextIndex = (currentIndex + 1) % top5.length;
         goToSlide(nextIndex);
     }
 
     function resetInterval() {
-        clearInterval(heroInterval);
+        if (heroInterval) {
+            clearInterval(heroInterval);
+            heroInterval = null;
+        }
         heroInterval = setInterval(nextSlide, HERO_INTERVAL);
     }
 
-    heroGrid.onmouseenter = () => clearInterval(heroInterval);
-    heroGrid.onmouseleave = () => resetInterval();
+    resetInterval();
+
+    heroVisibilityHandler = () => {
+        if (document.hidden) {
+            if (heroInterval) {
+                clearInterval(heroInterval);
+                heroInterval = null;
+            }
+        } else {
+            resetInterval();
+        }
+    };
+    document.addEventListener('visibilitychange', heroVisibilityHandler);
 
     heroObserver = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting) {
+        if (entries[0] && entries[0].isIntersecting) {
             resetInterval();
         } else {
-            clearInterval(heroInterval);
+            if (heroInterval) {
+                clearInterval(heroInterval);
+                heroInterval = null;
+            }
         }
     });
     if (heroSection) {
