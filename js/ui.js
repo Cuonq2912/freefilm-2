@@ -178,13 +178,6 @@ export function destroyHero() {
 }
 
 function buildInitialHeroBackdrop(movie) {
-    const candidate = movie.thumb_url || movie.poster_url || '';
-    if (candidate) {
-        const resolved = resolveThumbUrl(candidate, 'https://phimimg.com');
-        if (resolved) {
-            return `https://wsrv.nl/?url=${encodeURIComponent(resolved)}&output=webp&q=75&w=1280`;
-        }
-    }
     return movie.full_thumb || '';
 }
 
@@ -250,7 +243,7 @@ export function renderHero(movies, containerId) {
 
         card.innerHTML = `
             <div class="hero-bg-container">
-                <img class="hero-bg-image" src="${initialBackdrop}" alt="${safeName}" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
+                <img class="hero-bg-image" src="${safeThumb}" alt="${safeName}" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
                 <div class="hero-overlay"></div>
             </div>
             <div class="hero-content">
@@ -303,11 +296,6 @@ export function renderHero(movies, containerId) {
 
     // Preload remaining hero slide images right away so next slides are instantly ready in cache
     top5.slice(1).forEach((m) => {
-        const bgUrl = buildInitialHeroBackdrop(m);
-        if (bgUrl) {
-            const preImg = new Image();
-            preImg.src = bgUrl;
-        }
         if (m.full_thumb) {
             const preThumb = new Image();
             preThumb.src = m.full_thumb;
