@@ -570,7 +570,7 @@ app-footer {
     overflow: hidden;
     cursor: pointer;
     box-sizing: border-box;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: none;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     background: #0a0a0a;
     transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -578,7 +578,6 @@ app-footer {
 
 .cw-banner:hover {
     transform: translateY(-3px);
-    border-color: var(--text-color);
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(255, 255, 255, 0.2);
 }
 
@@ -644,7 +643,7 @@ app-footer {
     border-radius: 12px;
     overflow: hidden;
     flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: none;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
@@ -674,14 +673,13 @@ app-footer {
     align-items: center;
     justify-content: center;
     font-size: 10px;
-    border: 1px solid var(--btn-border);
+    border: none;
     transition: var(--btn-transition);
 }
 
 .cw-banner:hover .cw-play-icon {
     transform: translateY(-2px);
     background: var(--text-color);
-    border-color: var(--text-color);
     color: var(--bg-color);
     box-shadow: var(--btn-hover-shadow);
 }
@@ -724,7 +722,7 @@ app-footer {
 
 .cw-btn {
     background: var(--glass-bg);
-    border: 1px solid var(--btn-border);
+    border: none;
     color: var(--text-color);
     padding: 10px 20px;
     border-radius: 9999px;
@@ -741,7 +739,6 @@ app-footer {
 .cw-banner:hover .cw-btn,
 .cw-btn:hover {
     background: var(--text-color);
-    border-color: var(--text-color);
     color: var(--bg-color);
     transform: translateY(-2px);
     box-shadow: var(--btn-hover-shadow);
@@ -1250,6 +1247,8 @@ app-footer {
             rgba(0, 0, 0, 0.90) 0%,
             rgba(0, 0, 0, 0.20) 50%,
             rgba(0, 0, 0, 0.30) 100%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     pointer-events: none;
 }
 
@@ -1900,7 +1899,7 @@ app-footer {
 
 .control-btn {
     background: rgba(0, 0, 0, 0.6);
-    border: none;
+    border: 1px solid var(--btn-border);
     color: var(--text-color);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     padding: 10px 20px;
@@ -1920,6 +1919,7 @@ app-footer {
 
 .control-btn:hover:not(:disabled) {
     background: rgba(0, 0, 0, 0.85);
+    border-color: var(--text-color);
     color: var(--text-color);
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
@@ -1972,7 +1972,7 @@ app-footer {
     font-size: 13px;
     font-weight: 600;
     background: rgba(0, 0, 0, 0.6);
-    border: none;
+    border: 1px solid var(--btn-border);
     border-radius: 9999px;
     color: var(--text-color);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
@@ -1984,7 +1984,7 @@ app-footer {
     background: rgba(0, 0, 0, 0.75);
     color: #ffffff;
     font-weight: 800;
-    border: none;
+    border: 1px solid var(--text-color);
     box-shadow: 0 0 14px rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
@@ -2006,7 +2006,7 @@ app-footer {
     padding: 8px 16px;
     font-size: 13px;
     background: rgba(0, 0, 0, 0.6);
-    border: none;
+    border: 1px solid var(--btn-border);
     border-radius: 9999px;
     color: var(--text-color);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
@@ -2018,7 +2018,7 @@ app-footer {
     background: rgba(0, 0, 0, 0.75);
     color: #ffffff;
     font-weight: 800;
-    border: none;
+    border: 1px solid var(--text-color);
     box-shadow: 0 0 14px rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
@@ -2044,7 +2044,7 @@ app-footer {
 
 .ep-btn {
     background: rgba(0, 0, 0, 0.6);
-    border: none;
+    border: 1px solid var(--btn-border);
     color: var(--text-color);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     padding: 10px 8px;
@@ -2066,6 +2066,7 @@ app-footer {
 #rangeSelector .ep-btn:hover {
     background: rgba(0, 0, 0, 0.85);
     color: #ffffff;
+    border-color: var(--text-color);
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
 }
@@ -2074,7 +2075,7 @@ app-footer {
     background: rgba(0, 0, 0, 0.75);
     color: #ffffff;
     font-weight: 800;
-    border: none;
+    border: 1px solid var(--text-color);
     box-shadow: 0 0 14px rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
@@ -2775,6 +2776,8 @@ app-footer {
                 rgba(0, 0, 0, 0.92) 0%,
                 rgba(0, 0, 0, 0.78) 55%,
                 rgba(0, 0, 0, 0.38) 100%);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
     }
 
     .hero-content {
@@ -3603,7 +3606,7 @@ app-footer {
     padding: 8px 18px;
     border-radius: 9999px;
     font-size: 13px;
-    border: none;
+    border: 1px solid var(--btn-border);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
     cursor: pointer;
     font-weight: 700;
@@ -3617,6 +3620,7 @@ app-footer {
 
 .plyr-next-btn:hover {
     background: rgba(0, 0, 0, 0.85);
+    border-color: var(--text-color);
     color: var(--text-color);
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
