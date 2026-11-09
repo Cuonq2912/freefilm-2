@@ -306,7 +306,7 @@ function renderSpaNotFound(message = 'Trang không tồn tại hoặc đường 
     if (sectionTitle) sectionTitle.innerText = '404 - Không tìm thấy trang';
     const movieGrid = document.getElementById('movieGrid');
     if (movieGrid) {
-        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon">🧭</div><div class="error-state-text">${message}</div></div>`;
+        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="/assets/icons/search_off.svg" width="56" height="56" alt="Không tìm thấy" class="btn-icon"></div><div class="error-state-text">${message}</div></div>`;
     }
     const paginationEl = document.getElementById('pagination');
     if (paginationEl) paginationEl.innerHTML = '';

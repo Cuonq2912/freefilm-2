@@ -955,7 +955,7 @@ async function fetchDetail() {
                 serversList.forEach((server, i) => {
                     const btn = document.createElement('button');
                     btn.className = 'ep-btn';
-                    btn.innerText = server?.server_name || `Server ${i + 1}`;
+                    btn.innerHTML = `<img src="/assets/icons/dns.svg" width="16" height="16" alt="" class="btn-icon"> <span>${escapeHTML(server?.server_name || `Server ${i + 1}`)}</span>`;
                     btn.onclick = () => {
                         selectServer(i, currentEpIndex);
                     };
@@ -995,7 +995,7 @@ async function fetchDetail() {
                                 let escapedName = escapeHTML(actor?.name || '');
                                 actorsHtml += `
                                     <div class="actor-card">
-                                    ${actor?.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img fallback">🤹</div>`}
+                                    ${actor?.profile_path ? `<img src="https://wsrv.nl/?url=${encodeURIComponent('https://image.tmdb.org/t/p/w185' + actor.profile_path)}&output=webp&q=80" class="actor-img" width="80" height="80" alt="${escapedName}" loading="lazy" decoding="async">` : `<div class="actor-img fallback"><img src="/assets/icons/person.svg" width="36" height="36" alt="" class="btn-icon"></div>`}
                                         <div class="actor-name">${escapedName}</div>
                                     </div>
                                 `;
@@ -1010,7 +1010,7 @@ async function fetchDetail() {
                                 let escapedName = escapeHTML(actorName);
                                 actorsHtml += `
                                     <div class="actor-card">
-                                    <div class="actor-img fallback">🤹</div>
+                                    <div class="actor-img fallback"><img src="/assets/icons/person.svg" width="36" height="36" alt="" class="btn-icon"></div>
                                         <div class="actor-name">${escapedName}</div>
                                     </div>
                                 `;
@@ -1158,6 +1158,58 @@ if (btnFav) {
             showToast("Có lỗi xảy ra, thử lại sau!", "error");
         }
     };
+}
+
+const btnShare = document.getElementById('btnShare');
+if (btnShare) {
+    btnShare.onclick = async () => {
+        const shareUrl = window.location.href;
+        const shareTitle = currentMovieName ? `${currentMovieName} - FreeFilm` : document.title;
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: shareTitle,
+                    text: `Xem phim "${currentMovieName || document.title}" miễn phí cực nét tại FreeFilm:`,
+                    url: shareUrl
+                });
+            } catch (err) {
+                if (err?.name !== 'AbortError') {
+                    fallbackCopyShareLink(shareUrl);
+                }
+            }
+        } else {
+            fallbackCopyShareLink(shareUrl);
+        }
+    };
+}
+
+function fallbackCopyShareLink(url) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+            showToast("Đã sao chép liên kết phim vào bộ nhớ tạm!", "success");
+        }).catch(() => {
+            legacyCopyShareLink(url);
+        });
+    } else {
+        legacyCopyShareLink(url);
+    }
+}
+
+function legacyCopyShareLink(url) {
+    try {
+        const input = document.createElement('textarea');
+        input.value = url;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.focus();
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        showToast("Đã sao chép liên kết phim vào bộ nhớ tạm!", "success");
+    } catch {
+        showToast("Không thể sao chép liên kết", "error");
+    }
 }
 
 window.addEventListener('auth-changed', () => {

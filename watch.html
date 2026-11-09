@@ -87,7 +87,10 @@
                 <h1 id="movieTitle" class="movie-title-large">Tớ đang tìm thông tin phim...</h1>
                 <p id="movieTmdbScore"></p>
                 <div class="movie-meta-info" id="movieMetaInfo"></div>
-                <button id="btnFavorite" class="btn-favorite" disabled><img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Thêm vào yêu thích</span></button>
+                <div class="movie-action-row">
+                    <button id="btnFavorite" class="btn-favorite" disabled><img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Thêm vào yêu thích</span></button>
+                    <button id="btnShare" class="btn-favorite btn-share" aria-label="Chia sẻ phim"><img src="/assets/icons/share.svg" width="20" height="20" alt="" class="btn-icon"> <span>Chia sẻ</span></button>
+                </div>
                 <div id="movieDesc" class="movie-desc"></div>
             </div>
         </div>
@@ -110,7 +113,7 @@
             </div>
         </div>
         <div class="glass-panel" id="movieImagesPanel">
-            <h2 class="section-heading">🖼️ Hình ảnh (Click để xem ảnh nét hơn 📷)</h2>
+            <h2 class="section-heading"><img src="/assets/icons/photo_library.svg" width="22" height="22" alt="" class="section-title-icon"> Hình ảnh (Click để xem ảnh nét hơn)</h2>
             <div id="movieImagesList" class="movie-images-grid"></div>
         </div>
         <div class="recommended-section">

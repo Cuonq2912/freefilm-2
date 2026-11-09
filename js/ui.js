@@ -481,7 +481,7 @@ export async function renderContinueWatching() {
                         <span class="cw-play-icon"><img src="/assets/icons/play_arrow.svg" width="14" height="14" alt="" class="btn-icon"></span>
                     </div>
                     <div class="cw-text">
-                        <span class="cw-badge">⏱️ Đang xem</span>
+                        <span class="cw-badge"><img src="/assets/icons/history.svg" width="13" height="13" alt="" class="btn-icon"> Đang xem</span>
                         <h3 class="cw-title">${escapeHTML(item.name)}</h3>
                         <span class="cw-ep">${escapeHTML(item.epName || 'Tập tiếp theo')}</span>
                     </div>
@@ -694,8 +694,13 @@ export function showToast(message, type = 'info', duration = 3500) {
     }
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
-    const icons = { info: 'ℹ️', error: '❌', success: '✅', warning: '⚠️' };
-    toast.innerHTML = `<span class="toast-icon">${icons[type] || icons.info}</span><span class="toast-msg">${escapeHTML(message)}</span>`;
+    const iconSvgs = {
+        info: '<img src="/assets/icons/info.svg" width="20" height="20" alt="Thông tin" class="btn-icon">',
+        error: '<img src="/assets/icons/error.svg" width="20" height="20" alt="Lỗi" class="btn-icon">',
+        success: '<img src="/assets/icons/check_circle.svg" width="20" height="20" alt="Thành công" class="btn-icon">',
+        warning: '<img src="/assets/icons/warning.svg" width="20" height="20" alt="Cảnh báo" class="btn-icon">'
+    };
+    toast.innerHTML = `<span class="toast-icon">${iconSvgs[type] || iconSvgs.info}</span><span class="toast-msg">${escapeHTML(message)}</span>`;
     container.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('show'));
     setTimeout(() => {

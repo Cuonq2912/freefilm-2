@@ -696,6 +696,9 @@ app-footer {
 }
 
 .cw-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 10px;
     font-weight: 700;
     color: var(--text-color);
@@ -889,6 +892,8 @@ app-footer {
 }
 
 .filter-group-title {
+    display: flex;
+    align-items: center;
     color: var(--text-color);
     margin-bottom: 12px;
     font-size: 16px;
@@ -1990,6 +1995,10 @@ app-footer {
 }
 
 #serverList .ep-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     padding: 9px 18px;
     font-size: 13px;
     font-weight: 600;
@@ -3131,12 +3140,20 @@ app-footer {
     }
 
     #serverList .ep-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
         flex: 1 1 calc(50% - 8px);
         padding: 8px 5px;
         font-size: 12px;
         white-space: nowrap;
         text-overflow: ellipsis;
         overflow: hidden;
+    }
+
+    .movie-action-row {
+        justify-content: center;
     }
 
     .episodes-grid {
@@ -3326,7 +3343,9 @@ app-footer {
 }
 
 .toast-icon {
-    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
 }
 
@@ -3391,6 +3410,9 @@ app-footer {
 .error-state-icon {
     font-size: 48px;
     margin-bottom: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .error-state-text {
@@ -3524,6 +3546,18 @@ app-footer {
 .user-dropdown a:hover,
 .user-dropdown div:hover {
     background: var(--glass-bg);
+}
+
+.movie-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.movie-action-row .btn-favorite {
+    margin-top: 0;
 }
 
 .btn-favorite {
