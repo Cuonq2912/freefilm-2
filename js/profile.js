@@ -8,12 +8,12 @@ initSearch();
 initBackToTop();
 
 function getSafeProfilePhoto(rawUrl) {
-    if (!rawUrl || typeof rawUrl !== 'string') return '/assets/icon.webp';
+    if (!rawUrl || typeof rawUrl !== 'string') return '/assets/logos/icon.webp';
     try {
         const parsed = new URL(rawUrl);
-        return parsed.protocol === 'https:' ? parsed.href : '/assets/icon.webp';
+        return parsed.protocol === 'https:' ? parsed.href : '/assets/logos/icon.webp';
     } catch {
-        return '/assets/icon.webp';
+        return '/assets/logos/icon.webp';
     }
 }
 
@@ -22,7 +22,7 @@ function bindCardFallbacks(container) {
     container.querySelectorAll('img.movie-thumb').forEach(img => {
         img.addEventListener('error', function onThumbErr() {
             img.removeEventListener('error', onThumbErr);
-            img.src = '/assets/icon.webp';
+            img.src = '/assets/logos/icon.webp';
         });
     });
 }
@@ -70,9 +70,9 @@ async function fetchProfileData() {
             favList.forEach(item => {
                 favSlugSet.add(item.id);
                 addFavorite(item.id);
-                const heartIcon = '❤️';
+                const heartIcon = '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="Bỏ thích" class="btn-icon">';
                 const favClass = 'fav-badge is-fav';
-                const safeThumb = escapeHTML(item.thumb || '/assets/icon.webp');
+                const safeThumb = escapeHTML(item.thumb || '/assets/logos/icon.webp');
                 favHTML += `
                     <a href="/phim/${encodeURIComponent(item.id)}" class="movie-card">
                         <div class="thumb-wrapper">
@@ -125,9 +125,11 @@ async function fetchProfileData() {
 
             historyList.forEach(item => {
                 const isFav = favSlugSet.has(item.id) || hasFavorite(item.id);
-                const heartIcon = isFav ? '❤️' : '🤍';
+                const heartIcon = isFav
+                    ? '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="Bỏ thích" class="btn-icon">'
+                    : '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="Yêu thích" class="btn-icon">';
                 const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
-                const safeThumb = escapeHTML(item.thumb || '/assets/icon.webp');
+                const safeThumb = escapeHTML(item.thumb || '/assets/logos/icon.webp');
                 historyHTML += `
                     <a href="/phim/${encodeURIComponent(item.id)}" class="movie-card history-card">
                         <div class="thumb-wrapper">

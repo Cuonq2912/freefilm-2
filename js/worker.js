@@ -1,6 +1,6 @@
-﻿const SITE_ORIGIN = 'https://freefilm.pp.ua';
+const SITE_ORIGIN = 'https://freefilm.pp.ua';
 const API_BASE = 'https://phimapi.com';
-const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/assets/og-image.webp`;
+const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/assets/logos/og-image.webp`;
 
 const SECURITY_HEADERS = {
     'X-Frame-Options': 'DENY',

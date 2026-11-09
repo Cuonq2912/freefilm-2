@@ -355,7 +355,7 @@ function initPlayerIfNeeded() {
             const plyrContainer = document.querySelector('.plyr');
             if (plyrContainer && !document.querySelector('.plyr-logo')) {
                 const logoImg = document.createElement('img');
-                logoImg.src = '/assets/logo.webp';
+                logoImg.src = '/assets/logos/logo.webp';
                 logoImg.alt = 'FreeFilm Watermark';
                 logoImg.className = 'plyr-logo';
                 plyrContainer.appendChild(logoImg);
@@ -376,7 +376,7 @@ function initPlayerIfNeeded() {
                         nextBtnOverlay = document.createElement('button');
                         nextBtnOverlay.id = 'plyrNextBtnOverlay';
                         nextBtnOverlay.className = 'plyr-next-btn';
-                        nextBtnOverlay.innerHTML = '⏭️ Chuyển Tập';
+                        nextBtnOverlay.innerHTML = '<img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> Chuyển Tập';
                         nextBtnOverlay.onclick = () => { if (btnNextEp) btnNextEp.click(); };
                         plyrContainer.appendChild(nextBtnOverlay);
                     }
@@ -823,7 +823,7 @@ async function fetchDetail() {
             detailThumb = buildProxiedThumbUrl(detailThumb, imgDomain);
             const detailThumbEl = document.getElementById('movieDetailThumb');
             if (detailThumbEl) {
-                detailThumbEl.src = detailThumb || '/assets/icon.webp';
+                detailThumbEl.src = detailThumb || '/assets/logos/icon.webp';
                 detailThumbEl.alt = movie.name;
             }
             currentMovieName = movie.name;
@@ -841,7 +841,7 @@ async function fetchDetail() {
             const resolvedBackdrop = resolveThumbUrl(movie.thumb_url || movie.poster_url || '', imgDomain);
             const ogImage1200 = resolvedBackdrop
                 ? `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`
-                : `${SITE_ORIGIN}/assets/og-image.webp`;
+                : `${SITE_ORIGIN}/assets/logos/og-image.webp`;
 
             const metaDesc = document.querySelector('meta[name="description"]');
             const ogTitle = document.querySelector('meta[property="og:title"]');
@@ -869,7 +869,7 @@ async function fetchDetail() {
             injectJsonLdSchema(buildMovieSchemaPayload(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc));
 
             let rawScore = parseFloat(movie.tmdb?.vote_average || 0);
-            document.getElementById('movieTmdbScore').innerHTML = `⭐ Điểm đánh giá: <strong>${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}</strong>`;
+            document.getElementById('movieTmdbScore').innerHTML = `<img src="/assets/icons/star.svg" width="18" height="18" alt="" class="score-icon"> Điểm đánh giá: <strong>${(rawScore > 0) ? rawScore.toFixed(1) : 'Chưa có'}</strong>`;
             document.getElementById('movieMetaInfo').innerHTML = `
                 <div><span>Tên gốc:</span> ${escapeHTML(movie.origin_name || 'Đang cập nhật')}</div>
                 ${Array.isArray(movie.alternative_names) && movie.alternative_names.length > 0 ? `<div><span>Tên khác:</span> ${escapeHTML(movie.alternative_names.join(', '))}</div>` : ''}
@@ -1102,7 +1102,7 @@ async function checkFavoriteStatus() {
     if (!btnFav) return;
     const user = getCurrentUser();
     if (!user || !slug) {
-        btnFav.textContent = '❤️ Thêm vào yêu thích';
+        btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> Thêm vào yêu thích';
         btnFav.dataset.isFav = 'false';
         return;
     }
@@ -1112,10 +1112,10 @@ async function checkFavoriteStatus() {
         const snap = await getDoc(favRef);
         if (getCurrentUser()?.uid !== user.uid) return;
         if (snap.exists()) {
-            btnFav.textContent = '💔 Bỏ thích';
+            btnFav.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="20" height="20" alt="" class="btn-icon"> Bỏ thích';
             btnFav.dataset.isFav = 'true';
         } else {
-            btnFav.textContent = '❤️ Thêm vào yêu thích';
+            btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> Thêm vào yêu thích';
             btnFav.dataset.isFav = 'false';
         }
     } catch (e) {
@@ -1136,7 +1136,7 @@ if (btnFav) {
             const favRef = doc(db, `users/${user.uid}/favorites`, slug);
             if (btnFav.dataset.isFav === 'true') {
                 await deleteDoc(favRef);
-                btnFav.textContent = '❤️ Thêm vào yêu thích';
+                btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> Thêm vào yêu thích';
                 btnFav.dataset.isFav = 'false';
                 showToast("Đã xóa khỏi danh sách yêu thích");
             } else {
@@ -1145,7 +1145,7 @@ if (btnFav) {
                     thumb: /^https:\/\//.test(currentMovieThumb) ? String(currentMovieThumb).slice(0, 1000) : '',
                     timestamp: Date.now()
                 });
-                btnFav.textContent = '💔 Bỏ thích';
+                btnFav.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="20" height="20" alt="" class="btn-icon"> Bỏ thích';
                 btnFav.dataset.isFav = 'true';
                 showToast("Đã thêm vào yêu thích!", "success");
             }

@@ -1,6 +1,6 @@
 @font-face {
     font-family: 'Nunito';
-    src: url('../assets/Nunito-ExtraBold.woff2') format('woff2');
+    src: url('../assets/font/Nunito-ExtraBold.woff2') format('woff2');
     font-weight: 100 900;
     font-style: normal;
     font-display: swap;
@@ -510,6 +510,9 @@ app-footer {
     cursor: pointer;
     font-size: 16px;
     padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .search-toggle-btn {
@@ -1475,6 +1478,10 @@ app-footer {
     transition: var(--btn-transition);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
 
 .btn-hero-fav:hover {
@@ -1662,6 +1669,9 @@ app-footer {
 
 .movie-score {
     color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
 }
 
 .thumb-bottom-actions {
@@ -3492,7 +3502,9 @@ app-footer {
 
 .user-dropdown a,
 .user-dropdown div {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 12px 15px;
     font-size: 14px;
     transition: 0.3s;
@@ -3992,4 +4004,38 @@ a.interest-card {
 .plyr.plyr--full-ui.plyr--video .plyr__menu__container .plyr__control[role="menuitemradio"][aria-checked="true"]:hover::after,
 .plyr.plyr--full-ui.plyr--video .plyr__menu__container .plyr__control[role="menuitemradio"][aria-checked="true"]:focus-visible::after {
     background: #fff;
+}
+
+.btn-icon {
+    display: inline-block;
+    vertical-align: middle;
+    pointer-events: none;
+    flex-shrink: 0;
+    transition: filter 0.2s ease;
+}
+
+.score-icon {
+    display: inline-block;
+    vertical-align: middle;
+    pointer-events: none;
+    flex-shrink: 0;
+    margin-right: 2px;
+}
+
+.section-title-icon {
+    display: inline-block;
+    vertical-align: middle;
+    pointer-events: none;
+    flex-shrink: 0;
+    margin-right: 6px;
+}
+
+.hero-play-btn:hover .btn-icon,
+.btn-hero-fav:hover .btn-icon,
+.btn-play:hover:not(:disabled) .btn-icon,
+.fav-badge:hover .btn-icon,
+.fav-badge.is-fav .btn-icon,
+.back-to-top.show:hover .btn-icon,
+.cw-banner:hover .cw-play-icon .btn-icon {
+    filter: brightness(0);
 }

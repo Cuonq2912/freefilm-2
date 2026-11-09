@@ -1,4 +1,4 @@
-﻿(function initEarlyHeadGuards() {
+(function initEarlyHeadGuards() {
     try {
         if (window.location.search.indexOf('fbclid=') !== -1) {
             const cleanUrl = new URL(window.location.href);
@@ -23,12 +23,12 @@ function escapeComponentHTML(str) {
 }
 
 function getSafeAvatarUrl(rawUrl) {
-    if (!rawUrl || typeof rawUrl !== 'string') return '/assets/icon.webp';
+    if (!rawUrl || typeof rawUrl !== 'string') return '/assets/logos/icon.webp';
     try {
         const parsed = new URL(rawUrl);
-        return parsed.protocol === 'https:' ? parsed.href : '/assets/icon.webp';
+        return parsed.protocol === 'https:' ? parsed.href : '/assets/logos/icon.webp';
     } catch {
-        return '/assets/icon.webp';
+        return '/assets/logos/icon.webp';
     }
 }
 
@@ -42,7 +42,7 @@ class AppHeader extends HTMLElement {
 
         const loginStyle = cachedUser ? 'display: none;' : 'display: block;';
         const profileStyle = cachedUser ? 'display: flex;' : 'display: none;';
-        const avatarSrc = escapeComponentHTML(cachedUser ? getSafeAvatarUrl(cachedUser.photoURL) : '/assets/icon.webp');
+        const avatarSrc = escapeComponentHTML(cachedUser ? getSafeAvatarUrl(cachedUser.photoURL) : '/assets/logos/icon.webp');
         const rawFirstName = (cachedUser && typeof cachedUser.displayName === 'string' && cachedUser.displayName.trim())
             ? cachedUser.displayName.trim().split(/\s+/)[0]
             : 'User';
@@ -52,7 +52,7 @@ class AppHeader extends HTMLElement {
             <header class="glass-header">
                 <div class="header-container">
                     <a href="/" class="logo">
-                        <img src="/assets/logo.webp" alt="FreeFilm" width="649" height="88">
+                        <img src="/assets/logos/logo.webp" alt="FreeFilm" width="649" height="88">
                     </a>
                     <div class="nav-pill" id="navPill">
                         <nav class="nav-links" id="navLinks" aria-label="Danh mục phim">
@@ -66,24 +66,26 @@ class AppHeader extends HTMLElement {
                                 aria-label="Tìm kiếm phim">
                             <div id="liveSearchResults" class="live-search-results" role="listbox"
                                 aria-label="Kết quả tìm kiếm"></div>
-                            <button id="closeSearchBtn" class="close-search" aria-label="Đóng tìm kiếm">✕</button>
+                            <button id="closeSearchBtn" class="close-search" aria-label="Đóng tìm kiếm">
+                                <img src="/assets/icons/close.svg" alt="Đóng tìm kiếm" width="18" height="18" class="btn-icon">
+                            </button>
                         </div>
                         <button class="search-toggle-btn" id="searchToggleBtn" aria-label="Mở tìm kiếm">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            </svg>
+                            <img src="/assets/icons/search.svg" alt="Mở tìm kiếm" width="20" height="20" class="btn-icon">
                         </button>
                     </div>
                     <div class="header-right">
                         <div class="user-auth-section">
-                            <button id="btnLogin" class="btn-play btn-login" style="${loginStyle}">Đăng nhập</button>
+                            <button id="btnLogin" class="btn-play btn-login" style="${loginStyle}">
+                                <img src="/assets/icons/login.svg" width="16" height="16" alt="" class="btn-icon">
+                                <span>Đăng nhập</span>
+                            </button>
                             <div id="userProfileBtn" class="user-profile-btn" style="${profileStyle}">
                                 <img id="userAvatar" src="${avatarSrc}" alt="Avatar" class="user-avatar">
                                 <span id="userName" class="user-name">${safeUserNameText}</span>
                                 <div id="userDropdown" class="user-dropdown">
-                                    <a href="/profile">Hồ sơ của tôi</a>
-                                    <div id="btnLogout">Đăng xuất</div>
+                                    <a href="/profile"><img src="/assets/icons/person.svg" width="18" height="18" alt="" class="btn-icon"> Hồ sơ của tôi</a>
+                                    <div id="btnLogout"><img src="/assets/icons/logout.svg" width="18" height="18" alt="" class="btn-icon"> Đăng xuất</div>
                                 </div>
                             </div>
                         </div>
@@ -112,7 +114,7 @@ class AppFooter extends HTMLElement {
                 <div class="footer-container">
                     <div class="footer-col brand-col">
                         <a href="/" class="logo">
-                            <img src="/assets/logo.webp" alt="FreeFilm" width="649" height="88">
+                            <img src="/assets/logos/logo.webp" alt="FreeFilm" width="649" height="88">
                         </a>
                         <p class="footer-desc">
                             Nền tảng cung cấp giao diện trải nghiệm điện ảnh trực tuyến chất lượng cao, mượt mà và hoàn toàn

@@ -42,7 +42,7 @@ async function ensureAuthInitialized() {
                     if (userProfileBtn) {
                         userProfileBtn.style.display = 'flex';
                         if (userAvatar) {
-                            userAvatar.src = isSafeHttpsUrl(user.photoURL) ? user.photoURL : '/assets/icon.webp';
+                            userAvatar.src = isSafeHttpsUrl(user.photoURL) ? user.photoURL : '/assets/logos/icon.webp';
                         }
                         if (userName && user.displayName) {
                             userName.textContent = user.displayName.trim().split(/\s+/)[0] || 'User';

@@ -7,8 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Hồ sơ của tôi - FreeFilm</title>
-    <link rel="icon" type="image/webp" href="/assets/icon.webp">
-    <link rel="preload" href="/assets/Nunito-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" type="image/webp" href="/assets/logos/icon.webp">
+    <link rel="preload" href="/assets/font/Nunito-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/style.min.css">
     <link rel="modulepreload" href="/js/profile.min.js">
     <link rel="modulepreload" href="/js/ui.min.js">
@@ -23,7 +23,7 @@
 
     <main class="profile-container">
         <div class="profile-header">
-            <img id="mainProfileAvatar" src="/assets/icon.webp" class="profile-avatar" alt="Avatar">
+            <img id="mainProfileAvatar" src="/assets/logos/icon.webp" class="profile-avatar" alt="Avatar">
             <div class="profile-info">
                 <h1 id="mainProfileName">Khách</h1>
                 <p id="mainProfileEmail">Vui lòng đăng nhập để đồng bộ dữ liệu.</p>
@@ -31,14 +31,14 @@
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2 class="section-title" style="margin-bottom: 0;"><span>⏱️</span> Lịch sử xem phim</h2>
-            <button id="btnClearHistory" class="page-btn" style="display: none;">Xóa lịch sử 🗑️</button>
+            <h2 class="section-title" style="margin-bottom: 0;"><img src="/assets/icons/history.svg" width="22" height="22" alt="" class="section-title-icon"> Lịch sử xem phim</h2>
+            <button id="btnClearHistory" class="page-btn" style="display: none;"><img src="/assets/icons/delete.svg" width="16" height="16" alt="" class="btn-icon"> Xóa lịch sử</button>
         </div>
         <div id="historyGrid" class="movies-grid history-grid">
             <div class="empty-state">Đang tải lịch sử...</div>
         </div>
 
-        <h2 class="section-title"><span>❤️</span> Phim yêu thích</h2>
+        <h2 class="section-title"><img src="/assets/icons/heart_plus.svg" width="22" height="22" alt="" class="section-title-icon"> Phim yêu thích</h2>
         <div id="favoritesGrid" class="movies-grid favorites-grid">
             <div class="empty-state">Đang tải danh sách yêu thích...</div>
         </div>

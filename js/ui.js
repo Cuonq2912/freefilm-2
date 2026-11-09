@@ -24,7 +24,7 @@ function bindFallbackImages(container) {
     container.querySelectorAll('img[data-fallback]').forEach(img => {
         img.addEventListener('error', function onImgError() {
             img.removeEventListener('error', onImgError);
-            img.src = '/assets/icon.webp';
+            img.src = '/assets/logos/icon.webp';
         });
     });
 }
@@ -126,7 +126,9 @@ export function renderMoviesGrid(movies, containerId) {
         }
         let episodeInfo = movie.episode_current ? `<span class="movie-ep-badge">${escapeHTML(movie.episode_current)}</span>` : '';
         const isFav = hasFavorite(movie.slug);
-        const heartIcon = isFav ? '❤️' : '🤍';
+        const heartIcon = isFav
+            ? '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="Bỏ thích" class="btn-icon">'
+            : '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="Yêu thích" class="btn-icon">';
         const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
         card.innerHTML = `
             <div class="thumb-wrapper">
@@ -139,7 +141,7 @@ export function renderMoviesGrid(movies, containerId) {
             <h3 class="movie-title">${escapeHTML(movie.name)}</h3>
             ${movie.origin_name ? `<h4 class="movie-origin-title" title="${escapeHTML(movie.origin_name)}">${escapeHTML(movie.origin_name)}</h4>` : ''}
             <div class="movie-meta">
-                <span class="movie-score">★ ${displayScore}</span>
+                <span class="movie-score"><img src="/assets/icons/star.svg" width="13" height="13" alt="" class="score-icon"> ${displayScore}</span>
                 <span class="movie-type-badge">${typeText}</span>
             </div>
         `;
@@ -228,7 +230,9 @@ export function renderHero(movies, containerId) {
         }
 
         const isFav = hasFavorite(movie.slug);
-        const favText = isFav ? '💔 Bỏ thích' : '❤️ Yêu thích';
+        const favIcon = isFav ? '/assets/icons/heart_minus.svg' : '/assets/icons/heart_plus.svg';
+        const favLabel = isFav ? 'Bỏ thích' : 'Yêu thích';
+        const favContent = `<img src="${favIcon}" width="18" height="18" alt="" class="btn-icon"> <span>${favLabel}</span>`;
 
         const card = document.createElement('div');
         card.className = `hero-slide ${index === 0 ? 'active' : ''}`;
@@ -262,7 +266,7 @@ export function renderHero(movies, containerId) {
                     </h2>
                     ${safeOrigin ? `<h3 class="hero-origin-title" title="${safeOrigin}">${safeOrigin}</h3>` : ''}
                     <div class="hero-meta">
-                        <span class="hero-score">⭐ ${displayScore}</span>
+                        <span class="hero-score"><img src="/assets/icons/star.svg" width="16" height="16" alt="" class="score-icon"> ${displayScore}</span>
                         ${countryStr ? `<span class="hero-meta-item">${escapeHTML(countryStr)}</span>` : ''}
                         ${yearStr ? `<span class="hero-meta-item">${escapeHTML(String(yearStr))}</span>` : ''}
                         ${timeStr ? `<span class="hero-meta-item">${escapeHTML(timeStr)}</span>` : ''}
@@ -270,10 +274,10 @@ export function renderHero(movies, containerId) {
                     <p class="hero-desc"${cleanDesc ? '' : ' style="display:none;"'}>${escapeHTML(cleanDesc)}</p>
                     <div class="hero-actions">
                         <a href="/phim/${encodedSlug}" class="btn-play hero-play-btn" tabindex="0">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                            <img src="/assets/icons/play_arrow.svg" width="20" height="20" alt="" class="btn-icon">
                             <span>Xem ngay</span>
                         </a>
-                        <button class="btn-hero-fav" data-slug="${safeSlugAttr}" data-name="${safeName}" data-thumb="${safeThumb}" data-isfav="${isFav}">${favText}</button>
+                        <button class="btn-hero-fav" data-slug="${safeSlugAttr}" data-name="${safeName}" data-thumb="${safeThumb}" data-isfav="${isFav}">${favContent}</button>
                     </div>
                 </div>
             </div>
@@ -474,7 +478,7 @@ export async function renderContinueWatching() {
                 <div class="cw-info-wrapper">
                     <div class="cw-thumb-box">
                         <img data-src="${escapeHTML(item.thumb)}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="cw-thumb lazy-load" width="60" height="90" alt="${escapeHTML(item.name)}" decoding="async">
-                        <span class="cw-play-icon">▶</span>
+                        <span class="cw-play-icon"><img src="/assets/icons/play_arrow.svg" width="14" height="14" alt="" class="btn-icon"></span>
                     </div>
                     <div class="cw-text">
                         <span class="cw-badge">⏱️ Đang xem</span>
@@ -484,7 +488,7 @@ export async function renderContinueWatching() {
                 </div>
                 <div class="cw-btn-wrapper">
                     <span class="cw-btn">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        <img src="/assets/icons/play_arrow.svg" width="18" height="18" alt="" class="btn-icon">
                         <span>Phát tiếp</span>
                     </span>
                 </div>
@@ -545,7 +549,7 @@ export function initBackToTop() {
     const btn = document.createElement('button');
     btn.className = 'back-to-top';
     btn.setAttribute('aria-label', 'Lên đầu trang');
-    btn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>`;
+    btn.innerHTML = `<img src="/assets/icons/keyboard_arrow_up.svg" width="24" height="24" alt="Lên đầu trang" class="btn-icon">`;
     document.body.appendChild(btn);
     let ticking = false;
     window.addEventListener('scroll', () => {
@@ -744,13 +748,13 @@ window.addEventListener('auth-changed', async (e) => {
             document.querySelectorAll('.fav-badge').forEach(b => {
                 if (hasFavorite(b.dataset.slug) || b.closest('#favoritesGrid')) {
                     b.classList.add('is-fav');
-                    b.innerText = '❤️';
+                    b.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="Bỏ thích" class="btn-icon">';
                 }
             });
             document.querySelectorAll('.btn-hero-fav').forEach(b => {
                 if (hasFavorite(b.dataset.slug)) {
                     b.dataset.isfav = 'true';
-                    b.innerText = '💔 Bỏ thích';
+                    b.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Bỏ thích</span>';
                 }
             });
         } catch (err) {
@@ -759,11 +763,11 @@ window.addEventListener('auth-changed', async (e) => {
         clearFavorites();
         document.querySelectorAll('.fav-badge').forEach(b => {
             b.classList.remove('is-fav');
-            b.innerText = '🤍';
+            b.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="Yêu thích" class="btn-icon">';
         });
         document.querySelectorAll('.btn-hero-fav').forEach(b => {
             b.dataset.isfav = 'false';
-            b.innerText = '❤️ Yêu thích';
+            b.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Yêu thích</span>';
         });
     }
 });
@@ -796,19 +800,21 @@ document.addEventListener('click', async (e) => {
             if (isFav) {
                 await deleteDoc(favRef);
                 favBtn.classList.remove('is-fav');
-                favBtn.innerText = '🤍';
+                favBtn.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="Yêu thích" class="btn-icon">';
                 removeFavorite(slug);
                 showToast("Đã bỏ yêu thích");
             } else {
                 await setDoc(favRef, { name: name, thumb: thumb, timestamp: Date.now() });
                 favBtn.classList.add('is-fav');
-                favBtn.innerText = '❤️';
+                favBtn.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="Bỏ thích" class="btn-icon">';
                 addFavorite(slug);
                 showToast("Đã thêm vào yêu thích!", "success");
             }
             document.querySelectorAll(`.btn-hero-fav[data-slug="${CSS.escape(slug)}"]`).forEach(b => {
                 b.dataset.isfav = isFav ? 'false' : 'true';
-                b.innerText = isFav ? '❤️ Yêu thích' : '💔 Bỏ thích';
+                b.innerHTML = isFav
+                    ? '<img src="/assets/icons/heart_plus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Yêu thích</span>'
+                    : '<img src="/assets/icons/heart_minus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Bỏ thích</span>';
             });
         } catch (err) {
             showToast("Lỗi khi lưu phim", "error");
@@ -825,23 +831,23 @@ document.addEventListener('click', async (e) => {
             if (isFav) {
                 await deleteDoc(favRef);
                 heroFavBtn.dataset.isfav = 'false';
-                heroFavBtn.innerText = '❤️ Yêu thích';
+                heroFavBtn.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Yêu thích</span>';
                 removeFavorite(slug);
                 showToast("Đã bỏ yêu thích");
             } else {
                 await setDoc(favRef, { name: name, thumb: thumb, timestamp: Date.now() });
                 heroFavBtn.dataset.isfav = 'true';
-                heroFavBtn.innerText = '💔 Bỏ thích';
+                heroFavBtn.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Bỏ thích</span>';
                 addFavorite(slug);
                 showToast("Đã thêm vào yêu thích!", "success");
             }
             document.querySelectorAll(`.fav-badge[data-slug="${CSS.escape(slug)}"]`).forEach(b => {
                 if (isFav) {
                     b.classList.remove('is-fav');
-                    b.innerText = '🤍';
+                    b.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="Yêu thích" class="btn-icon">';
                 } else {
                     b.classList.add('is-fav');
-                    b.innerText = '❤️';
+                    b.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="Bỏ thích" class="btn-icon">';
                 }
             });
         } catch (err) {
