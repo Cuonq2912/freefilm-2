@@ -1225,7 +1225,6 @@ app-footer {
     pointer-events: auto;
 }
 
-/* Background Backdrop Layer */
 .hero-bg-container {
     position: absolute;
     inset: 0;
@@ -1272,7 +1271,6 @@ app-footer {
     pointer-events: none;
 }
 
-/* Foreground Content */
 .hero-content {
     position: relative;
     z-index: 2;
@@ -1496,7 +1494,6 @@ app-footer {
     box-shadow: var(--btn-hover-shadow);
 }
 
-/* Hero Navigation Arrows */
 .hero-nav-btn {
     position: absolute;
     top: 50%;
@@ -1541,7 +1538,6 @@ app-footer {
     right: 16px;
 }
 
-/* Dots Pagination */
 .hero-dots {
     position: absolute;
     bottom: 24px;
@@ -1770,7 +1766,6 @@ app-footer {
     margin-bottom: 20px;
 }
 
-/* Watch Page Ambient Cinema Backdrop */
 .watch-backdrop-bg {
     position: absolute;
     top: 0;

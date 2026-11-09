@@ -293,9 +293,7 @@ async function handleMovieRoute(request, env, rawSlug) {
         const dataObj = json.data || json;
         movie = dataObj.item || dataObj.movie || null;
         imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
-    } catch {
-        // Upstream transient error: still serve watch.html with clean canonical so client JS can retry
-    }
+    } catch { }
 
     if (!movie || !movie.name) {
         return renderNotFoundPage(request, env, 'Phim không tồn tại hoặc đã bị xóa.');
@@ -544,9 +542,7 @@ async function handleSitemap(request) {
                 addUrl(`${SITE_ORIGIN}/phim/${encodeURIComponent(item.slug)}`, modDate, 'weekly', '0.8');
             }
         }
-    } catch {
-        // Fallback cleanly to static + category/genre/country URLs if API is unreachable
-    }
+    } catch { }
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
         `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -568,7 +564,6 @@ export default {
         const pathname = url.pathname;
         const params = url.searchParams;
 
-        // Subdomain Isolation for Ads: ads.freefilm.pp.ua
         if (url.hostname === 'ads.freefilm.pp.ua' || url.hostname.startsWith('ads.')) {
             let assetPath = pathname;
             if (!assetPath.startsWith('/ads/')) {
@@ -597,23 +592,19 @@ export default {
             });
         }
 
-        // Serve /ads/* directly from assets if matched
         if (pathname.startsWith('/ads/')) {
             return env.ASSETS.fetch(request);
         }
 
-        // 1. Dynamic sitemap.xml
         if (pathname === '/sitemap.xml') {
             return handleSitemap(request);
         }
 
-        // Direct route for user profile: serve profile.html directly without redirects
         if (pathname === '/profile' || pathname === '/profile/' || pathname === '/profile.html') {
             const assetRes = await env.ASSETS.fetch(new Request(new URL('/profile.html', request.url), { method: 'GET' }));
             return withSecurityHeaders(assetRes);
         }
 
-        // 2. 301 Redirects for legacy URL structures
         if (pathname === '/watch.html' || pathname === '/watch') {
             const slug = params.get('slug');
             if (slug && /^[a-zA-Z0-9_-]+$/.test(slug.trim())) {
@@ -655,7 +646,6 @@ export default {
             });
         }
 
-        // 3. Clean Movie Route: /phim/{slug}
         const phimMatch = pathname.match(/^\/phim\/([^/]+)\/?$/);
         if (phimMatch) {
             if (pathname.endsWith('/') && pathname.length > 6) {
@@ -664,7 +654,6 @@ export default {
             return handleMovieRoute(request, env, phimMatch[1]);
         }
 
-        // 4. Clean Category Route: /danh-sach/{slug}
         const catMatch = pathname.match(/^\/danh-sach\/([^/]+)\/?$/);
         if (catMatch) {
             const slug = decodeURIComponent(catMatch[1]);
@@ -681,7 +670,6 @@ export default {
             });
         }
 
-        // 5. Clean Genre Route: /the-loai/{slug}
         const genreMatch = pathname.match(/^\/the-loai\/([^/]+)\/?$/);
         if (genreMatch) {
             const slug = decodeURIComponent(genreMatch[1]);
@@ -698,7 +686,6 @@ export default {
             });
         }
 
-        // 6. Clean Country Route: /quoc-gia/{slug}
         const countryMatch = pathname.match(/^\/quoc-gia\/([^/]+)\/?$/);
         if (countryMatch) {
             const slug = decodeURIComponent(countryMatch[1]);
@@ -715,7 +702,6 @@ export default {
             });
         }
 
-        // 7. Search & Filter SPA Routes
         if (pathname === '/tim-kiem') {
             const q = (params.get('search') || '').trim();
             return handleIndexRoute(request, env, {
@@ -739,7 +725,6 @@ export default {
             });
         }
 
-        // 8. Any other unmatched path -> HTTP 404
         return renderNotFoundPage(request, env);
     }
 };

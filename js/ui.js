@@ -298,7 +298,6 @@ export function renderHero(movies, containerId) {
     heroGrid.appendChild(sliderContainer);
     heroGrid.appendChild(dotsContainer);
 
-    // Preload remaining hero slide images right away so next slides are instantly ready in cache
     top5.slice(1).forEach((m) => {
         if (m.full_thumb) {
             const preThumb = new Image();

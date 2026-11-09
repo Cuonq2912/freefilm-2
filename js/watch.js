@@ -95,9 +95,7 @@ function readMovieProgress(movieSlug) {
                 t: (typeof parsed.t === 'number' && Number.isFinite(parsed.t) && parsed.t >= 0) ? parsed.t : 0
             };
         }
-    } catch {
-        // Ignore legacy plain-string entries or restricted storage errors
-    }
+    } catch { }
     return null;
 }
 
@@ -114,9 +112,7 @@ function writeMovieProgress(movieSlug, epIndex, timeSeconds, force = false) {
             `${STORAGE_HISTORY_PREFIX}${movieSlug}`,
             JSON.stringify({ ep: epIndex, t: cleanSeconds })
         );
-    } catch {
-        // Ignore QuotaExceededError or private mode storage restrictions
-    }
+    } catch { }
 }
 
 function openSafeExternalUrl(rawUrl) {
@@ -405,9 +401,7 @@ async function saveLastWatched() {
     };
     try {
         localStorage.setItem(STORAGE_LAST_WATCHED, JSON.stringify(lastWatched));
-    } catch {
-        // Ignore storage quota/restriction errors
-    }
+    } catch { }
 
     const user = getCurrentUser();
     if (user) {
@@ -794,9 +788,7 @@ function consumeSsrMovieData(expectedSlug) {
         if (parsed && parsed.slug === expectedSlug && parsed.payload) {
             return parsed.payload;
         }
-    } catch {
-        // Ignore malformed SSR payload and fallback to client fetch
-    }
+    } catch { }
     return null;
 }
 

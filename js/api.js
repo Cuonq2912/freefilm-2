@@ -67,9 +67,7 @@ function hydrateSsrListCache() {
         if (parsed && typeof parsed.url === 'string' && parsed.payload && parsed.payload.status !== false) {
             setCachedResponse(getCacheKey(parsed.url), formatApiListPayload(parsed.payload));
         }
-    } catch {
-        // Ignore malformed SSR payload and fallback to client fetch
-    }
+    } catch { }
 }
 
 hydrateSsrListCache();

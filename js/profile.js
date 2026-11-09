@@ -49,7 +49,6 @@ async function fetchProfileData() {
     if (mainName) mainName.innerText = user.displayName || 'Thành viên FreeFilm';
     if (mainEmail) mainEmail.innerText = user.email || '';
 
-    // 1. Load Favorites first (and force all items in Favorites grid to render as favorited)
     const favSlugSet = new Set();
     try {
         const favRef = collection(db, `users/${user.uid}/favorites`);
@@ -97,7 +96,6 @@ async function fetchProfileData() {
         }
     }
 
-    // 2. Load & trim History using query limit (only on Profile page)
     try {
         const historyRef = collection(db, `users/${user.uid}/history`);
         const historyQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(50));
