@@ -172,7 +172,7 @@ async function fetchProfileData() {
                             console.error("Lỗi khi xóa lịch sử:", err);
                             showToast("Có lỗi xảy ra khi xóa", "error");
                         } finally {
-                            btnClearHistory.innerText = 'Xóa lịch sử 🗑️';
+                            btnClearHistory.innerHTML = '<img src="/assets/icons/delete.svg" width="16" height="16" alt="" class="btn-icon"> Xóa lịch sử';
                             btnClearHistory.disabled = false;
                         }
                     }

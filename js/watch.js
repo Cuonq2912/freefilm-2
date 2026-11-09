@@ -1102,8 +1102,9 @@ async function checkFavoriteStatus() {
     if (!btnFav) return;
     const user = getCurrentUser();
     if (!user || !slug) {
-        btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> Thêm vào yêu thích';
+        btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Thêm vào yêu thích</span>';
         btnFav.dataset.isFav = 'false';
+        btnFav.classList.remove('is-fav');
         return;
     }
     try {
@@ -1112,11 +1113,13 @@ async function checkFavoriteStatus() {
         const snap = await getDoc(favRef);
         if (getCurrentUser()?.uid !== user.uid) return;
         if (snap.exists()) {
-            btnFav.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="20" height="20" alt="" class="btn-icon"> Bỏ thích';
+            btnFav.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Bỏ thích</span>';
             btnFav.dataset.isFav = 'true';
+            btnFav.classList.add('is-fav');
         } else {
-            btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> Thêm vào yêu thích';
+            btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Thêm vào yêu thích</span>';
             btnFav.dataset.isFav = 'false';
+            btnFav.classList.remove('is-fav');
         }
     } catch (e) {
         console.error(e);
@@ -1136,8 +1139,9 @@ if (btnFav) {
             const favRef = doc(db, `users/${user.uid}/favorites`, slug);
             if (btnFav.dataset.isFav === 'true') {
                 await deleteDoc(favRef);
-                btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> Thêm vào yêu thích';
+                btnFav.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Thêm vào yêu thích</span>';
                 btnFav.dataset.isFav = 'false';
+                btnFav.classList.remove('is-fav');
                 showToast("Đã xóa khỏi danh sách yêu thích");
             } else {
                 await setDoc(favRef, {
@@ -1145,8 +1149,9 @@ if (btnFav) {
                     thumb: /^https:\/\//.test(currentMovieThumb) ? String(currentMovieThumb).slice(0, 1000) : '',
                     timestamp: Date.now()
                 });
-                btnFav.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="20" height="20" alt="" class="btn-icon"> Bỏ thích';
+                btnFav.innerHTML = '<img src="/assets/icons/heart_minus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Bỏ thích</span>';
                 btnFav.dataset.isFav = 'true';
+                btnFav.classList.add('is-fav');
                 showToast("Đã thêm vào yêu thích!", "success");
             }
         } catch (e) {

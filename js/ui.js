@@ -108,7 +108,7 @@ export function renderMoviesGrid(movies, containerId) {
     if (!movieGrid) return;
     movieGrid.innerHTML = '';
     if (!movies || movies.length === 0) {
-        movieGrid.innerHTML = '<div class="error-state"><div class="error-state-icon">🍿</div><div class="error-state-text">Không tìm thấy phim nào. Thử lại nha!</div></div>';
+        movieGrid.innerHTML = '<div class="error-state"><div class="error-state-icon"><img src="/assets/icons/search_off.svg" width="56" height="56" alt="Không tìm thấy" class="btn-icon"></div><div class="error-state-text">Không tìm thấy phim nào. Thử lại nha!</div></div>';
         return;
     }
     movies.forEach(movie => {
@@ -257,7 +257,7 @@ export function renderHero(movies, containerId) {
                 </a>
                 <div class="hero-details">
                     <div class="hero-tag-row">
-                        <span class="hero-badge-hot">🔥 Nổi Bật</span>
+                        <span class="hero-badge-hot"><img src="/assets/icons/local_fire_department.svg" width="14" height="14" alt="" class="btn-icon"> Nổi Bật</span>
                         ${categoryStr ? `<span class="hero-badge-cat">${escapeHTML(categoryStr)}</span>` : ''}
                         ${epCurrent ? `<span class="hero-badge-ep">${escapeHTML(epCurrent)}</span>` : ''}
                     </div>
@@ -313,7 +313,7 @@ export function renderHero(movies, containerId) {
     const prevBtn = document.createElement('button');
     prevBtn.className = 'hero-nav-btn prev';
     prevBtn.setAttribute('aria-label', 'Phim trước');
-    prevBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+    prevBtn.innerHTML = '<img src="/assets/icons/keyboard_arrow_left.svg" width="24" height="24" alt="Phim trước" class="btn-icon">';
     prevBtn.onclick = (e) => {
         e.stopPropagation();
         goToSlide((currentIndex - 1 + top5.length) % top5.length);
@@ -322,7 +322,7 @@ export function renderHero(movies, containerId) {
     const nextBtn = document.createElement('button');
     nextBtn.className = 'hero-nav-btn next';
     nextBtn.setAttribute('aria-label', 'Phim tiếp theo');
-    nextBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
+    nextBtn.innerHTML = '<img src="/assets/icons/keyboard_arrow_right.svg" width="24" height="24" alt="Phim tiếp theo" class="btn-icon">';
     nextBtn.onclick = (e) => {
         e.stopPropagation();
         goToSlide((currentIndex + 1) % top5.length);
@@ -507,7 +507,7 @@ export function renderPagination(currentPage, totalPages, containerId, onPageCli
     if (totalPages <= 1) return;
     const prevBtn = document.createElement('button');
     prevBtn.className = 'page-btn';
-    prevBtn.innerText = '◀️';
+    prevBtn.innerHTML = '<img src="/assets/icons/keyboard_arrow_left.svg" width="18" height="18" alt="Trang trước" class="btn-icon">';
     prevBtn.disabled = currentPage === 1;
     prevBtn.onclick = () => onPageClick(currentPage - 1);
     pagDiv.appendChild(prevBtn);
@@ -539,7 +539,7 @@ export function renderPagination(currentPage, totalPages, containerId, onPageCli
     });
     const nextBtn = document.createElement('button');
     nextBtn.className = 'page-btn';
-    nextBtn.innerText = '▶️';
+    nextBtn.innerHTML = '<img src="/assets/icons/keyboard_arrow_right.svg" width="18" height="18" alt="Trang sau" class="btn-icon">';
     nextBtn.disabled = currentPage >= totalPages;
     nextBtn.onclick = () => onPageClick(currentPage + 1);
     pagDiv.appendChild(nextBtn);

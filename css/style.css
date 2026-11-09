@@ -3530,8 +3530,8 @@ app-footer {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: rgba(0, 0, 0, 0.6);
-    border: none;
+    background: var(--glass-bg);
+    border: 1px solid var(--btn-border);
     color: var(--text-color);
     padding: 10px 22px;
     border-radius: 9999px;
@@ -3540,17 +3540,29 @@ app-footer {
     cursor: pointer;
     margin-top: 15px;
     transition: var(--btn-transition);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    filter: grayscale(100%);
+    box-shadow: var(--btn-shadow);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .btn-favorite:hover:not(:disabled) {
-    background: rgba(0, 0, 0, 0.85);
-    color: var(--text-color);
+    background: var(--text-color);
+    border-color: var(--text-color);
+    color: var(--bg-color);
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    box-shadow: var(--btn-hover-shadow);
+}
+
+.btn-favorite.is-fav {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+}
+
+.btn-favorite.is-fav:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: rgba(255, 255, 255, 0.85);
+    color: #000000;
 }
 
 .profile-container {
@@ -4033,9 +4045,14 @@ a.interest-card {
 .hero-play-btn:hover .btn-icon,
 .btn-hero-fav:hover .btn-icon,
 .btn-play:hover:not(:disabled) .btn-icon,
+.btn-favorite:hover:not(:disabled) .btn-icon,
+.btn-favorite.is-fav .btn-icon,
 .fav-badge:hover .btn-icon,
 .fav-badge.is-fav .btn-icon,
 .back-to-top.show:hover .btn-icon,
-.cw-banner:hover .cw-play-icon .btn-icon {
+.cw-banner:hover .cw-play-icon .btn-icon,
+.hero-nav-btn:hover .btn-icon,
+.close-modal-btn:hover .btn-icon,
+.hero-badge-hot .btn-icon {
     filter: brightness(0);
 }
