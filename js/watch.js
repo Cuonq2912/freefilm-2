@@ -251,17 +251,164 @@ if (btnNextEp) {
 let player = null;
 let hls = null;
 let playerInitPromise = null;
+let activePlaylistBlobUrl = null;
 
-const STREAM_PROXY_HOST_RE = /^([a-z0-9-]+\.)*(kkphimplayer\d*\.com|phim1280\.tv|kvp\d+\.com|kkphim\w*\.com|ophim\w*\.(com|tv|cc|live))$/i;
+const STREAM_AD_SEGMENT_RE = /\/v\d+\/[a-f0-9]{16,64}\/segment_\d+\.ts/i;
+const STREAM_GLOBAL_TAG_RE = /^#EXT-X-(VERSION|TARGETDURATION|MEDIA-SEQUENCE|DISCONTINUITY-SEQUENCE|PLAYLIST-TYPE|INDEPENDENT-SEGMENTS|START|ALLOW-CACHE)\b/;
 
-function buildAdFreeStreamUrl(rawUrl) {
-    try {
-        const parsed = new URL(rawUrl);
-        if (parsed.protocol === 'https:' && STREAM_PROXY_HOST_RE.test(parsed.hostname) && /\.m3u8$/i.test(parsed.pathname)) {
-            return `/hls/index.m3u8?u=${encodeURIComponent(parsed.href)}`;
+function rewriteM3u8UriAttr(line, absolutize) {
+    return line.replace(/URI="([^"]+)"/i, (match, value) => `URI="${absolutize(value)}"`);
+}
+
+function readM3u8SegmentDuration(tags) {
+    for (const tag of tags) {
+        const match = tag.match(/^#EXTINF:([\d.]+)/);
+        if (match) return parseFloat(match[1]) || 0;
+    }
+    return 0;
+}
+
+function filterM3u8MediaPlaylist(rawText, playlistUrl) {
+    if (typeof rawText !== 'string' || !rawText.includes('#EXTINF:')) return rawText;
+    const baseUrl = new URL(playlistUrl, window.location.href);
+    const contentRoot = new URL('./', baseUrl).href;
+    const absolutize = (value) => new URL(value, baseUrl).href;
+    const lines = rawText.split(/\r?\n/).map(line => line.trim());
+    const header = [];
+    const blocks = [[]];
+    let pendingTags = [];
+    let keyLine = null;
+    let mapLine = null;
+    let hasEndList = false;
+
+    for (const line of lines) {
+        if (!line || line === '#EXTM3U') continue;
+        if (line === '#EXT-X-ENDLIST') {
+            hasEndList = true;
+            continue;
         }
-    } catch { }
-    return rawUrl;
+        if (line === '#EXT-X-DISCONTINUITY') {
+            if (blocks[blocks.length - 1].length > 0) blocks.push([]);
+            continue;
+        }
+        if (line.startsWith('#EXT-X-KEY')) {
+            keyLine = /METHOD=NONE/i.test(line) ? null : rewriteM3u8UriAttr(line, absolutize);
+            continue;
+        }
+        if (line.startsWith('#EXT-X-MAP')) {
+            mapLine = rewriteM3u8UriAttr(line, absolutize);
+            continue;
+        }
+        if (line.startsWith('#')) {
+            if (STREAM_GLOBAL_TAG_RE.test(line)) {
+                if (!header.includes(line)) header.push(line);
+            } else {
+                pendingTags.push(line);
+            }
+            continue;
+        }
+        const absUrl = absolutize(line);
+        const segDir = new URL('./', absUrl).href;
+        blocks[blocks.length - 1].push({
+            tags: pendingTags,
+            uri: absUrl,
+            dir: segDir,
+            key: keyLine,
+            map: mapLine,
+            duration: readM3u8SegmentDuration(pendingTags),
+            inContentRoot: absUrl.startsWith(contentRoot) && !STREAM_AD_SEGMENT_RE.test(absUrl)
+        });
+        pendingTags = [];
+    }
+
+    const indexedBlocks = [];
+    for (let i = 0; i < blocks.length; i++) {
+        if (blocks[i].length > 0) {
+            indexedBlocks.push({ index: indexedBlocks.length, segs: blocks[i] });
+        }
+    }
+    const totalDuration = indexedBlocks.reduce((sum, b) => sum + b.segs.reduce((s, seg) => s + seg.duration, 0), 0);
+    const keptCandidate = indexedBlocks.filter(b => b.segs.some(seg => seg.inContentRoot));
+    const keptDuration = keptCandidate.reduce((sum, b) => sum + b.segs.reduce((s, seg) => s + seg.duration, 0), 0);
+    if (keptCandidate.length === 0 || keptCandidate.length === indexedBlocks.length || keptDuration < totalDuration * 0.5) {
+        return rawText;
+    }
+
+    const out = ['#EXTM3U', ...header];
+    let emittedKey = null;
+    let emittedMap = null;
+    keptCandidate.forEach((block, idx) => {
+        if (idx > 0) {
+            const prevBlock = keptCandidate[idx - 1];
+            const prevLast = prevBlock.segs[prevBlock.segs.length - 1];
+            const currFirst = block.segs[0];
+            const adRemovedBetween = block.index - prevBlock.index > 1;
+            const sameStreamContext = prevLast.dir === currFirst.dir && prevLast.key === currFirst.key && prevLast.map === currFirst.map;
+            if (!adRemovedBetween || !sameStreamContext) {
+                out.push('#EXT-X-DISCONTINUITY');
+            }
+        }
+        for (const seg of block.segs) {
+            if (seg.key !== emittedKey) {
+                out.push(seg.key || '#EXT-X-KEY:METHOD=NONE');
+                emittedKey = seg.key;
+            }
+            if (seg.map && seg.map !== emittedMap) {
+                out.push(seg.map);
+                emittedMap = seg.map;
+            }
+            out.push(...seg.tags, seg.uri);
+        }
+    });
+    if (hasEndList) out.push('#EXT-X-ENDLIST');
+    return out.join('\n') + '\n';
+}
+
+function createAdFilterPlaylistLoader() {
+    const BaseLoader = Hls?.DefaultConfig?.loader;
+    if (!BaseLoader) return undefined;
+    return class AdFilterPlaylistLoader extends BaseLoader {
+        load(context, config, callbacks) {
+            const origOnSuccess = callbacks.onSuccess;
+            callbacks.onSuccess = function (response, stats, ctx, networkDetails) {
+                if (response && typeof response.data === 'string' && response.data.includes('#EXTINF:')) {
+                    try {
+                        response.data = filterM3u8MediaPlaylist(response.data, response.url || ctx?.url);
+                    } catch { }
+                }
+                return origOnSuccess.call(this, response, stats, ctx, networkDetails);
+            };
+            super.load(context, config, callbacks);
+        }
+    };
+}
+
+async function resolveNativeHlsSourceUrl(rawUrl) {
+    try {
+        const fetchText = async (targetUrl) => {
+            const res = await fetch(targetUrl, {
+                method: 'GET',
+                credentials: 'omit',
+                referrerPolicy: 'no-referrer',
+                signal: AbortSignal.timeout(8000)
+            });
+            if (!res.ok) throw new Error('M3U8 fetch failed');
+            return { text: await res.text(), url: res.url || targetUrl };
+        };
+        let current = await fetchText(rawUrl);
+        for (let depth = 0; depth < 3 && current.text.includes('#EXT-X-STREAM-INF'); depth++) {
+            const lines = current.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const variantLine = lines.find(l => !l.startsWith('#'));
+            if (!variantLine) break;
+            const nextUrl = new URL(variantLine, current.url).href;
+            current = await fetchText(nextUrl);
+        }
+        const cleaned = filterM3u8MediaPlaylist(current.text, current.url);
+        if (cleaned === current.text) return rawUrl;
+        return URL.createObjectURL(new Blob([cleaned], { type: 'application/vnd.apple.mpegurl' }));
+    } catch {
+        return rawUrl;
+    }
 }
 
 function cleanupHlsAndVideo() {
@@ -269,6 +416,10 @@ function cleanupHlsAndVideo() {
     if (activeMetadataCleanup) {
         activeMetadataCleanup();
         activeMetadataCleanup = null;
+    }
+    if (activePlaylistBlobUrl) {
+        try { URL.revokeObjectURL(activePlaylistBlobUrl); } catch { }
+        activePlaylistBlobUrl = null;
     }
     const hadHls = Boolean(hls);
     if (hls) {
@@ -654,59 +805,58 @@ async function playVideo(index) {
         };
 
         const rawStreamUrl = epData.link_m3u8;
-        const adFreeStreamUrl = buildAdFreeStreamUrl(rawStreamUrl);
 
         if (typeof Hls !== 'undefined' && Hls.isSupported()) {
             attachMetadataGuard();
-            const startHls = (sourceUrl) => {
-                const hlsInstance = new Hls();
-                let mediaRecoveryAttempted = false;
-                hls = hlsInstance;
-                hlsInstance.loadSource(sourceUrl);
-                hlsInstance.attachMedia(videoElement);
-                hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-                    if (token !== playRequestToken || hls !== hlsInstance) return;
-                    videoElement.play().catch(() => { });
-                });
-                hlsInstance.on(Hls.Events.ERROR, (event, data) => {
-                    if (token !== playRequestToken || hls !== hlsInstance) return;
-                    if (data && data.fatal) {
-                        if (sourceUrl !== rawStreamUrl && data.type === Hls.ErrorTypes.NETWORK_ERROR && !isMetadataLoaded) {
-                            try { hlsInstance.destroy(); } catch { }
-                            hls = null;
-                            startHls(rawStreamUrl);
+            const pLoader = createAdFilterPlaylistLoader();
+            const hlsInstance = new Hls(pLoader ? { pLoader } : undefined);
+            let mediaRecoveryAttempted = false;
+            hls = hlsInstance;
+            hlsInstance.loadSource(rawStreamUrl);
+            hlsInstance.attachMedia(videoElement);
+            hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                if (token !== playRequestToken || hls !== hlsInstance) return;
+                videoElement.play().catch(() => { });
+            });
+            hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                if (token !== playRequestToken || hls !== hlsInstance) return;
+                if (data && data.fatal) {
+                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecoveryAttempted) {
+                        mediaRecoveryAttempted = true;
+                        try {
+                            hlsInstance.recoverMediaError();
                             return;
-                        }
-                        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecoveryAttempted) {
-                            mediaRecoveryAttempted = true;
-                            try {
-                                hlsInstance.recoverMediaError();
-                                return;
-                            } catch { }
-                        }
-                        cleanupHlsAndVideo();
-                        if (!attemptAutoFallbackToSv2(index)) {
-                            showToast('Server M3U8 đang quá tải hoặc link hỏng. Vui lòng thử lại sau nhé 🥲', 'error', 5000);
-                        }
+                        } catch { }
                     }
-                });
-            };
-            startHls(adFreeStreamUrl);
+                    cleanupHlsAndVideo();
+                    if (!attemptAutoFallbackToSv2(index)) {
+                        showToast('Server M3U8 đang quá tải hoặc link hỏng. Vui lòng thử lại sau nhé 🥲', 'error', 5000);
+                    }
+                }
+            });
         } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
-            attachMetadataGuard();
-            if (adFreeStreamUrl !== rawStreamUrl) {
-                const onNativeProxyError = () => {
-                    videoElement.removeEventListener('error', onNativeProxyError);
+            const nativeSourceUrl = await resolveNativeHlsSourceUrl(rawStreamUrl);
+            if (token !== playRequestToken) {
+                if (nativeSourceUrl.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(nativeSourceUrl); } catch { }
+                }
+                return;
+            }
+            if (nativeSourceUrl.startsWith('blob:')) {
+                activePlaylistBlobUrl = nativeSourceUrl;
+                const onNativeBlobError = () => {
+                    videoElement.removeEventListener('error', onNativeBlobError);
                     if (token !== playRequestToken || isMetadataLoaded) return;
                     videoElement.src = rawStreamUrl;
                     videoElement.play().catch(() => { });
                 };
-                videoElement.addEventListener('error', onNativeProxyError);
+                videoElement.addEventListener('error', onNativeBlobError);
                 videoElement.addEventListener('loadedmetadata', () => {
-                    videoElement.removeEventListener('error', onNativeProxyError);
+                    videoElement.removeEventListener('error', onNativeBlobError);
                 }, { once: true });
             }
-            videoElement.src = adFreeStreamUrl;
+            attachMetadataGuard();
+            videoElement.src = nativeSourceUrl;
             videoElement.play().catch(() => { });
         } else {
             if (!attemptAutoFallbackToSv2(index)) {
