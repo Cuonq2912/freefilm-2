@@ -252,6 +252,18 @@ let player = null;
 let hls = null;
 let playerInitPromise = null;
 
+const STREAM_PROXY_HOST_RE = /^([a-z0-9-]+\.)*(kkphimplayer\d*\.com|phim1280\.tv|kvp\d+\.com|kkphim\w*\.com|ophim\w*\.(com|tv|cc|live))$/i;
+
+function buildAdFreeStreamUrl(rawUrl) {
+    try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol === 'https:' && STREAM_PROXY_HOST_RE.test(parsed.hostname) && /\.m3u8$/i.test(parsed.pathname)) {
+            return `/hls/index.m3u8?u=${encodeURIComponent(parsed.href)}`;
+        }
+    } catch { }
+    return rawUrl;
+}
+
 function cleanupHlsAndVideo() {
     isMetadataLoaded = false;
     if (activeMetadataCleanup) {
@@ -641,36 +653,60 @@ async function playVideo(index) {
             videoElement.addEventListener('loadedmetadata', onLoadedMetadata);
         };
 
+        const rawStreamUrl = epData.link_m3u8;
+        const adFreeStreamUrl = buildAdFreeStreamUrl(rawStreamUrl);
+
         if (typeof Hls !== 'undefined' && Hls.isSupported()) {
             attachMetadataGuard();
-            const hlsInstance = new Hls();
-            let mediaRecoveryAttempted = false;
-            hls = hlsInstance;
-            hlsInstance.loadSource(epData.link_m3u8);
-            hlsInstance.attachMedia(videoElement);
-            hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-                if (token !== playRequestToken || hls !== hlsInstance) return;
-                videoElement.play().catch(() => { });
-            });
-            hlsInstance.on(Hls.Events.ERROR, (event, data) => {
-                if (token !== playRequestToken || hls !== hlsInstance) return;
-                if (data && data.fatal) {
-                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecoveryAttempted) {
-                        mediaRecoveryAttempted = true;
-                        try {
-                            hlsInstance.recoverMediaError();
+            const startHls = (sourceUrl) => {
+                const hlsInstance = new Hls();
+                let mediaRecoveryAttempted = false;
+                hls = hlsInstance;
+                hlsInstance.loadSource(sourceUrl);
+                hlsInstance.attachMedia(videoElement);
+                hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                    if (token !== playRequestToken || hls !== hlsInstance) return;
+                    videoElement.play().catch(() => { });
+                });
+                hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                    if (token !== playRequestToken || hls !== hlsInstance) return;
+                    if (data && data.fatal) {
+                        if (sourceUrl !== rawStreamUrl && data.type === Hls.ErrorTypes.NETWORK_ERROR && !isMetadataLoaded) {
+                            try { hlsInstance.destroy(); } catch { }
+                            hls = null;
+                            startHls(rawStreamUrl);
                             return;
-                        } catch { }
+                        }
+                        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecoveryAttempted) {
+                            mediaRecoveryAttempted = true;
+                            try {
+                                hlsInstance.recoverMediaError();
+                                return;
+                            } catch { }
+                        }
+                        cleanupHlsAndVideo();
+                        if (!attemptAutoFallbackToSv2(index)) {
+                            showToast('Server M3U8 đang quá tải hoặc link hỏng. Vui lòng thử lại sau nhé 🥲', 'error', 5000);
+                        }
                     }
-                    cleanupHlsAndVideo();
-                    if (!attemptAutoFallbackToSv2(index)) {
-                        showToast('Server M3U8 đang quá tải hoặc link hỏng. Vui lòng thử lại sau nhé 🥲', 'error', 5000);
-                    }
-                }
-            });
+                });
+            };
+            startHls(adFreeStreamUrl);
         } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
             attachMetadataGuard();
-            videoElement.src = epData.link_m3u8;
+            if (adFreeStreamUrl !== rawStreamUrl) {
+                const onNativeProxyError = () => {
+                    videoElement.removeEventListener('error', onNativeProxyError);
+                    if (token !== playRequestToken || isMetadataLoaded) return;
+                    videoElement.src = rawStreamUrl;
+                    videoElement.play().catch(() => { });
+                };
+                videoElement.addEventListener('error', onNativeProxyError);
+                videoElement.addEventListener('loadedmetadata', () => {
+                    videoElement.removeEventListener('error', onNativeProxyError);
+                }, { once: true });
+            }
+            videoElement.src = adFreeStreamUrl;
             videoElement.play().catch(() => { });
         } else {
             if (!attemptAutoFallbackToSv2(index)) {

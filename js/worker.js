@@ -558,11 +558,257 @@ async function handleSitemap(request) {
     }));
 }
 
+const STREAM_PROXY_PATH = '/hls/index.m3u8';
+const STREAM_HOST_RE = /^([a-z0-9-]+\.)*(kkphimplayer\d*\.com|phim1280\.tv|kvp\d+\.com|kkphim\w*\.com|ophim\w*\.(com|tv|cc|live))$/i;
+const STREAM_AD_SEGMENT_RE = /\/v\d+\/[a-f0-9]{16,64}\/segment_\d+\.ts/i;
+const STREAM_MAX_BYTES = 4 * 1024 * 1024;
+const STREAM_CACHE_SECONDS = 3600;
+const STREAM_GLOBAL_TAG_RE = /^#EXT-X-(VERSION|TARGETDURATION|MEDIA-SEQUENCE|DISCONTINUITY-SEQUENCE|PLAYLIST-TYPE|INDEPENDENT-SEGMENTS|START|ALLOW-CACHE)\b/;
+
+function parseAllowedStreamUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string' || rawUrl.length > 2048) return null;
+    try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return null;
+        if (!STREAM_HOST_RE.test(parsed.hostname)) return null;
+        if (!/\.m3u8$/i.test(parsed.pathname)) return null;
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+function toStreamProxyOrDirect(absUrl) {
+    return parseAllowedStreamUrl(absUrl)
+        ? `${STREAM_PROXY_PATH}?u=${encodeURIComponent(absUrl)}`
+        : absUrl;
+}
+
+function rewriteUriAttribute(line, transform) {
+    return line.replace(/URI="([^"]+)"/i, (match, value) => `URI="${transform(value)}"`);
+}
+
+function rewriteMasterPlaylist(lines, baseUrl) {
+    const resolveToProxy = (value) => toStreamProxyOrDirect(new URL(value, baseUrl).href);
+    const out = [];
+    for (const line of lines) {
+        if (!line) continue;
+        if (line.startsWith('#')) {
+            out.push(/^#EXT-X-(MEDIA|I-FRAME-STREAM-INF)\b/.test(line) ? rewriteUriAttribute(line, resolveToProxy) : line);
+            continue;
+        }
+        out.push(resolveToProxy(line));
+    }
+    return out.join('\n') + '\n';
+}
+
+function readSegmentDuration(tags) {
+    for (const tag of tags) {
+        const match = tag.match(/^#EXTINF:([\d.]+)/);
+        if (match) return parseFloat(match[1]) || 0;
+    }
+    return 0;
+}
+
+function filterMediaPlaylist(lines, baseUrl) {
+    const contentRoot = new URL('./', baseUrl).href;
+    const absolutize = (value) => new URL(value, baseUrl).href;
+    const header = [];
+    const blocks = [[]];
+    let pendingTags = [];
+    let keyLine = null;
+    let mapLine = null;
+    let hasEndList = false;
+
+    for (const line of lines) {
+        if (!line || line === '#EXTM3U') continue;
+        if (line === '#EXT-X-ENDLIST') {
+            hasEndList = true;
+            continue;
+        }
+        if (line === '#EXT-X-DISCONTINUITY') {
+            if (blocks[blocks.length - 1].length > 0) blocks.push([]);
+            continue;
+        }
+        if (line.startsWith('#EXT-X-KEY')) {
+            keyLine = /METHOD=NONE/i.test(line) ? null : rewriteUriAttribute(line, absolutize);
+            continue;
+        }
+        if (line.startsWith('#EXT-X-MAP')) {
+            mapLine = rewriteUriAttribute(line, absolutize);
+            continue;
+        }
+        if (line.startsWith('#')) {
+            if (STREAM_GLOBAL_TAG_RE.test(line)) {
+                if (!header.includes(line)) header.push(line);
+            } else {
+                pendingTags.push(line);
+            }
+            continue;
+        }
+        const absUrl = absolutize(line);
+        const segDir = new URL('./', absUrl).href;
+        blocks[blocks.length - 1].push({
+            tags: pendingTags,
+            uri: absUrl,
+            dir: segDir,
+            key: keyLine,
+            map: mapLine,
+            duration: readSegmentDuration(pendingTags),
+            inContentRoot: absUrl.startsWith(contentRoot) && !STREAM_AD_SEGMENT_RE.test(absUrl)
+        });
+        pendingTags = [];
+    }
+
+    const indexedBlocks = [];
+    for (let i = 0; i < blocks.length; i++) {
+        if (blocks[i].length > 0) {
+            indexedBlocks.push({ index: indexedBlocks.length, segs: blocks[i] });
+        }
+    }
+    const totalDuration = indexedBlocks.reduce((sum, b) => sum + b.segs.reduce((s, seg) => s + seg.duration, 0), 0);
+    const keptCandidate = indexedBlocks.filter(b => b.segs.some(seg => seg.inContentRoot));
+    const keptDuration = keptCandidate.reduce((sum, b) => sum + b.segs.reduce((s, seg) => s + seg.duration, 0), 0);
+    const isSafeToFilter = keptCandidate.length > 0 && keptDuration >= totalDuration * 0.5;
+    const keptBlocks = isSafeToFilter ? keptCandidate : indexedBlocks;
+    const removedBlocks = indexedBlocks.length - keptBlocks.length;
+
+    const out = ['#EXTM3U', ...header];
+    let emittedKey = null;
+    let emittedMap = null;
+    keptBlocks.forEach((block, idx) => {
+        if (idx > 0) {
+            const prevBlock = keptBlocks[idx - 1];
+            const prevLast = prevBlock.segs[prevBlock.segs.length - 1];
+            const currFirst = block.segs[0];
+            const adRemovedBetween = block.index - prevBlock.index > 1;
+            const sameStreamContext = prevLast.dir === currFirst.dir && prevLast.key === currFirst.key && prevLast.map === currFirst.map;
+            if (!adRemovedBetween || !sameStreamContext) {
+                out.push('#EXT-X-DISCONTINUITY');
+            }
+        }
+        for (const seg of block.segs) {
+            if (seg.key !== emittedKey) {
+                out.push(seg.key || '#EXT-X-KEY:METHOD=NONE');
+                emittedKey = seg.key;
+            }
+            if (seg.map && seg.map !== emittedMap) {
+                out.push(seg.map);
+                emittedMap = seg.map;
+            }
+            out.push(...seg.tags, seg.uri);
+        }
+    });
+    if (hasEndList) out.push('#EXT-X-ENDLIST');
+
+    return {
+        body: out.join('\n') + '\n',
+        removedBlocks,
+        removedSeconds: Math.round(totalDuration - (isSafeToFilter ? keptDuration : totalDuration))
+    };
+}
+
+function streamErrorResponse(status, message) {
+    return new Response(message, {
+        status,
+        headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+            'X-Content-Type-Options': 'nosniff'
+        }
+    });
+}
+
+async function handleStreamProxy(request, url, ctx) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return streamErrorResponse(405, 'Method Not Allowed');
+    }
+    const target = parseAllowedStreamUrl(url.searchParams.get('u'));
+    if (!target) return streamErrorResponse(403, 'Forbidden');
+
+    const cache = caches.default;
+    const cacheKey = new Request(`${url.origin}${STREAM_PROXY_PATH}?u=${encodeURIComponent(target.href)}`, { method: 'GET' });
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+        return request.method === 'HEAD'
+            ? new Response(null, { status: cached.status, headers: cached.headers })
+            : cached;
+    }
+
+    let upstream;
+    try {
+        upstream = await fetch(target.href, {
+            method: 'GET',
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+                'Accept': '*/*'
+            },
+            redirect: 'follow',
+            signal: AbortSignal.timeout(10000),
+            cf: { cacheTtl: STREAM_CACHE_SECONDS, cacheEverything: true }
+        });
+    } catch {
+        return streamErrorResponse(502, 'Upstream Unreachable');
+    }
+    if (!upstream.ok) return streamErrorResponse(502, 'Upstream Error');
+
+    const finalUrl = parseAllowedStreamUrl(upstream.url || target.href);
+    if (!finalUrl) return streamErrorResponse(403, 'Forbidden Redirect');
+
+    const declaredLength = parseInt(upstream.headers.get('Content-Length') || '0', 10);
+    if (declaredLength > STREAM_MAX_BYTES) return streamErrorResponse(502, 'Playlist Too Large');
+
+    const text = await upstream.text();
+    if (text.length > STREAM_MAX_BYTES || !text.trimStart().startsWith('#EXTM3U')) {
+        return streamErrorResponse(502, 'Invalid Playlist');
+    }
+
+    const lines = text.split(/\r?\n/).map(line => line.trim());
+    let body;
+    let removedBlocks = 0;
+    let removedSeconds = 0;
+    try {
+        if (lines.some(line => line.startsWith('#EXT-X-STREAM-INF'))) {
+            body = rewriteMasterPlaylist(lines, finalUrl);
+        } else {
+            const result = filterMediaPlaylist(lines, finalUrl);
+            body = result.body;
+            removedBlocks = result.removedBlocks;
+            removedSeconds = result.removedSeconds;
+        }
+    } catch {
+        return streamErrorResponse(502, 'Playlist Parse Error');
+    }
+
+    const response = new Response(body, {
+        status: 200,
+        headers: {
+            'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8',
+            'Cache-Control': `public, max-age=${STREAM_CACHE_SECONDS}`,
+            'X-Robots-Tag': 'noindex, nofollow',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Ads-Removed-Blocks': String(removedBlocks),
+            'X-Ads-Removed-Seconds': String(removedSeconds)
+        }
+    });
+    if (ctx && typeof ctx.waitUntil === 'function') {
+        ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+    return request.method === 'HEAD'
+        ? new Response(null, { status: 200, headers: response.headers })
+        : response;
+}
+
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         const url = new URL(request.url);
         const pathname = url.pathname;
         const params = url.searchParams;
+
+        if (pathname === STREAM_PROXY_PATH) {
+            return handleStreamProxy(request, url, ctx);
+        }
 
         if (url.hostname === 'ads.freefilm.pp.ua' || url.hostname.startsWith('ads.')) {
             let assetPath = pathname;

@@ -24,7 +24,8 @@
       "/ads/*",
       "/profile",
       "/profile/*",
-      "/profile.html"
+      "/profile.html",
+      "/hls/*"
     ]
   },
   "compatibility_flags": [
