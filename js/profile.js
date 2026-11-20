@@ -77,7 +77,7 @@ async function fetchProfileData() {
                         <div class="thumb-wrapper">
                             <img src="${safeThumb}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                             <div class="thumb-bottom-actions">
-                                <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb || '')}">${heartIcon}</div>
+                                <div class="${favClass}" role="button" tabindex="0" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb || '')}">${heartIcon}</div>
                             </div>
                         </div>
                         <h3 class="movie-title">${escapeHTML(item.name)}</h3>
@@ -133,7 +133,7 @@ async function fetchProfileData() {
                         <div class="thumb-wrapper">
                             <img src="${safeThumb}" class="movie-thumb loaded" alt="${escapeHTML(item.name)}">
                             <div class="thumb-bottom-actions">
-                                <div class="${favClass}" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb || '')}">${heartIcon}</div>
+                                <div class="${favClass}" role="button" tabindex="0" data-slug="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name)}" data-thumb="${escapeHTML(item.thumb || '')}">${heartIcon}</div>
                                 <span class="movie-ep-badge">${escapeHTML(item.epName || 'Đang xem')}</span>
                             </div>
                         </div>
@@ -149,15 +149,18 @@ async function fetchProfileData() {
                         btnClearHistory.innerText = 'Đang xóa...';
                         btnClearHistory.disabled = true;
                         try {
-                            const clearSnap = await getDocs(query(historyRef, limit(50)));
-                            const deletePromises = [];
-                            clearSnap.forEach(docSnap => {
-                                try {
-                                    localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${docSnap.id}`);
-                                } catch { }
-                                deletePromises.push(deleteDoc(doc(db, `users/${user.uid}/history`, docSnap.id)));
-                            });
-                            await Promise.all(deletePromises);
+                            for (let round = 0; round < 50; round++) {
+                                const clearSnap = await getDocs(query(historyRef, limit(200)));
+                                if (clearSnap.empty) break;
+                                const deletePromises = [];
+                                clearSnap.forEach(docSnap => {
+                                    try {
+                                        localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${docSnap.id}`);
+                                    } catch { }
+                                    deletePromises.push(deleteDoc(doc(db, `users/${user.uid}/history`, docSnap.id)));
+                                });
+                                await Promise.all(deletePromises);
+                            }
                             try {
                                 localStorage.removeItem(STORAGE_LAST_WATCHED);
                             } catch { }

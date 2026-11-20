@@ -1,5 +1,6 @@
 import { loadFirebase } from './firebase-config.min.js';
 import { showToast, initSmartHeader, initBackToTop, initSearch } from './ui.min.js';
+import { STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
 
 let currentUser = null;
 let authSetupPromise = null;
@@ -11,6 +12,39 @@ function isSafeHttpsUrl(rawUrl) {
     } catch {
         return false;
     }
+}
+
+const IN_APP_BROWSER_RE = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|MicroMessenger|Messenger|TikTok|Snapchat/i;
+
+function isInAppBrowser() {
+    return IN_APP_BROWSER_RE.test(navigator.userAgent || '');
+}
+
+function getLoginErrorMessage(error) {
+    switch (error && error.code) {
+        case 'auth/popup-blocked':
+            return 'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại!';
+        case 'auth/network-request-failed':
+            return 'Mất kết nối mạng. Vui lòng kiểm tra lại đường truyền!';
+        case 'auth/unauthorized-domain':
+            return 'Tên miền này chưa được phép đăng nhập.';
+        case 'auth/web-storage-unsupported':
+            return 'Trình duyệt đang chặn lưu trữ cần thiết để đăng nhập.';
+        default:
+            return 'Đăng nhập thất bại, vui lòng thử lại!';
+    }
+}
+
+function clearLocalWatchData() {
+    try {
+        localStorage.removeItem(STORAGE_LAST_WATCHED);
+        const stale = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(STORAGE_HISTORY_PREFIX)) stale.push(key);
+        }
+        stale.forEach(key => localStorage.removeItem(key));
+    } catch (e) { }
 }
 
 function hasCachedUserSession() {
@@ -95,13 +129,29 @@ function initAuth() {
         btnLogin.addEventListener('focus', warmFirebase, { once: true });
 
         btnLogin.addEventListener('click', async () => {
+            if (isInAppBrowser()) {
+                let copied = false;
+                try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    copied = true;
+                } catch (e) { }
+                showToast(
+                    copied
+                        ? 'Google không cho đăng nhập trong trình duyệt của ứng dụng này. Đã sao chép liên kết, hãy dán vào Chrome hoặc Safari nhé!'
+                        : 'Google không cho đăng nhập trong trình duyệt của ứng dụng này. Hãy mở trang bằng Chrome hoặc Safari nhé!',
+                    'warning',
+                    6500
+                );
+                return;
+            }
             try {
                 const fb = await ensureAuthInitialized();
                 const result = await fb.signInWithPopup(fb.auth, fb.googleProvider);
                 if (showToast) showToast(`Chào mừng ${result.user.displayName || 'bạn'}!`, 'success');
             } catch (error) {
+                if (error && (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request')) return;
                 console.error("Lỗi đăng nhập:", error);
-                if (showToast) showToast("Đăng nhập thất bại!", 'error');
+                if (showToast) showToast(getLoginErrorMessage(error), 'error');
             }
         });
     }
@@ -111,6 +161,7 @@ function initAuth() {
             try {
                 const fb = await ensureAuthInitialized();
                 await fb.signOut(fb.auth);
+                clearLocalWatchData();
                 if (showToast) showToast("Đã đăng xuất!", 'info');
             } catch (error) {
                 console.error("Lỗi đăng xuất:", error);
