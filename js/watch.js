@@ -9,10 +9,11 @@ import {
     STORAGE_HISTORY_PREFIX,
     VALID_GENRES,
     VALID_TYPES,
+    ADULT_GENRE_SLUG,
     sanitizeCdnDomain,
     safeCssUrl
 } from './constants.min.js';
-import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, showToast, sanitizeHTML, escapeHTML, makeDraggable } from './ui.min.js';
+import { renderMoviesGrid, initSmartHeader, initBackToTop, initSearch, showToast, sanitizeHTML, escapeHTML, makeDraggable, requireAgeConfirmation } from './ui.min.js';
 import { loadFirebase } from './firebase-config.min.js';
 import { getCurrentUser } from './auth.min.js';
 
@@ -992,6 +993,14 @@ async function fetchDetail() {
         const dataObj = resPhim?.data || resPhim || {};
         const movie = (resPhim && resPhim.status === false) ? null : (dataObj?.item || dataObj?.movie || null);
         if (movie && movie.name) {
+            const isAdultMovie = Array.isArray(movie.category) && movie.category.some(c => c?.slug === ADULT_GENRE_SLUG);
+            if (isAdultMovie) {
+                const accepted = await requireAgeConfirmation();
+                if (!accepted) {
+                    window.location.replace('/');
+                    return;
+                }
+            }
             setRobotsMeta('index, follow');
             const pageTitle = `${movie.name}${movie.year ? ` (${movie.year})` : ''} - Xem Phim Online | FreeFilm`;
             document.title = pageTitle;

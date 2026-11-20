@@ -114,6 +114,8 @@ export const API_CACHE_TTL = 5 * 60 * 1000;
 
 export const STORAGE_LAST_WATCHED = 'ff_last_watched';
 export const STORAGE_HISTORY_PREFIX = 'ff_history_';
+export const STORAGE_AGE_VERIFIED = 'ff_age_verified';
+export const ADULT_GENRE_SLUG = 'phim-18';
 
 export function sanitizeCdnDomain(domain, fallback = 'https://phimimg.com') {
     if (!domain || typeof domain !== 'string') return fallback;

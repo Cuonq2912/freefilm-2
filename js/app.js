@@ -9,7 +9,8 @@ import {
     SITE_ORIGIN,
     VALID_TYPES,
     VALID_GENRES,
-    VALID_COUNTRIES
+    VALID_COUNTRIES,
+    ADULT_GENRE_SLUG
 } from './constants.min.js';
 import {
     renderMoviesGrid,
@@ -22,7 +23,8 @@ import {
     initSearch,
     renderSkeletonGrid,
     showToast,
-    makeDraggable
+    makeDraggable,
+    requireAgeConfirmation
 } from './ui.min.js';
 import { fetchMoviesFromApi } from './api.min.js';
 
@@ -670,6 +672,15 @@ async function displayHomePage(rawPage) {
     }
 }
 
+function isAdultSelection(mode, query) {
+    if (mode === 'genre') return query === ADULT_GENRE_SLUG;
+    if (mode === 'filter') {
+        const genres = AppState.selectedFilters.genre;
+        return Array.isArray(genres) && genres.some(g => g.slug === ADULT_GENRE_SLUG);
+    }
+    return false;
+}
+
 async function displayPage(rawPage) {
     let page = clampMinPage(rawPage);
     if ((currentMode === 'category' && !VALID_TYPES.has(currentQuery)) ||
@@ -678,6 +689,17 @@ async function displayPage(rawPage) {
         skipPushState = false;
         renderSpaNotFound('Danh mục hoặc thể loại bạn truy cập không tồn tại.');
         return;
+    }
+
+    if (isAdultSelection(currentMode, currentQuery)) {
+        const gateMode = currentMode;
+        const gateQuery = currentQuery;
+        const accepted = await requireAgeConfirmation();
+        if (!accepted) {
+            window.location.replace('/');
+            return;
+        }
+        if (currentMode !== gateMode || currentQuery !== gateQuery) return;
     }
 
     if (listAbortController) {

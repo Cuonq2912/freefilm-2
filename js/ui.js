@@ -6,6 +6,7 @@ import {
     buildProxiedThumbUrl,
     resolveThumbUrl,
     STORAGE_LAST_WATCHED,
+    STORAGE_AGE_VERIFIED,
     sanitizeCdnDomain,
     safeCssUrl
 } from './constants.min.js';
@@ -750,6 +751,116 @@ export function showToast(message, type = 'info', duration = 3500) {
             toast.remove();
         }, { once: true });
     }, duration);
+}
+
+export function isAgeVerified() {
+    try {
+        return localStorage.getItem(STORAGE_AGE_VERIFIED) === '1';
+    } catch {
+        return false;
+    }
+}
+
+let ageGatePromise = null;
+
+export function requireAgeConfirmation() {
+    if (isAgeVerified()) return Promise.resolve(true);
+    if (ageGatePromise) return ageGatePromise;
+
+    ageGatePromise = new Promise((resolve) => {
+        const previousFocus = document.activeElement;
+        const previousOverflow = document.body.style.overflow;
+
+        const overlay = document.createElement('div');
+        overlay.className = 'age-gate';
+        overlay.setAttribute('role', 'alertdialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-labelledby', 'ageGateTitle');
+        overlay.setAttribute('aria-describedby', 'ageGateDesc');
+
+        const box = document.createElement('div');
+        box.className = 'age-gate-box';
+
+        const badge = document.createElement('div');
+        badge.className = 'age-gate-badge';
+        badge.textContent = '18+';
+
+        const title = document.createElement('h2');
+        title.id = 'ageGateTitle';
+        title.className = 'age-gate-title';
+        title.textContent = 'Nội dung dành cho người từ 18 tuổi trở lên';
+
+        const desc = document.createElement('p');
+        desc.id = 'ageGateDesc';
+        desc.className = 'age-gate-desc';
+        desc.textContent = 'Mục này có thể chứa nội dung người lớn. Bằng việc tiếp tục, bạn xác nhận mình đã đủ 18 tuổi và đồng ý xem các nội dung này.';
+
+        const actions = document.createElement('div');
+        actions.className = 'age-gate-actions';
+
+        const btnLeave = document.createElement('button');
+        btnLeave.type = 'button';
+        btnLeave.className = 'page-btn';
+        btnLeave.textContent = 'Rời khỏi';
+
+        const btnConfirm = document.createElement('button');
+        btnConfirm.type = 'button';
+        btnConfirm.className = 'page-btn active';
+        btnConfirm.textContent = 'Tôi đủ 18 tuổi';
+
+        actions.appendChild(btnLeave);
+        actions.appendChild(btnConfirm);
+        box.appendChild(badge);
+        box.appendChild(title);
+        box.appendChild(desc);
+        box.appendChild(actions);
+        overlay.appendChild(box);
+
+        const finish = (accepted) => {
+            document.removeEventListener('keydown', onKeydown, true);
+            overlay.remove();
+            document.body.style.overflow = previousOverflow;
+            ageGatePromise = null;
+            if (accepted) {
+                try { localStorage.setItem(STORAGE_AGE_VERIFIED, '1'); } catch { }
+            } else if (previousFocus && typeof previousFocus.focus === 'function') {
+                try { previousFocus.focus(); } catch { }
+            }
+            resolve(accepted);
+        };
+
+        const onKeydown = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                finish(false);
+                return;
+            }
+            if (e.key === 'Tab') {
+                const first = btnLeave;
+                const last = btnConfirm;
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                } else if (!overlay.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        };
+
+        btnLeave.addEventListener('click', () => finish(false));
+        btnConfirm.addEventListener('click', () => finish(true));
+        document.addEventListener('keydown', onKeydown, true);
+        document.body.style.overflow = 'hidden';
+        document.body.appendChild(overlay);
+        btnLeave.focus();
+    });
+
+    return ageGatePromise;
 }
 
 export function escapeHTML(str) {

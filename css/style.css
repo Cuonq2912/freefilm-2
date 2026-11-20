@@ -4112,6 +4112,73 @@ a.interest-card {
     filter: brightness(0);
 }
 
+.age-gate {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    background: rgba(0, 0, 0, 0.94);
+    z-index: 100001;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.age-gate-box {
+    background: var(--bg-color);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 32px 28px;
+    width: 100%;
+    max-width: 440px;
+    text-align: center;
+    box-shadow: var(--btn-shadow);
+}
+
+.age-gate-badge {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    border: 2px solid var(--text-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.age-gate-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.age-gate-desc {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #cccccc;
+    margin-bottom: 24px;
+}
+
+.age-gate-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.age-gate-actions .page-btn {
+    flex: 1 1 140px;
+    padding: 12px 18px;
+    font-size: 15px;
+    border-radius: 9999px;
+}
+
 a:focus-visible,
 button:focus-visible,
 [role="button"]:focus-visible,
