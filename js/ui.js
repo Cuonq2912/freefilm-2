@@ -134,7 +134,7 @@ export function renderMoviesGrid(movies, containerId) {
             <div class="thumb-wrapper">
                 <img data-src="${escapeHTML(movie.full_thumb)}" data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="190" height="285" alt="${escapeHTML(movie.name)}" decoding="async">
                 <div class="thumb-bottom-actions">
-                    <div class="${favClass}" data-slug="${escapeHTML(movie.slug)}" data-name="${escapeHTML(movie.name)}" data-thumb="${escapeHTML(movie.full_thumb)}">${heartIcon}</div>
+                    <div class="${favClass}" role="button" tabindex="0" data-slug="${escapeHTML(movie.slug)}" data-name="${escapeHTML(movie.name)}" data-thumb="${escapeHTML(movie.full_thumb)}">${heartIcon}</div>
                     ${episodeInfo}
                 </div>
             </div>
@@ -175,6 +175,8 @@ export function destroyHero() {
         heroGrid.onkeydown = null;
         heroGrid.onmouseenter = null;
         heroGrid.onmouseleave = null;
+        heroGrid.onfocusin = null;
+        heroGrid.onfocusout = null;
         heroGrid.innerHTML = '';
     }
 }
@@ -288,6 +290,9 @@ export function renderHero(movies, containerId) {
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
         dot.style.backgroundImage = `url('${safeCssUrl(movie.full_thumb)}')`;
         dot.setAttribute('title', movie.name || '');
+        dot.setAttribute('role', 'button');
+        dot.setAttribute('tabindex', '0');
+        dot.setAttribute('aria-label', `Xem phim ${movie.name || ''}`);
         dot.onclick = (e) => {
             e.stopPropagation();
             goToSlide(index);
@@ -305,6 +310,8 @@ export function renderHero(movies, containerId) {
         }
     });
 
+    const reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    let heroPaused = false;
     let currentIndex = 0;
     let isTransitioning = false;
     let transitionTimeout = null;
@@ -374,7 +381,21 @@ export function renderHero(movies, containerId) {
             clearInterval(heroInterval);
             heroInterval = null;
         }
+        if (heroPaused || (reduceMotionQuery && reduceMotionQuery.matches)) return;
         heroInterval = setInterval(nextSlide, HERO_INTERVAL);
+    }
+
+    function pauseHero() {
+        heroPaused = true;
+        if (heroInterval) {
+            clearInterval(heroInterval);
+            heroInterval = null;
+        }
+    }
+
+    function resumeHero() {
+        heroPaused = false;
+        if (!document.hidden) resetInterval();
     }
 
     resetInterval();
@@ -408,6 +429,10 @@ export function renderHero(movies, containerId) {
     heroGrid.setAttribute('tabindex', '0');
     heroGrid.setAttribute('aria-roledescription', 'carousel');
     heroGrid.setAttribute('aria-label', 'Phim nổi bật');
+    heroGrid.onmouseenter = pauseHero;
+    heroGrid.onmouseleave = resumeHero;
+    heroGrid.onfocusin = pauseHero;
+    heroGrid.onfocusout = resumeHero;
     heroGrid.onkeydown = (e) => {
         if (e.key === 'ArrowRight') {
             e.preventDefault();
@@ -577,11 +602,20 @@ export function initSearch(onEnterCallback) {
     const liveSearchResults = document.getElementById('liveSearchResults');
     if (!searchToggleBtn || !closeSearchBtn || !searchInput || !navPill) return;
     let searchTimeout = null;
+    let searchController = null;
+    const cancelPendingSearch = () => {
+        clearTimeout(searchTimeout);
+        if (searchController) {
+            searchController.abort();
+            searchController = null;
+        }
+    };
     searchToggleBtn.onclick = () => {
         navPill.classList.add('searching');
         searchInput.focus();
     };
     closeSearchBtn.onclick = () => {
+        cancelPendingSearch();
         navPill.classList.remove('searching');
         searchInput.value = '';
         if (liveSearchResults) {
@@ -591,14 +625,17 @@ export function initSearch(onEnterCallback) {
     };
     searchInput.addEventListener('input', (e) => {
         const query = e.target.value.trim();
+        cancelPendingSearch();
         if (!query) {
             if (liveSearchResults) liveSearchResults.style.display = 'none';
             return;
         }
-        clearTimeout(searchTimeout);
         searchTimeout = setTimeout(async () => {
+            const controller = new AbortController();
+            searchController = controller;
             try {
-                const res = await fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}&limit=4`, fetchOptions).then(r => r.json());
+                const res = await fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}&limit=4`, { ...fetchOptions, signal: controller.signal }).then(r => r.json());
+                if (controller.signal.aborted) return;
                 let items = res.data?.items || res.items || [];
                 if (!liveSearchResults) return;
                 if (items.length === 0) {
@@ -622,28 +659,30 @@ export function initSearch(onEnterCallback) {
                         </a>
                     `;
                 }).join('');
+                html += `<a href="/tim-kiem?search=${encodeURIComponent(query)}" class="search-result-all">Xem tất cả kết quả</a>`;
                 liveSearchResults.innerHTML = html;
                 bindFallbackImages(liveSearchResults);
                 liveSearchResults.style.display = 'block';
             } catch (err) {
-                console.error("Lỗi Live Search:", err);
+                if (err?.name !== 'AbortError') console.error("Lỗi Live Search:", err);
+            } finally {
+                if (searchController === controller) searchController = null;
             }
         }, SEARCH_DEBOUNCE);
     });
-    searchInput.onkeypress = (e) => {
-        if (e.key === 'Enter') {
-            const query = searchInput.value.trim();
-            if (query) {
-                searchInput.blur();
-                if (liveSearchResults) liveSearchResults.style.display = 'none';
-                if (onEnterCallback) {
-                    onEnterCallback(query);
-                } else {
-                    window.location.href = `/tim-kiem?search=${encodeURIComponent(query)}`;
-                }
-            }
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+        const query = searchInput.value.trim();
+        if (!query) return;
+        cancelPendingSearch();
+        searchInput.blur();
+        if (liveSearchResults) liveSearchResults.style.display = 'none';
+        if (onEnterCallback) {
+            onEnterCallback(query);
+        } else {
+            window.location.href = `/tim-kiem?search=${encodeURIComponent(query)}`;
         }
-    };
+    });
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.search-box') && liveSearchResults) {
             liveSearchResults.style.display = 'none';
@@ -774,6 +813,14 @@ window.addEventListener('auth-changed', async (e) => {
             b.innerHTML = '<img src="/assets/icons/heart_plus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Yêu thích</span>';
         });
     }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const target = e.target;
+    if (!target || !target.matches || !target.matches('[role="button"]')) return;
+    e.preventDefault();
+    target.click();
 });
 
 document.addEventListener('click', async (e) => {

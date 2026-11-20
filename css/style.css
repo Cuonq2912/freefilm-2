@@ -38,6 +38,7 @@ body {
     background-color: var(--bg-color);
     color: var(--text-color);
     min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
     width: 100%;
     max-width: 100%;
@@ -70,6 +71,7 @@ body {
     left: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     background: #000000;
     z-index: 99999;
     display: flex;
@@ -465,6 +467,22 @@ app-footer {
     background: var(--glass-bg);
 }
 
+.search-result-all {
+    display: block;
+    padding: 12px 15px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-color);
+    text-decoration: none;
+    transition: background 0.3s;
+}
+
+.search-result-all:hover,
+.search-result-all:focus-visible {
+    background: var(--glass-bg);
+}
+
 .search-result-item:last-child {
     border-bottom: none;
 }
@@ -699,7 +717,7 @@ app-footer {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     color: var(--text-color);
     margin-bottom: 2px;
@@ -819,6 +837,7 @@ app-footer {
     left: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     background: rgba(0, 0, 0, 0.8);
     z-index: 9999;
     display: flex;
@@ -2002,8 +2021,6 @@ app-footer {
     border-radius: 9999px;
     color: var(--text-color);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 
 #serverList .ep-btn.active {
@@ -2036,8 +2053,6 @@ app-footer {
     border-radius: 9999px;
     color: var(--text-color);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 
 #rangeSelector .ep-btn.active {
@@ -2083,8 +2098,6 @@ app-footer {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 
 .ep-btn:hover,
@@ -2339,6 +2352,7 @@ app-footer {
     left: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     background: rgba(0, 0, 0, 0.88);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -2842,13 +2856,13 @@ app-footer {
     }
 
     .hero-badge-hot {
-        font-size: 10px;
+        font-size: 11px;
         padding: 2px 7px;
     }
 
     .hero-badge-cat,
     .hero-badge-ep {
-        font-size: 10px;
+        font-size: 11px;
         padding: 2px 7px;
     }
 
@@ -2942,7 +2956,7 @@ app-footer {
     .genres-scroll .genre-pill {
         flex: 0 0 auto;
         padding: 6px 10px;
-        font-size: 9px;
+        font-size: 11px;
         text-align: center;
         justify-content: center;
         border-radius: 9999px;
@@ -2980,7 +2994,7 @@ app-footer {
     }
 
     .movie-card .movie-origin-title {
-        font-size: 9px;
+        font-size: 11px;
         margin-top: 1px;
         margin-bottom: 2px;
     }
@@ -2995,7 +3009,7 @@ app-footer {
 
     .controls-bar .control-btn {
         padding: 6px 4px;
-        font-size: 10px;
+        font-size: 11px;
         white-space: nowrap;
         flex: 1;
         justify-content: center;
@@ -3287,10 +3301,21 @@ app-footer {
     margin-top: 30px;
     border-top: 1px solid var(--glass-border);
     padding-top: 20px;
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+#btnResetFilter {
+    flex: 0 0 auto;
+    padding: 12px 20px;
+    font-size: 16px;
+    border-radius: 9999px;
 }
 
 #btnExecuteFilter {
-    width: 100%;
+    flex: 1 1 auto;
+    width: auto;
     padding: 12px;
     font-size: 16px;
     border-radius: 9999px;
@@ -3819,6 +3844,7 @@ app-footer {
     left: 0;
     width: 100vw;
     height: calc(100vh - 60px);
+    height: calc(100dvh - 60px);
     background: var(--bg-color);
     z-index: 100;
     padding: 20px;
@@ -4084,4 +4110,29 @@ a.interest-card {
 .close-modal-btn:hover .btn-icon,
 .hero-badge-hot .btn-icon {
     filter: brightness(0);
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex="0"]:focus-visible,
+.search-box:focus-within {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
+
+.search-box input:focus-visible {
+    outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

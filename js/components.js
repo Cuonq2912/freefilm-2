@@ -80,12 +80,12 @@ class AppHeader extends HTMLElement {
                                 <img src="/assets/icons/login.svg" width="16" height="16" alt="" class="btn-icon">
                                 <span>Đăng nhập</span>
                             </button>
-                            <div id="userProfileBtn" class="user-profile-btn" style="${profileStyle}">
+                            <div id="userProfileBtn" class="user-profile-btn" role="button" tabindex="0" aria-haspopup="true" style="${profileStyle}">
                                 <img id="userAvatar" src="${avatarSrc}" alt="Avatar" class="user-avatar">
                                 <span id="userName" class="user-name">${safeUserNameText}</span>
                                 <div id="userDropdown" class="user-dropdown">
                                     <a href="/profile"><img src="/assets/icons/person.svg" width="18" height="18" alt="" class="btn-icon"> Hồ sơ của tôi</a>
-                                    <div id="btnLogout"><img src="/assets/icons/logout.svg" width="18" height="18" alt="" class="btn-icon"> Đăng xuất</div>
+                                    <div id="btnLogout" role="button" tabindex="0"><img src="/assets/icons/logout.svg" width="18" height="18" alt="" class="btn-icon"> Đăng xuất</div>
                                 </div>
                             </div>
                         </div>
@@ -159,6 +159,7 @@ class AppFooter extends HTMLElement {
 }
 customElements.define('app-footer', AppFooter);
 
+const ADS_SUBDOMAIN_ORIGIN = 'https://ads.freefilm.pp.ua';
 let adObserverInstance = null;
 
 function hydrateAdFrame(frame) {

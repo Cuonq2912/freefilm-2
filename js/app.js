@@ -27,7 +27,11 @@ import {
 import { fetchMoviesFromApi } from './api.min.js';
 
 const AppState = {
-    selectedFilters: {
+    selectedFilters: getDefaultFilters()
+};
+
+function getDefaultFilters() {
+    return {
         type: null,
         sort: { slug: 'modified.time', name: 'Thời gian cập nhật' },
         sort_type: { slug: 'desc', name: 'Mới nhất' },
@@ -35,8 +39,26 @@ const AppState = {
         genre: [],
         country: [],
         year: null
-    }
-};
+    };
+}
+
+function syncFilterPills() {
+    document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
+        pill.setAttribute('aria-pressed', pill.classList.contains('selected') ? 'true' : 'false');
+    });
+}
+
+function resetFilterSelections() {
+    AppState.selectedFilters = getDefaultFilters();
+    document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
+        pill.classList.remove('selected');
+    });
+    const sortDefault = document.querySelector('#modalSorts .genre-pill[data-slug="modified.time"]');
+    if (sortDefault) sortDefault.classList.add('selected');
+    const sortTypeDefault = document.querySelector('#modalSortTypes .genre-pill[data-slug="desc"]');
+    if (sortTypeDefault) sortTypeDefault.classList.add('selected');
+    syncFilterPills();
+}
 
 function isPlainLeftClick(e) {
     return !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
@@ -457,6 +479,9 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
         pill.className = 'genre-pill';
         pill.dataset.slug = item.slug;
         pill.innerText = item.name;
+        pill.setAttribute('role', 'button');
+        pill.setAttribute('tabindex', '0');
+        pill.setAttribute('aria-pressed', 'false');
         if (filterKey === 'sort' && item.slug === 'modified.time') pill.classList.add('selected');
         if (filterKey === 'sort_type' && item.slug === 'desc') pill.classList.add('selected');
         pill.onclick = () => {
@@ -479,6 +504,7 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
                     AppState.selectedFilters[filterKey] = { slug: item.slug, name: cleanLabelText(item.name) };
                 }
             }
+            syncFilterPills();
         };
         container.appendChild(pill);
     });
@@ -510,6 +536,13 @@ function initFilterModal() {
     createPills(GENRES, 'modalGenres', 'genre', true);
     createPills(COUNTRIES, 'modalCountries', 'country', true);
     createPills(YEARS, 'modalYears', 'year', false);
+    syncFilterPills();
+    const btnReset = document.getElementById('btnResetFilter');
+    if (btnReset) {
+        btnReset.onclick = () => {
+            resetFilterSelections();
+        };
+    }
     if (btnExecute) {
         btnExecute.onclick = () => {
             modal.classList.remove('show');
@@ -539,22 +572,7 @@ function setMode(mode, query, title, isMultiFilter = false, page = 1) {
         hideHomeExtras();
     }
     if (!isMultiFilter) {
-        AppState.selectedFilters = {
-            type: null,
-            sort: { slug: 'modified.time', name: 'Thời gian cập nhật' },
-            sort_type: { slug: 'desc', name: 'Mới nhất' },
-            lang: null,
-            genre: [],
-            country: [],
-            year: null
-        };
-        document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
-            pill.classList.remove('selected');
-        });
-        const sortDefault = document.querySelector('#modalSorts .genre-pill[data-slug="modified.time"]');
-        if (sortDefault) sortDefault.classList.add('selected');
-        const sortTypeDefault = document.querySelector('#modalSortTypes .genre-pill[data-slug="desc"]');
-        if (sortTypeDefault) sortTypeDefault.classList.add('selected');
+        resetFilterSelections();
     }
     currentMode = mode;
     currentQuery = query;
@@ -921,6 +939,7 @@ function handleInitialLoad() {
                 pill.classList.add('selected');
             }
         });
+        syncFilterPills();
     } else if (path === '/' || path === '/index.html') {
         if (urlParams.get('category')) {
             mode = 'category';
