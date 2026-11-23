@@ -1634,15 +1634,19 @@ body {
 .movie-ep-badge {
     position: absolute;
     bottom: 8px;
-    right: 8px;
+    left: 8px;
+    max-width: calc(100% - 66px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     z-index: 5;
     color: var(--text-color);
     background: rgba(11, 11, 15, 0.82);
     border: 1px solid rgba(255, 255, 255, 0.12);
     min-height: 26px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
+    line-height: 20px;
+    text-align: center;
     padding: 2px 9px;
     border-radius: var(--radius-pill);
     font-size: 12px;
@@ -1652,7 +1656,7 @@ body {
 .fav-badge {
     position: absolute;
     bottom: 8px;
-    left: 8px;
+    right: 8px;
     z-index: 8;
     background: rgba(11, 11, 15, 0.8);
     color: var(--text-color);

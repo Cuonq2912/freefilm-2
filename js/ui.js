@@ -421,7 +421,7 @@ export function makeDraggable(slider) {
 }
 
 function createMovieCardElement(movie, options = {}) {
-    const { isRail = false } = options;
+    const { isRail = false, showType = true } = options;
     const card = document.createElement('article');
     card.className = isRail ? 'movie-card rail-card' : 'movie-card';
 
@@ -433,7 +433,8 @@ function createMovieCardElement(movie, options = {}) {
     const typeText = getMovieTypeLabel(movie);
     const yearStr = movie.year ? String(movie.year) : '';
     const countryStr = Array.isArray(movie.country) && movie.country[0]?.name ? String(movie.country[0].name) : '';
-    const primaryBadge = movie.episode_current || movie.quality || '';
+    const fullBadge = movie.episode_current || movie.quality || '';
+    const primaryBadge = /hoàn\s*tất/i.test(fullBadge) ? 'Hoàn tất' : fullBadge;
 
     const isFav = hasFavorite(movie.slug);
     const heartIcon = isFav
@@ -459,10 +460,10 @@ function createMovieCardElement(movie, options = {}) {
         <div class="movie-card-media">
             <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem phim ${safeName}">
                 <div class="thumb-wrapper">
-                    <img data-src="${safeThumb}"${srcsetAttr}${origAttr} data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">
+                    <img data-src="${safeThumb}"${srcsetAttr}${origAttr} data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="200" height="300" alt="${safeName}" decoding="async">
                     <span class="movie-score-pill${hasScore ? '' : ' is-empty'}"><img src="/assets/icons/star.svg" width="12" height="12" alt="" class="score-icon">${displayScore}</span>
-                    <span class="movie-type-badge">${escapeHTML(typeText)}</span>
-                    ${primaryBadge ? `<span class="movie-ep-badge">${escapeHTML(primaryBadge)}</span>` : ''}
+                    ${showType ? `<span class="movie-type-badge">${escapeHTML(typeText)}</span>` : ''}
+                    ${primaryBadge ? `<span class="movie-ep-badge" title="${escapeHTML(fullBadge)}">${escapeHTML(primaryBadge)}</span>` : ''}
                 </div>
             </a>
             <button type="button" class="${favClass}" aria-label="${escapeHTML(favAriaLabel)}" aria-pressed="${isFav ? 'true' : 'false'}" data-slug="${safeSlugAttr}" data-name="${safeName}" data-thumb="${safeThumb}">${heartIcon}</button>
@@ -509,7 +510,7 @@ export function renderMoviesGrid(movies, containerId) {
     initLazyLoad();
 }
 
-export function renderMovieRail(movies, containerId) {
+export function renderMovieRail(movies, containerId, options = {}) {
     const railContainer = document.getElementById(containerId);
     if (!railContainer) return;
     railContainer.innerHTML = '';
@@ -537,7 +538,7 @@ export function renderMovieRail(movies, containerId) {
 
     const frag = document.createDocumentFragment();
     movies.forEach(movie => {
-        frag.appendChild(createMovieCardElement(movie, { isRail: true }));
+        frag.appendChild(createMovieCardElement(movie, { isRail: true, showType: options.showType !== false }));
     });
     track.appendChild(frag);
 
@@ -615,7 +616,9 @@ function preloadHeroBackdrop(url) {
         link.id = 'heroPreloadLink';
         link.rel = 'preload';
         link.as = 'image';
+        link.href = url;
         document.head.appendChild(link);
+        return;
     }
     link.href = url;
 }
