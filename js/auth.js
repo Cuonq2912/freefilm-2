@@ -7,7 +7,6 @@ import {
     STORAGE_FAVS_CACHE_PREFIX,
     isSafeHttpsUrl,
     getSafeAvatarUrl,
-    getActiveUser,
     setActiveUser
 } from './constants.min.js';
 
@@ -299,10 +298,6 @@ function initAuth() {
             ensureAuthInitialized().catch((err) => console.error('Lỗi đồng bộ Auth:', err));
         });
     }
-}
-
-export function getCurrentUser() {
-    return getActiveUser();
 }
 
 if (document.readyState === 'loading') {

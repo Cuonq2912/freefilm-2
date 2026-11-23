@@ -5,6 +5,7 @@ import {
     buildProxiedThumbUrl,
     buildPosterSrcset,
     buildBackdropUrl,
+    buildTmdbLandscape,
     STORAGE_LAST_WATCHED,
     STORAGE_HISTORY_PREFIX,
     STORAGE_LOCAL_HISTORY_LIST,
@@ -15,7 +16,6 @@ import {
     VALID_GENRES,
     VALID_TYPES,
     sanitizeCdnDomain,
-    safeCssUrl,
     escapeHTML,
     stripDiacritics,
     isSafeHttpsUrl,
@@ -33,7 +33,9 @@ import {
     hasFavorite,
     toggleFavoriteMovie,
     syncFavoriteButtonsForSlug,
-    bindFallbackImages
+    bindFallbackImages,
+    setBackgroundWithFallback,
+    cacheLandscapeImage
 } from './ui.min.js';
 import { loadFirebase } from './firebase-config.min.js';
 
@@ -1539,11 +1541,12 @@ async function fetchDetail() {
 
             const backdropEl = document.getElementById('watchBackdrop');
             const initialBackdrop = buildBackdropUrl(movie.thumb_url || movie.poster_url || '', imgDomain, 1280);
-            if (backdropEl && initialBackdrop) {
-                backdropEl.style.backgroundImage = `url('${safeCssUrl(initialBackdrop)}')`;
-                backdropEl.classList.add('loaded');
-            }
             const resolvedBackdrop = resolveThumbUrl(movie.thumb_url || movie.poster_url || '', imgDomain);
+            if (backdropEl && initialBackdrop) {
+                setBackgroundWithFallback(backdropEl, [initialBackdrop, resolvedBackdrop], () => {
+                    backdropEl.classList.add('loaded');
+                });
+            }
             const ogImage1200 = resolvedBackdrop
                 ? `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`
                 : `${SITE_ORIGIN}/assets/logos/og-image.webp`;
@@ -1759,12 +1762,12 @@ async function fetchDetail() {
                             const firstBg = backdrops[0].file_path;
                             const fullTmdbBg = firstBg.startsWith('/') ? 'https://image.tmdb.org/t/p/w1280' + firstBg : firstBg;
                             const hdBackdropUrl = `https://wsrv.nl/?url=${encodeURIComponent(fullTmdbBg)}&w=1280&output=webp&q=75`;
-                            const hdImg = new Image();
-                            hdImg.src = hdBackdropUrl;
-                            hdImg.onload = () => {
-                                backdropEl.style.backgroundImage = `url('${safeCssUrl(hdBackdropUrl)}')`;
-                            };
+                            setBackgroundWithFallback(backdropEl, [hdBackdropUrl, fullTmdbBg], () => {
+                                backdropEl.classList.add('loaded');
+                            });
                         }
+                        const cwLandscape = backdrops.length > 0 ? buildTmdbLandscape(backdrops[0].file_path, 480) : null;
+                        if (cwLandscape) cacheLandscapeImage(slug, cwLandscape.url, cwLandscape.raw);
                         backdrops.forEach(img => {
                             let imgUrl = img.file_path;
                             if (imgUrl.startsWith('/')) {
@@ -1781,6 +1784,7 @@ async function fetchDetail() {
                         const thumbFallback = resolveThumbUrl(movie.thumb_url, safeImgDomain);
                         const posterFallback = resolveThumbUrl(movie.poster_url, safeImgDomain);
                         if (thumbFallback) {
+                            cacheLandscapeImage(slug, buildBackdropUrl(thumbFallback, safeImgDomain, 480), thumbFallback);
                             const pUrl = buildBackdropUrl(thumbFallback, safeImgDomain, 480);
                             imagesHtml += `<img src="${escapeHTML(pUrl || thumbFallback)}" data-orig-src="${escapeHTML(thumbFallback)}" data-fallback="1" class="movie-image-item" width="280" height="157" alt="Cảnh phim" loading="lazy" data-fullimg="${escapeHTML(encodeURI(thumbFallback))}">`;
                         }

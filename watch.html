@@ -38,7 +38,7 @@
     <app-header></app-header>
     <div id="watchBackdrop" class="watch-backdrop-bg" aria-hidden="true"></div>
     <main id="mainContent" class="watch-container">
-        <section id="movieDetailHero" class="glass-panel info-layout watch-detail-hero" aria-label="Thông tin phim">
+        <section class="glass-panel info-layout watch-detail-hero" aria-label="Thông tin phim">
             <div class="info-poster">
                 <img id="movieDetailThumb" src="/assets/logos/icon.webp" data-fallback="1" width="250" height="375" alt="Poster Phim">
             </div>
@@ -128,12 +128,36 @@
             <h2 class="section-heading"><img src="/assets/icons/photo_library.svg" width="22" height="22" alt="" class="section-title-icon"> Hình ảnh (Nhấn để xem ảnh gốc)</h2>
             <div id="movieImagesList" class="movie-images-grid"></div>
         </section>
+        <div class="ads-responsive-container">
+            <div class="ads-pc">
+                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
+            </div>
+            <div class="ads-mobile">
+                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
+            </div>
+        </div>
         <section class="recommended-section" aria-label="Phim gợi ý">
             <h2 class="section-heading"><img src="/assets/icons/local_fire_department.svg" width="22" height="22" alt="" class="section-title-icon"> Có thể bạn sẽ thích</h2>
             <div id="relatedMoviesGrid" class="movies-grid">
                 <span>Đang tải gợi ý...</span>
             </div>
         </section>
+        <div class="ads-responsive-container">
+            <div class="ads-pc">
+                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
+            </div>
+            <div class="ads-mobile">
+                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
+            </div>
+        </div>
     </main>
     <app-footer></app-footer>
     <script type="module" src="/js/auth.min.js"></script>

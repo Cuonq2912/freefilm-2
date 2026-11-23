@@ -88,7 +88,7 @@ function hydrateSsrListCache() {
 
 hydrateSsrListCache();
 
-export async function fetchJsonWithRetry(url, options = {}) {
+async function fetchJsonWithRetry(url, options = {}) {
     const { signal, timeoutMs = 8000, maxRetries = 2 } = options;
     let lastError = null;
 

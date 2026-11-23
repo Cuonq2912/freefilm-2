@@ -115,7 +115,7 @@ export const VALID_LANGS = new Set(LANGS.map(l => l.slug));
 export const SEARCH_DEBOUNCE = 350;
 export const HERO_INTERVAL = 6000;
 export const EP_CHUNK_SIZE = 50;
-export const WSRV_PARAMS = '&w=320&h=480&fit=cover&q=80';
+const WSRV_PARAMS = '&w=320&h=480&fit=cover&q=80';
 export const API_CACHE_TTL = 5 * 60 * 1000;
 
 export const STORAGE_LAST_WATCHED = 'ff_last_watched';
@@ -128,6 +128,7 @@ export const STORAGE_PREFERRED_AUDIO = 'ff_preferred_audio';
 export const STORAGE_PREFERRED_SERVER = 'ff_preferred_server';
 export const STORAGE_WATCHED_GENRES = 'ff_watched_genres';
 export const STORAGE_WATCHED_EPS_PREFIX = 'ff_watched_eps_';
+export const STORAGE_LANDSCAPE_CACHE = 'ff_landscape_cache';
 
 let activeAuthUser = null;
 export function getActiveUser() {
@@ -265,6 +266,17 @@ export function buildPosterSrcset(rawThumbUrl, imgDomain) {
         `https://wsrv.nl/?url=${encoded}&w=400&h=600&fit=cover&output=webp&q=80 400w`,
         `https://wsrv.nl/?url=${encoded}&w=600&h=900&fit=cover&output=webp&q=82 600w`
     ].join(', ');
+}
+
+export function buildTmdbLandscape(filePath, width = 480) {
+    if (!filePath || typeof filePath !== 'string') return null;
+    const rawSrc = filePath.startsWith('/') ? `https://image.tmdb.org/t/p/w780${filePath}` : filePath;
+    if (!isSafeHttpsUrl(rawSrc)) return null;
+    const height = Math.round(width * 9 / 16);
+    return {
+        url: `https://wsrv.nl/?url=${encodeURIComponent(rawSrc)}&w=${width}&h=${height}&fit=cover&output=webp&q=75`,
+        raw: rawSrc
+    };
 }
 
 export function buildBackdropUrl(rawThumbUrl, imgDomain, width = 1280) {
