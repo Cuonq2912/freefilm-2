@@ -264,7 +264,7 @@ async function fetchProfileData() {
 
     try {
         const historyRef = collection(db, `users/${user.uid}/history`);
-        const historyQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(36));
+        const historyQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(18));
         const snapshot = await getDocs(historyQuery);
         if (snapshot.empty) {
             if (historyGrid) {
@@ -280,8 +280,8 @@ async function fetchProfileData() {
             historyList.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
             if (noticeEl) {
-                if (historyList.length >= 36) {
-                    noticeEl.textContent = 'Đang hiển thị 36 phim xem gần nhất.';
+                if (historyList.length >= 18) {
+                    noticeEl.textContent = 'Hệ thống tự động giữ 18 phim xem gần nhất.';
                     noticeEl.classList.remove('is-hidden');
                 } else {
                     noticeEl.classList.add('is-hidden');

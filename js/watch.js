@@ -125,6 +125,7 @@ const MIN_PLAY_SECONDS_FOR_HISTORY = 20;
 let lastProgressWriteAt = 0;
 let lastCloudHistoryWriteAt = 0;
 let hasRecordedWatchSession = false;
+let hasPrunedCloudHistory = false;
 let watchedSecondsAccumulator = 0;
 let lastObservedTime = 0;
 let embedHistoryTimer = null;
@@ -886,14 +887,41 @@ function updateEpBadgeText() {
     epBadge.textContent = `Đang phát: ${epData?.name || `Tập ${currentEpIndex + 1}`}`;
 }
 
+const MAX_HISTORY_ITEMS = 18;
+
 function upsertLocalHistoryList(entry) {
     try {
         const raw = localStorage.getItem(STORAGE_LOCAL_HISTORY_LIST);
         const list = raw ? JSON.parse(raw) : [];
         const filtered = Array.isArray(list) ? list.filter(x => x && x.slug !== entry.slug) : [];
         filtered.unshift(entry);
-        localStorage.setItem(STORAGE_LOCAL_HISTORY_LIST, JSON.stringify(filtered.slice(0, 30)));
+        const removed = filtered.slice(MAX_HISTORY_ITEMS);
+        removed.forEach(old => {
+            if (old?.slug) {
+                try { localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${old.slug}`); } catch { }
+            }
+        });
+        localStorage.setItem(STORAGE_LOCAL_HISTORY_LIST, JSON.stringify(filtered.slice(0, MAX_HISTORY_ITEMS)));
     } catch { }
+}
+
+async function pruneOldCloudHistory(fb, uid) {
+    if (hasPrunedCloudHistory || !uid) return;
+    hasPrunedCloudHistory = true;
+    try {
+        const historyCol = fb.collection(fb.db, `users/${uid}/history`);
+        const snap = await fb.getDocs(fb.query(historyCol, fb.orderBy('timestamp', 'desc'), fb.limit(40)));
+        if (snap.docs.length <= MAX_HISTORY_ITEMS) return;
+        const overflowDocs = snap.docs.slice(MAX_HISTORY_ITEMS);
+        const batch = fb.writeBatch(fb.db);
+        overflowDocs.forEach(docSnap => {
+            batch.delete(fb.doc(fb.db, `users/${uid}/history`, docSnap.id));
+            try { localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${docSnap.id}`); } catch { }
+        });
+        await batch.commit();
+    } catch {
+        hasPrunedCloudHistory = false;
+    }
 }
 
 async function saveLastWatched(options = {}) {
@@ -924,9 +952,12 @@ async function saveLastWatched(options = {}) {
     lastCloudHistoryWriteAt = now;
 
     try {
-        const { db, doc, setDoc } = await loadFirebase();
-        const historyRef = doc(db, `users/${user.uid}/history`, slug);
-        await setDoc(historyRef, lastWatched);
+        const fb = await loadFirebase();
+        const historyRef = fb.doc(fb.db, `users/${user.uid}/history`, slug);
+        await fb.setDoc(historyRef, lastWatched);
+        if (!hasPrunedCloudHistory) {
+            pruneOldCloudHistory(fb, user.uid);
+        }
     } catch (err) {
         console.error(err);
     }

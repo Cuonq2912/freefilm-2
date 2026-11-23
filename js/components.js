@@ -334,24 +334,23 @@ function isProductionHost() {
 
 function resolveAdFrameSrc(rawSrc) {
     if (!rawSrc || typeof rawSrc !== 'string') return '';
-    if (rawSrc.startsWith(`${ADS_SUBDOMAIN_ORIGIN}/`)) {
-        if (isProductionHost()) return rawSrc;
-        const path = rawSrc.slice(ADS_SUBDOMAIN_ORIGIN.length);
-        return path.startsWith('/ads/') ? path : `/ads${path}`;
-    }
-    if (rawSrc.startsWith('/ads/')) {
-        if (isProductionHost()) {
-            return `${ADS_SUBDOMAIN_ORIGIN}${rawSrc.slice(4)}`;
+    if (isProductionHost()) {
+        if (rawSrc.startsWith(`${ADS_SUBDOMAIN_ORIGIN}/`)) {
+            return rawSrc.replace(/\.html$/i, '');
         }
-        return rawSrc;
+        if (rawSrc.startsWith('/ads/')) {
+            return `${ADS_SUBDOMAIN_ORIGIN}${rawSrc.slice(4).replace(/\.html$/i, '')}`;
+        }
+        return '';
     }
+    if (rawSrc.startsWith('/ads/')) return rawSrc;
     return '';
 }
 
 function hydrateAdFrame(frame) {
     if (!frame || frame.dataset.hydrated === '1') return true;
-    const resolvedSrc = resolveAdFrameSrc(frame.dataset.adSrc);
-    if (!resolvedSrc) return true;
+    const src = resolveAdFrameSrc(frame.dataset.adSrc);
+    if (!src) return true;
     const parentSlot = frame.closest('.ads-pc, .ads-mobile');
     if (parentSlot && window.getComputedStyle(parentSlot).display === 'none') {
         return false;
@@ -364,7 +363,7 @@ function hydrateAdFrame(frame) {
     frame.setAttribute('allowtransparency', 'true');
     frame.style.colorScheme = 'dark';
     frame.style.background = 'transparent';
-    frame.src = resolvedSrc;
+    frame.src = src;
     return true;
 }
 
@@ -404,7 +403,7 @@ function initSandboxedAds() {
                         obs.unobserve(entry.target);
                     }
                 });
-            }, { rootMargin: '150px 0px' });
+            }, { rootMargin: '250px 0px' });
         }
 
         bannerFrames.forEach(frame => {
@@ -443,8 +442,8 @@ window.addEventListener('message', (event) => {
 
 function scheduleAdInit() {
     const schedule = window.requestIdleCallback
-        ? (cb) => window.requestIdleCallback(cb, { timeout: 2000 })
-        : (cb) => setTimeout(cb, 800);
+        ? (cb) => window.requestIdleCallback(cb, { timeout: 1500 })
+        : (cb) => setTimeout(cb, 500);
     schedule(() => initSandboxedAds());
 }
 

@@ -997,7 +997,7 @@ async function routeRequest(request, env, ctx) {
     const params = url.searchParams;
 
     if (url.hostname === 'ads.freefilm.pp.ua' || url.hostname.startsWith('ads.')) {
-        let assetPath = pathname;
+        let assetPath = pathname.replace(/\.html$/i, '');
         if (!assetPath.startsWith('/ads/')) {
             assetPath = `/ads${assetPath.startsWith('/') ? '' : '/'}${assetPath}`;
         }
@@ -1012,7 +1012,7 @@ async function routeRequest(request, env, ctx) {
         }
         const assetUrl = new URL(request.url);
         assetUrl.pathname = assetPath;
-        const assetReq = new Request(assetUrl.toString(), request);
+        const assetReq = new Request(assetUrl.toString(), { method: request.method, headers: request.headers });
         const res = await env.ASSETS.fetch(assetReq);
         return withAdsHeaders(res);
     }
@@ -1027,7 +1027,9 @@ async function routeRequest(request, env, ctx) {
                 }
             });
         }
-        const res = await env.ASSETS.fetch(request);
+        const assetUrl = new URL(request.url);
+        assetUrl.pathname = pathname.replace(/\.html$/i, '');
+        const res = await env.ASSETS.fetch(new Request(assetUrl.toString(), { method: request.method, headers: request.headers }));
         return withAdsHeaders(res);
     }
 
