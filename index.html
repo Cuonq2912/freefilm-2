@@ -265,6 +265,10 @@
             </div>
             <div class="filter-modal-body">
                 <details class="filter-group" open>
+                    <summary class="filter-group-title"><img src="/assets/icons/video.svg" width="18" height="18" alt="" class="section-title-icon"> Loại phim</summary>
+                    <div id="modalTypes" class="filter-grid"></div>
+                </details>
+                <details class="filter-group" open>
                     <summary class="filter-group-title"><img src="/assets/icons/sort.svg" width="18" height="18" alt="" class="section-title-icon"> Sắp xếp &amp; Ngôn ngữ</summary>
                     <div id="modalSorts" class="filter-grid filter-sub-gap"></div>
                     <div id="modalSortTypes" class="filter-grid filter-sub-gap"></div>
@@ -278,9 +282,13 @@
                     <summary class="filter-group-title"><img src="/assets/icons/public.svg" width="18" height="18" alt="" class="section-title-icon"> Quốc gia</summary>
                     <div id="modalCountries" class="filter-grid"></div>
                 </details>
-                <details class="filter-group">
+                <details class="filter-group" open>
                     <summary class="filter-group-title"><img src="/assets/icons/calendar_today.svg" width="18" height="18" alt="" class="section-title-icon"> Năm sản xuất</summary>
                     <div id="modalYears" class="filter-grid"></div>
+                    <div class="filter-year-older">
+                        <label for="modalYearOlder" class="filter-year-label">Năm cũ hơn</label>
+                        <select id="modalYearOlder" class="filter-year-select" aria-label="Chọn năm sản xuất cũ hơn"></select>
+                    </div>
                 </details>
             </div>
             <div class="modal-footer">

@@ -365,7 +365,10 @@ function hideNextUpOverlay() {
         nextUpTimer = null;
     }
     const overlay = document.getElementById('nextUpOverlay');
-    if (overlay) overlay.classList.add('is-hidden');
+    if (overlay) {
+        overlay.classList.add('is-hidden');
+        overlay.classList.remove('is-counting');
+    }
 }
 
 function showNextUpCountdown() {
@@ -380,11 +383,15 @@ function showNextUpCountdown() {
 
     const nextEp = currentEpList[currentEpIndex + 1];
     const nextEpName = nextEp?.name || `Tập ${currentEpIndex + 2}`;
-    titleEl.textContent = `${currentMovieName} — ${nextEpName}`;
+    titleEl.textContent = nextEpName;
 
-    let secondsLeft = 8;
-    countdownEl.textContent = `Tự động phát sau ${secondsLeft}s`;
-    overlay.classList.remove('is-hidden');
+    const countdownSeconds = 8;
+    let secondsLeft = countdownSeconds;
+    countdownEl.textContent = `Tự phát sau ${secondsLeft}s`;
+    overlay.style.setProperty('--nextup-duration', `${countdownSeconds}s`);
+    overlay.classList.remove('is-hidden', 'is-counting');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-counting');
 
     const playNextNow = () => {
         hideNextUpOverlay();
@@ -399,7 +406,7 @@ function showNextUpCountdown() {
         if (secondsLeft <= 0) {
             playNextNow();
         } else {
-            countdownEl.textContent = `Tự động phát sau ${secondsLeft}s`;
+            countdownEl.textContent = `Tự phát sau ${secondsLeft}s`;
         }
     }, 1000);
 }

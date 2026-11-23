@@ -78,13 +78,18 @@
                 <iframe id="iframePlayer" title="Trình phát phim nhúng" allowfullscreen scrolling="no"
                     sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
                 <div id="nextUpOverlay" class="plyr-nextup-card is-hidden" role="dialog" aria-label="Chuyển tập tiếp theo">
-                    <div class="nextup-kicker">Tập tiếp theo</div>
-                    <div id="nextUpTitle" class="nextup-title"></div>
-                    <div id="nextUpCountdown" class="nextup-countdown"></div>
+                    <div class="nextup-info">
+                        <div class="nextup-meta">
+                            <span class="nextup-kicker">Tiếp theo</span>
+                            <span id="nextUpCountdown" class="nextup-countdown"></span>
+                        </div>
+                        <div id="nextUpTitle" class="nextup-title"></div>
+                    </div>
                     <div class="nextup-actions">
                         <button type="button" id="btnNextUpNow" class="btn-play nextup-btn-now">Phát ngay</button>
-                        <button type="button" id="btnNextUpCancel" class="page-btn nextup-btn-cancel">Hủy</button>
+                        <button type="button" id="btnNextUpCancel" class="nextup-btn-cancel" aria-label="Hủy tự động chuyển tập" title="Hủy"><img src="/assets/icons/close.svg" width="16" height="16" alt="" class="btn-icon"></button>
                     </div>
+                    <div class="nextup-progress" aria-hidden="true"></div>
                 </div>
             </div>
             <div class="controls-bar">
