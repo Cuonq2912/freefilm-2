@@ -1,9 +1,8 @@
 import {
-    API_BASE,
     HERO_INTERVAL,
     SEARCH_DEBOUNCE,
+    resolveThumbUrl,
     buildProxiedThumbUrl,
-    buildBackdropUrl,
     STORAGE_LAST_WATCHED,
     STORAGE_HISTORY_PREFIX,
     STORAGE_LOCAL_HISTORY_LIST,
@@ -17,7 +16,7 @@ import {
     isSafeHttpsUrl,
     getActiveUser
 } from './constants.min.js';
-import { fetchJsonWithRetry } from './api.min.js';
+import { fetchApiJson } from './api.min.js';
 import { loadFirebase } from './firebase-config.min.js';
 
 export { escapeHTML };
@@ -174,10 +173,19 @@ export async function toggleFavoriteMovie(slug, name, rawThumb) {
     }
 }
 
-function bindFallbackImages(container) {
+export function bindFallbackImages(container) {
     if (!container) return;
     container.querySelectorAll('img[data-fallback]').forEach(img => {
+        if (img.dataset.fallbackBound === '1') return;
+        img.dataset.fallbackBound = '1';
         img.addEventListener('error', function onImgError() {
+            const origSrc = img.dataset.origSrc || '';
+            if (origSrc && img.dataset.fallbackStage !== 'orig' && isSafeHttpsUrl(origSrc) && img.src !== origSrc) {
+                img.dataset.fallbackStage = 'orig';
+                img.removeAttribute('srcset');
+                img.src = origSrc;
+                return;
+            }
             img.removeEventListener('error', onImgError);
             img.removeAttribute('srcset');
             img.src = '/assets/logos/icon.webp';
@@ -327,6 +335,7 @@ function createMovieCardElement(movie, options = {}) {
     const favAriaLabel = isFav ? `Bỏ ${movie.name || ''} khỏi yêu thích` : `Thêm ${movie.name || ''} vào yêu thích`;
 
     const safeThumb = escapeHTML(movie.full_thumb || '/assets/logos/icon.webp');
+    const origAttr = movie.raw_poster ? ` data-orig-src="${escapeHTML(movie.raw_poster)}"` : '';
     const srcsetAttr = movie.thumb_srcset ? ` data-srcset="${escapeHTML(movie.thumb_srcset)}" sizes="(max-width: 767px) 46vw, (max-width: 1180px) 23vw, 220px"` : '';
     const safeName = escapeHTML(movie.name || '');
     const safeOrigin = escapeHTML(movie.origin_name || '');
@@ -340,7 +349,7 @@ function createMovieCardElement(movie, options = {}) {
         <div class="movie-card-media">
             <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem phim ${safeName}">
                 <div class="thumb-wrapper">
-                    <img data-src="${safeThumb}"${srcsetAttr} data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">
+                    <img data-src="${safeThumb}"${srcsetAttr}${origAttr} data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">
                     ${hasScore ? `<span class="movie-score-pill"><img src="/assets/icons/star.svg" width="12" height="12" alt="" class="score-icon">${displayScore}</span>` : ''}
                     ${primaryBadge ? `<span class="movie-ep-badge">${escapeHTML(primaryBadge)}</span>` : ''}
                 </div>
@@ -555,6 +564,8 @@ export function renderHero(movies, containerId) {
         card.className = `hero-slide ${index === 0 ? 'active' : ''}`;
         const safeThumb = escapeHTML(movie.full_thumb || '/assets/logos/icon.webp');
         const safeBackdrop = escapeHTML(movie.backdrop_url || movie.full_thumb || '/assets/logos/icon.webp');
+        const origPosterAttr = movie.raw_poster ? ` data-orig-src="${escapeHTML(movie.raw_poster)}"` : '';
+        const origBackdropAttr = movie.raw_backdrop ? ` data-orig-src="${escapeHTML(movie.raw_backdrop)}"` : '';
         const safeSlugAttr = escapeHTML(movie.slug);
         const encodedSlug = encodeURIComponent(movie.slug || '');
         const safeName = escapeHTML(movie.name);
@@ -569,12 +580,12 @@ export function renderHero(movies, containerId) {
 
         card.innerHTML = `
             <div class="hero-bg-container">
-                <img class="hero-bg-image" src="${safeBackdrop}" data-fallback="1" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
+                <img class="hero-bg-image" src="${safeBackdrop}"${origBackdropAttr} data-fallback="1" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
                 <div class="hero-overlay"></div>
             </div>
             <div class="hero-content">
                 <a href="/phim/${encodedSlug}" class="hero-poster" aria-label="Xem phim ${safeName}">
-                    <img class="hero-poster-img" src="${safeThumb}" data-fallback="1" decoding="async" width="180" height="270" alt="${safeName}" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
+                    <img class="hero-poster-img" src="${safeThumb}"${origPosterAttr} data-fallback="1" decoding="async" width="180" height="270" alt="${safeName}" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
                 </a>
                 <div class="hero-details">
                     <div class="hero-tag-row">
@@ -1172,8 +1183,8 @@ export function initSearch(onEnterCallback) {
             showDropdown();
         }
         try {
-            const res = await fetchJsonWithRetry(
-                `${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}&limit=6`,
+            const res = await fetchApiJson(
+                `/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}&limit=6`,
                 { signal: controller.signal, timeoutMs: 6000, maxRetries: 1 }
             );
             if (controller.signal.aborted || !liveSearchResults) return;
@@ -1187,12 +1198,15 @@ export function initSearch(onEnterCallback) {
             const imgDomain = sanitizeCdnDomain(res.data?.APP_DOMAIN_CDN_IMAGE);
             let optIdx = 0;
             let html = items.slice(0, 6).map(m => {
-                const thumb = buildProxiedThumbUrl(m.poster_url || m.thumb_url || '', imgDomain, '&w=100&h=150&fit=cover&q=75');
+                const rawImg = m.poster_url || m.thumb_url || '';
+                const origUrl = resolveThumbUrl(rawImg, imgDomain);
+                const thumb = buildProxiedThumbUrl(rawImg, imgDomain, '&w=100&h=150&fit=cover&q=75');
+                const origAttr = origUrl ? ` data-orig-src="${escapeHTML(origUrl)}"` : '';
                 const year = m.year || 'Đang cập nhật';
                 const type = getMovieTypeLabel(m);
                 return `
                     <a id="searchOpt${optIdx++}" role="option" aria-selected="false" href="/phim/${encodeURIComponent(m.slug || '')}" class="search-result-item">
-                        <img src="${escapeHTML(thumb || '/assets/logos/icon.webp')}" data-fallback="1" class="search-result-thumb" width="48" height="72" alt="" loading="lazy" decoding="async">
+                        <img src="${escapeHTML(thumb || '/assets/logos/icon.webp')}"${origAttr} data-fallback="1" class="search-result-thumb" width="48" height="72" alt="" loading="lazy" decoding="async">
                         <div class="search-result-info">
                             <div class="search-result-title">${escapeHTML(m.name)}</div>
                             <div class="search-result-meta">${escapeHTML(String(year))} · ${escapeHTML(type)}</div>

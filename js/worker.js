@@ -96,6 +96,39 @@ const COUNTRIES_MAP = new Map([
     ['an-do', 'Ấn Độ']
 ]);
 
+const VALID_SORT_FIELDS = new Set(['modified.time', '_id', 'year']);
+const VALID_SORT_TYPES = new Set(['desc', 'asc']);
+const VALID_SORT_LANGS = new Set(['vietsub', 'thuyet-minh', 'long-tieng']);
+
+const rateLimitStore = new Map();
+let lastRateLimitPrune = 0;
+
+function checkRateLimit(request, bucket, maxRequests, windowMs) {
+    const now = Date.now();
+    if (now - lastRateLimitPrune > 60000 && rateLimitStore.size > 500) {
+        lastRateLimitPrune = now;
+        for (const [k, v] of rateLimitStore.entries()) {
+            if (now >= v.resetAt) rateLimitStore.delete(k);
+        }
+    }
+    const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
+    const key = `${bucket}:${ip}`;
+    const entry = rateLimitStore.get(key);
+    if (!entry || now >= entry.resetAt) {
+        rateLimitStore.set(key, { count: 1, resetAt: now + windowMs });
+        return { limited: false, retryAfter: 0 };
+    }
+    entry.count += 1;
+    if (entry.count > maxRequests) {
+        return { limited: true, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+    }
+    return { limited: false, retryAfter: 0 };
+}
+
+function getEdgeCache() {
+    return (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
+}
+
 function withSecurityHeaders(response, extraHeaders = {}) {
     const headers = new Headers(response.headers);
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
@@ -109,6 +142,16 @@ function withSecurityHeaders(response, extraHeaders = {}) {
         statusText: response.statusText,
         headers
     });
+}
+
+function jsonResponse(data, status = 200, extraHeaders = {}) {
+    return withSecurityHeaders(new Response(JSON.stringify(data), {
+        status,
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            ...extraHeaders
+        }
+    }));
 }
 
 function redirect301(locationUrl) {
@@ -186,15 +229,9 @@ function buildMovieJsonLd(movie, slug, canonicalUrl, posterUrl, shortDesc) {
         'url': canonicalUrl,
         'name': movie.name
     };
-    if (movie.origin_name) {
-        movieSchema.alternateName = movie.origin_name;
-    }
-    if (posterUrl) {
-        movieSchema.image = posterUrl;
-    }
-    if (shortDesc) {
-        movieSchema.description = shortDesc;
-    }
+    if (movie.origin_name) movieSchema.alternateName = movie.origin_name;
+    if (posterUrl) movieSchema.image = posterUrl;
+    if (shortDesc) movieSchema.description = shortDesc;
     if (movie.year && /^\d{4}$/.test(String(movie.year))) {
         movieSchema.datePublished = String(movie.year);
     }
@@ -241,7 +278,252 @@ function buildMovieJsonLd(movie, slug, canonicalUrl, posterUrl, shortDesc) {
     return [movieSchema, breadcrumbSchema];
 }
 
-async function renderErrorPage(request, env, statusCode, titleText, message) {
+function buildValidatedApiUpstream(pathname, searchParams) {
+    const cleanPath = pathname.replace(/^\/api/, '');
+
+    const movieMatch = cleanPath.match(/^\/phim\/([^/]+)$/);
+    if (movieMatch) {
+        const slug = safeDecode(movieMatch[1]);
+        if (!slug || slug.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(slug)) return null;
+        return {
+            upstreamUrl: `${API_BASE}/phim/${encodeURIComponent(slug)}`,
+            cacheTtl: 1800,
+            notFoundTtl: 120
+        };
+    }
+
+    const movieExtraMatch = cleanPath.match(/^\/v1\/api\/phim\/([^/]+)\/(peoples|images)$/);
+    if (movieExtraMatch) {
+        const slug = safeDecode(movieExtraMatch[1]);
+        const resource = movieExtraMatch[2];
+        if (!slug || slug.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(slug)) return null;
+        return {
+            upstreamUrl: `${API_BASE}/v1/api/phim/${encodeURIComponent(slug)}/${resource}`,
+            cacheTtl: 21600,
+            notFoundTtl: 300
+        };
+    }
+
+    const safeParams = new URLSearchParams();
+    const rawPage = parseInt(searchParams.get('page') || '1', 10);
+    const page = Number.isFinite(rawPage) && rawPage >= 1 && rawPage <= 500 ? rawPage : 1;
+    const rawLimit = parseInt(searchParams.get('limit') || '24', 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 4), 48) : 24;
+
+    if (cleanPath === '/v1/api/tim-kiem') {
+        const keyword = String(searchParams.get('keyword') || '').trim().slice(0, 100);
+        if (!keyword) return null;
+        safeParams.set('keyword', keyword);
+        safeParams.set('page', String(page));
+        safeParams.set('limit', String(limit));
+        return {
+            upstreamUrl: `${API_BASE}/v1/api/tim-kiem?${safeParams.toString()}`,
+            cacheTtl: 180,
+            notFoundTtl: 60
+        };
+    }
+
+    const listMatch = cleanPath.match(/^\/v1\/api\/(danh-sach|the-loai|quoc-gia)\/([^/]+)$/);
+    if (listMatch) {
+        const kind = listMatch[1];
+        const slug = safeDecode(listMatch[2]);
+        if (!slug) return null;
+        if (kind === 'danh-sach' && !TYPES_MAP.has(slug)) return null;
+        if (kind === 'the-loai' && !GENRES_MAP.has(slug)) return null;
+        if (kind === 'quoc-gia' && !COUNTRIES_MAP.has(slug)) return null;
+
+        safeParams.set('page', String(page));
+        safeParams.set('limit', String(limit));
+
+        const categoryParam = searchParams.get('category');
+        if (categoryParam) {
+            const valid = categoryParam.split(',').map(s => s.trim()).filter(s => GENRES_MAP.has(s));
+            if (valid.length > 0) safeParams.set('category', valid.join(','));
+        }
+        const countryParam = searchParams.get('country');
+        if (countryParam) {
+            const valid = countryParam.split(',').map(s => s.trim()).filter(s => COUNTRIES_MAP.has(s));
+            if (valid.length > 0) safeParams.set('country', valid.join(','));
+        }
+        const yearParam = searchParams.get('year');
+        if (yearParam && /^(19|20)\d{2}$/.test(yearParam)) {
+            safeParams.set('year', yearParam);
+        }
+        const sortField = searchParams.get('sort_field');
+        if (sortField && VALID_SORT_FIELDS.has(sortField)) {
+            safeParams.set('sort_field', sortField);
+        }
+        const sortType = searchParams.get('sort_type');
+        if (sortType && VALID_SORT_TYPES.has(sortType)) {
+            safeParams.set('sort_type', sortType);
+        }
+        const sortLang = searchParams.get('sort_lang');
+        if (sortLang && VALID_SORT_LANGS.has(sortLang)) {
+            safeParams.set('sort_lang', sortLang);
+        }
+
+        return {
+            upstreamUrl: `${API_BASE}/v1/api/${kind}/${encodeURIComponent(slug)}?${safeParams.toString()}`,
+            cacheTtl: 300,
+            notFoundTtl: 60
+        };
+    }
+
+    return null;
+}
+
+async function handleApiHealth(ctx) {
+    const cache = getEdgeCache();
+    const cacheKey = new Request(`${SITE_ORIGIN}/api/health`, { method: 'GET' });
+    if (cache) {
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+    }
+
+    const started = Date.now();
+    let ok = false;
+    let statusCode = 0;
+    try {
+        const res = await fetch(`${API_BASE}/v1/api/danh-sach/phim-moi?page=1&limit=1`, {
+            headers: { accept: 'application/json' },
+            signal: AbortSignal.timeout(2500)
+        });
+        statusCode = res.status;
+        ok = res.ok;
+    } catch { }
+
+    const response = jsonResponse({
+        status: ok ? 'ok' : 'degraded',
+        upstreamStatus: statusCode,
+        upstreamMs: Date.now() - started,
+        timestamp: new Date().toISOString()
+    }, ok ? 200 : 503, {
+        'Cache-Control': 'public, max-age=60, s-maxage=60',
+        'X-Robots-Tag': 'noindex, nofollow'
+    });
+
+    if (cache && ctx) {
+        ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+    return response;
+}
+
+async function handleApiProxy(request, url, ctx) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return jsonResponse({ status: false, msg: 'Method Not Allowed' }, 405, {
+            'Allow': 'GET, HEAD',
+            'Cache-Control': 'no-store'
+        });
+    }
+
+    const rl = checkRateLimit(request, 'api', 90, 60000);
+    if (rl.limited) {
+        return jsonResponse({ status: false, msg: 'Quá nhiều yêu cầu, vui lòng thử lại sau ít giây.' }, 429, {
+            'Retry-After': String(rl.retryAfter),
+            'Cache-Control': 'no-store'
+        });
+    }
+
+    if (url.pathname === '/api/health') {
+        return handleApiHealth(ctx);
+    }
+
+    const spec = buildValidatedApiUpstream(url.pathname, url.searchParams);
+    if (!spec) {
+        return jsonResponse({ status: false, msg: 'Đường dẫn API không hợp lệ.' }, 400, {
+            'Cache-Control': 'no-store'
+        });
+    }
+
+    const cache = getEdgeCache();
+    const freshCacheKey = new Request(`${SITE_ORIGIN}/__edge_api_fresh?u=${encodeURIComponent(spec.upstreamUrl)}`, { method: 'GET' });
+    const staleCacheKey = new Request(`${SITE_ORIGIN}/__edge_api_stale?u=${encodeURIComponent(spec.upstreamUrl)}`, { method: 'GET' });
+
+    if (cache) {
+        const hit = await cache.match(freshCacheKey);
+        if (hit) {
+            const h = new Headers(hit.headers);
+            h.set('X-Edge-Cache', 'HIT');
+            return withSecurityHeaders(new Response(hit.body, { status: hit.status, headers: h }));
+        }
+    }
+
+    try {
+        const upstreamRes = await fetch(spec.upstreamUrl, {
+            headers: { accept: 'application/json' },
+            signal: AbortSignal.timeout(4000),
+            cf: {
+                cacheEverything: true,
+                cacheTtlByStatus: {
+                    '200-299': spec.cacheTtl,
+                    '404': spec.notFoundTtl,
+                    '500-599': 0
+                }
+            }
+        });
+
+        if (upstreamRes.status === 404) {
+            const notFoundBody = JSON.stringify({ status: false, msg: 'Not Found' });
+            const res404 = withSecurityHeaders(new Response(notFoundBody, {
+                status: 404,
+                headers: {
+                    'Content-Type': 'application/json; charset=utf-8',
+                    'Cache-Control': `public, max-age=${spec.notFoundTtl}, s-maxage=${spec.notFoundTtl}`,
+                    'X-Robots-Tag': 'noindex, nofollow',
+                    'X-Edge-Cache': 'MISS'
+                }
+            }));
+            if (cache && ctx) {
+                ctx.waitUntil(cache.put(freshCacheKey, res404.clone()));
+            }
+            return res404;
+        }
+
+        if (upstreamRes.ok) {
+            const bodyText = await upstreamRes.text();
+            const freshRes = withSecurityHeaders(new Response(bodyText, {
+                status: 200,
+                headers: {
+                    'Content-Type': 'application/json; charset=utf-8',
+                    'Cache-Control': `public, max-age=${spec.cacheTtl}, s-maxage=${spec.cacheTtl}, stale-while-revalidate=600`,
+                    'X-Robots-Tag': 'noindex, nofollow',
+                    'X-Edge-Cache': 'MISS'
+                }
+            }));
+            if (cache && ctx) {
+                ctx.waitUntil(cache.put(freshCacheKey, freshRes.clone()));
+                const staleRes = new Response(bodyText, {
+                    status: 200,
+                    headers: {
+                        'Content-Type': 'application/json; charset=utf-8',
+                        'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+                        'X-Robots-Tag': 'noindex, nofollow'
+                    }
+                });
+                ctx.waitUntil(cache.put(staleCacheKey, staleRes));
+            }
+            return freshRes;
+        }
+    } catch { }
+
+    if (cache) {
+        const staleHit = await cache.match(staleCacheKey);
+        if (staleHit) {
+            const h = new Headers(staleHit.headers);
+            h.set('Cache-Control', 'public, max-age=60');
+            h.set('X-Edge-Cache', 'STALE');
+            return withSecurityHeaders(new Response(staleHit.body, { status: 200, headers: h }));
+        }
+    }
+
+    return jsonResponse({ status: false, msg: 'Máy chủ nguồn tạm thời không phản hồi.' }, 502, {
+        'Cache-Control': 'no-store',
+        'Retry-After': '5',
+        'X-Edge-Cache': 'ERROR'
+    });
+}
+
+async function renderErrorPage(request, env, statusCode, titleText, message, extraHeaders = {}) {
     try {
         const assetRes = await env.ASSETS.fetch(new Request(new URL('/watch.html', request.url), { method: 'GET' }));
         let hasRobotsMeta = false;
@@ -275,7 +557,8 @@ async function renderErrorPage(request, env, statusCode, titleText, message) {
             headers: rewritten.headers
         }), {
             'X-Robots-Tag': 'noindex, nofollow',
-            'Cache-Control': 'no-store'
+            'Cache-Control': 'no-store',
+            ...extraHeaders
         });
     } catch {
         return withSecurityHeaders(new Response(
@@ -285,7 +568,8 @@ async function renderErrorPage(request, env, statusCode, titleText, message) {
                 headers: {
                     'Content-Type': 'text/html; charset=utf-8',
                     'X-Robots-Tag': 'noindex, nofollow',
-                    'Cache-Control': 'no-store'
+                    'Cache-Control': 'no-store',
+                    ...extraHeaders
                 }
             }
         ));
@@ -296,7 +580,19 @@ async function renderNotFoundPage(request, env, message = 'Trang không tồn t�
     return renderErrorPage(request, env, 404, '404 - Không tìm thấy trang | FreeFilm', message);
 }
 
-async function handleMovieRoute(request, env, rawSlug) {
+async function handleMovieRoute(request, env, rawSlug, ctx) {
+    const rl = checkRateLimit(request, 'movie', 60, 60000);
+    if (rl.limited) {
+        return renderErrorPage(
+            request,
+            env,
+            429,
+            '429 - Quá nhiều yêu cầu | FreeFilm',
+            'Bạn đang truy cập quá nhanh. Vui lòng thử lại sau ít giây.',
+            { 'Retry-After': String(rl.retryAfter) }
+        );
+    }
+
     let slug = '';
     try {
         slug = decodeURIComponent(rawSlug).trim();
@@ -310,6 +606,17 @@ async function handleMovieRoute(request, env, rawSlug) {
 
     const encodedSlug = encodeURIComponent(slug);
     const canonicalUrl = `${SITE_ORIGIN}/phim/${encodedSlug}`;
+
+    const cache = getEdgeCache();
+    const htmlCacheKey = new Request(`${SITE_ORIGIN}/__edge_html/phim/${encodedSlug}`, { method: 'GET' });
+    if (cache && request.method === 'GET') {
+        const cachedHtml = await cache.match(htmlCacheKey);
+        if (cachedHtml) {
+            const h = new Headers(cachedHtml.headers);
+            h.set('X-Edge-Cache', 'HIT');
+            return withSecurityHeaders(new Response(cachedHtml.body, { status: cachedHtml.status, headers: h }));
+        }
+    }
 
     let rawMovieJson = null;
     let movie = null;
@@ -411,6 +718,7 @@ async function handleMovieRoute(request, env, rawSlug) {
             element(el) {
                 if (resolvedPoster) {
                     el.setAttribute('src', `https://wsrv.nl/?url=${encodeURIComponent(resolvedPoster)}&w=320&h=480&fit=cover&output=webp&q=80`);
+                    el.setAttribute('data-orig-src', resolvedPoster);
                 }
                 el.setAttribute('alt', movie.name);
             }
@@ -436,15 +744,22 @@ async function handleMovieRoute(request, env, rawSlug) {
         })
         .transform(assetRes);
 
-    return withSecurityHeaders(rewritten, {
-        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600'
+    const response = withSecurityHeaders(rewritten, {
+        'Cache-Control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=600',
+        'X-Edge-Cache': 'MISS'
     });
+
+    if (cache && ctx && request.method === 'GET') {
+        ctx.waitUntil(cache.put(htmlCacheKey, response.clone()));
+    }
+    return response;
 }
 
-async function fetchEdgeCachedList(ssrApiUrl) {
-    if (!ssrApiUrl) return null;
+async function fetchEdgeCachedList(ssrApiPath) {
+    if (!ssrApiPath) return null;
+    const upstreamUrl = `${API_BASE}${ssrApiPath}`;
     try {
-        const res = await fetch(ssrApiUrl, {
+        const res = await fetch(upstreamUrl, {
             headers: { accept: 'application/json' },
             cf: {
                 cacheEverything: true,
@@ -459,13 +774,13 @@ async function fetchEdgeCachedList(ssrApiUrl) {
         if (!res.ok) return null;
         const json = await res.json();
         if (!json || json.status === false) return null;
-        return { url: ssrApiUrl, payload: json };
+        return { path: ssrApiPath, url: upstreamUrl, payload: json };
     } catch {
         return null;
     }
 }
 
-async function handleIndexRoute(request, env, options) {
+async function handleIndexRoute(request, env, options, ctx) {
     const {
         title,
         description,
@@ -473,13 +788,28 @@ async function handleIndexRoute(request, env, options) {
         h1Text,
         robots = 'index, follow',
         breadcrumbName = null,
-        ssrApiUrl = null,
-        cacheControl = 'public, s-maxage=120, stale-while-revalidate=600'
+        ssrApiPath = null,
+        cacheControl = 'public, max-age=60, s-maxage=180, stale-while-revalidate=600',
+        edgeCacheKeyPath = null
     } = options;
+
+    const cache = getEdgeCache();
+    const htmlCacheKey = (cache && edgeCacheKeyPath && request.method === 'GET')
+        ? new Request(`${SITE_ORIGIN}/__edge_html${edgeCacheKeyPath}`, { method: 'GET' })
+        : null;
+
+    if (htmlCacheKey) {
+        const cachedHtml = await cache.match(htmlCacheKey);
+        if (cachedHtml) {
+            const h = new Headers(cachedHtml.headers);
+            h.set('X-Edge-Cache', 'HIT');
+            return withSecurityHeaders(new Response(cachedHtml.body, { status: cachedHtml.status, headers: h }));
+        }
+    }
 
     const [assetRes, ssrListData] = await Promise.all([
         env.ASSETS.fetch(new Request(new URL('/index.html', request.url), { method: 'GET' })),
-        fetchEdgeCachedList(ssrApiUrl)
+        fetchEdgeCachedList(ssrApiPath)
     ]);
     const ssrListJson = ssrListData ? serializeJsonLd(ssrListData) : '';
 
@@ -561,9 +891,15 @@ async function handleIndexRoute(request, env, options) {
         })
         .transform(assetRes);
 
-    return withSecurityHeaders(rewritten, {
-        'Cache-Control': cacheControl
+    const response = withSecurityHeaders(rewritten, {
+        'Cache-Control': cacheControl,
+        'X-Edge-Cache': htmlCacheKey ? 'MISS' : 'BYPASS'
     });
+
+    if (htmlCacheKey && ctx && ssrListData) {
+        ctx.waitUntil(cache.put(htmlCacheKey, response.clone()));
+    }
+    return response;
 }
 
 async function handleSitemap() {
@@ -655,7 +991,7 @@ function withAdsHeaders(res) {
     });
 }
 
-async function routeRequest(request, env) {
+async function routeRequest(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const params = url.searchParams;
@@ -693,6 +1029,10 @@ async function routeRequest(request, env) {
         }
         const res = await env.ASSETS.fetch(request);
         return withAdsHeaders(res);
+    }
+
+    if (pathname.startsWith('/api/')) {
+        return handleApiProxy(request, url, ctx);
     }
 
     if (pathname === '/sitemap.xml') {
@@ -760,8 +1100,9 @@ async function routeRequest(request, env) {
             description: 'FreeFilm - Xem phim bộ, phim lẻ, hoạt hình online chất lượng cao, cập nhật liên tục mỗi ngày, giao diện siêu mượt và không giật lag.',
             canonicalUrl,
             h1Text: 'FreeFilm - Xem Phim Online Miễn Phí Chất Lượng Cao',
-            ssrApiUrl: `${API_BASE}/v1/api/danh-sach/phim-moi?page=${validPage}&limit=24`
-        });
+            ssrApiPath: `/v1/api/danh-sach/phim-moi?page=${validPage}&limit=24`,
+            edgeCacheKeyPath: `/index?page=${validPage}`
+        }, ctx);
     }
 
     const phimMatch = pathname.match(/^\/phim\/([^/]+)\/?$/);
@@ -769,7 +1110,7 @@ async function routeRequest(request, env) {
         if (pathname.endsWith('/') && pathname.length > 6) {
             return redirect301(`${url.origin}/phim/${phimMatch[1]}`);
         }
-        return handleMovieRoute(request, env, phimMatch[1]);
+        return handleMovieRoute(request, env, phimMatch[1], ctx);
     }
 
     const catMatch = pathname.match(/^\/danh-sach\/([^/]+)\/?$/);
@@ -784,8 +1125,9 @@ async function routeRequest(request, env) {
             canonicalUrl,
             h1Text: `${label} Mới Nhất`,
             breadcrumbName: label,
-            ssrApiUrl: `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
-        });
+            ssrApiPath: `/v1/api/danh-sach/${encodeURIComponent(slug)}?page=${validPage}&limit=24`,
+            edgeCacheKeyPath: `/danh-sach/${encodeURIComponent(slug)}?page=${validPage}`
+        }, ctx);
     }
 
     const genreMatch = pathname.match(/^\/the-loai\/([^/]+)\/?$/);
@@ -800,8 +1142,9 @@ async function routeRequest(request, env) {
             canonicalUrl,
             h1Text: `Thể Loại: ${label}`,
             breadcrumbName: `Thể Loại: ${label}`,
-            ssrApiUrl: `${API_BASE}/v1/api/the-loai/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
-        });
+            ssrApiPath: `/v1/api/the-loai/${encodeURIComponent(slug)}?page=${validPage}&limit=24`,
+            edgeCacheKeyPath: `/the-loai/${encodeURIComponent(slug)}?page=${validPage}`
+        }, ctx);
     }
 
     const countryMatch = pathname.match(/^\/quoc-gia\/([^/]+)\/?$/);
@@ -816,11 +1159,23 @@ async function routeRequest(request, env) {
             canonicalUrl,
             h1Text: `Quốc Gia: ${label}`,
             breadcrumbName: `Quốc Gia: ${label}`,
-            ssrApiUrl: `${API_BASE}/v1/api/quoc-gia/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
-        });
+            ssrApiPath: `/v1/api/quoc-gia/${encodeURIComponent(slug)}?page=${validPage}&limit=24`,
+            edgeCacheKeyPath: `/quoc-gia/${encodeURIComponent(slug)}?page=${validPage}`
+        }, ctx);
     }
 
     if (pathname === '/tim-kiem') {
+        const rl = checkRateLimit(request, 'search', 45, 60000);
+        if (rl.limited) {
+            return renderErrorPage(
+                request,
+                env,
+                429,
+                '429 - Quá nhiều yêu cầu | FreeFilm',
+                'Bạn đang tìm kiếm quá nhanh. Vui lòng thử lại sau ít giây.',
+                { 'Retry-After': String(rl.retryAfter) }
+            );
+        }
         const q = (params.get('search') || '').trim().slice(0, 100);
         return handleIndexRoute(request, env, {
             title: q ? `Tìm kiếm: ${q} | FreeFilm` : 'Tìm Kiếm Phim | FreeFilm',
@@ -830,7 +1185,7 @@ async function routeRequest(request, env) {
             robots: 'noindex, follow',
             breadcrumbName: 'Tìm kiếm',
             cacheControl: 'no-store'
-        });
+        }, ctx);
     }
 
     if (pathname === '/loc-phim') {
@@ -842,16 +1197,16 @@ async function routeRequest(request, env) {
             robots: 'noindex, follow',
             breadcrumbName: 'Lọc phim',
             cacheControl: 'no-store'
-        });
+        }, ctx);
     }
 
     return renderNotFoundPage(request, env);
 }
 
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         try {
-            return await routeRequest(request, env);
+            return await routeRequest(request, env, ctx);
         } catch {
             return renderErrorPage(
                 request,

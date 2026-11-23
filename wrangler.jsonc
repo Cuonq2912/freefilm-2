@@ -22,6 +22,7 @@
       "/loc-phim",
       "/sitemap.xml",
       "/ads/*",
+      "/api/*",
       "/profile",
       "/profile/*",
       "/profile.html",

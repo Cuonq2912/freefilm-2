@@ -1,6 +1,9 @@
 import {
     API_BASE,
+    API_PROXY_BASE,
+    isUsingApiProxy,
     fetchOptions,
+    resolveThumbUrl,
     buildProxiedThumbUrl,
     buildPosterSrcset,
     buildBackdropUrl,
@@ -17,10 +20,6 @@ import {
 
 const apiCache = new Map();
 const pendingRequests = new Map();
-
-function getCacheKey(url) {
-    return url;
-}
 
 function getCachedResponse(key) {
     const cached = apiCache.get(key);
@@ -52,6 +51,8 @@ function formatApiListPayload(json) {
     const formattedItems = items.map(m => {
         const posterRaw = m.poster_url || m.thumb_url || '';
         const backdropRaw = m.thumb_url || m.poster_url || '';
+        m.raw_poster = resolveThumbUrl(posterRaw, imgDomain);
+        m.raw_backdrop = resolveThumbUrl(backdropRaw, imgDomain);
         m.full_thumb = buildProxiedThumbUrl(posterRaw, imgDomain);
         m.thumb_srcset = buildPosterSrcset(posterRaw, imgDomain);
         m.backdrop_url = buildBackdropUrl(backdropRaw, imgDomain, 1280);
@@ -70,8 +71,17 @@ function hydrateSsrListCache() {
     if (!rawText) return;
     try {
         const parsed = JSON.parse(rawText);
-        if (parsed && typeof parsed.url === 'string' && parsed.payload && parsed.payload.status !== false) {
-            setCachedResponse(getCacheKey(parsed.url), formatApiListPayload(parsed.payload));
+        if (parsed && parsed.payload && parsed.payload.status !== false) {
+            const formatted = formatApiListPayload(parsed.payload);
+            if (typeof parsed.path === 'string' && parsed.path) {
+                setCachedResponse(parsed.path, formatted);
+            }
+            if (typeof parsed.url === 'string' && parsed.url) {
+                setCachedResponse(parsed.url, formatted);
+                if (parsed.url.startsWith(API_BASE)) {
+                    setCachedResponse(parsed.url.slice(API_BASE.length), formatted);
+                }
+            }
         }
     } catch { }
 }
@@ -102,7 +112,9 @@ export async function fetchJsonWithRetry(url, options = {}) {
                 if (res.status >= 500 && attempt < maxRetries) {
                     lastError = new Error(`API Error: ${res.status}`);
                 } else {
-                    throw new Error(`API Error: ${res.status}`);
+                    const err = new Error(`API Error: ${res.status}`);
+                    err.status = res.status;
+                    throw err;
                 }
             } else {
                 return await res.json();
@@ -136,13 +148,28 @@ export async function fetchJsonWithRetry(url, options = {}) {
     throw lastError || new Error('Request failed');
 }
 
+export async function fetchApiJson(apiPath, options = {}) {
+    const normalizedPath = apiPath.startsWith('/') ? apiPath : '/' + apiPath;
+    if (isUsingApiProxy()) {
+        try {
+            return await fetchJsonWithRetry(`${API_PROXY_BASE}${normalizedPath}`, options);
+        } catch (err) {
+            if (err?.name === 'AbortError' || err?.status === 404 || err?.status === 400 || err?.status === 429) {
+                throw err;
+            }
+            return await fetchJsonWithRetry(`${API_BASE}${normalizedPath}`, { ...options, maxRetries: 1 });
+        }
+    }
+    return await fetchJsonWithRetry(`${API_BASE}${normalizedPath}`, options);
+}
+
 export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}, options = {}) {
     const { signal, limit = 24 } = options;
     if (signal?.aborted) {
         throw new DOMException('Request aborted', 'AbortError');
     }
 
-    let apiUrl = '';
+    let apiPathBase = '';
     const params = new URLSearchParams();
 
     if (mode === 'search') {
@@ -162,7 +189,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
             }
             baseSlug = filters.type;
         }
-        apiUrl = `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(baseSlug)}`;
+        apiPathBase = `/v1/api/danh-sach/${encodeURIComponent(baseSlug)}`;
 
         if (filters.genre) {
             const validGenres = String(filters.genre)
@@ -195,30 +222,30 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
             params.append('sort_lang', filters.lang);
         }
     } else if (mode === 'new') {
-        apiUrl = `${API_BASE}/v1/api/danh-sach/phim-moi`;
+        apiPathBase = '/v1/api/danh-sach/phim-moi';
     } else if (mode === 'category') {
         if (!VALID_TYPES.has(query)) {
             throw new Error('Invalid category');
         }
-        apiUrl = `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(query)}`;
+        apiPathBase = `/v1/api/danh-sach/${encodeURIComponent(query)}`;
     } else if (mode === 'genre') {
         if (!VALID_GENRES.has(query)) {
             throw new Error('Invalid genre');
         }
-        apiUrl = `${API_BASE}/v1/api/the-loai/${encodeURIComponent(query)}`;
+        apiPathBase = `/v1/api/the-loai/${encodeURIComponent(query)}`;
     } else if (mode === 'country') {
         if (!VALID_COUNTRIES.has(query)) {
             throw new Error('Invalid country');
         }
-        apiUrl = `${API_BASE}/v1/api/quoc-gia/${encodeURIComponent(query)}`;
+        apiPathBase = `/v1/api/quoc-gia/${encodeURIComponent(query)}`;
     } else if (mode === 'search') {
-        apiUrl = `${API_BASE}/v1/api/tim-kiem`;
+        apiPathBase = '/v1/api/tim-kiem';
     } else {
         throw new Error('Invalid API mode');
     }
 
-    const fullUrl = `${apiUrl}?${params.toString()}`;
-    const cacheKey = getCacheKey(fullUrl);
+    const apiPath = `${apiPathBase}?${params.toString()}`;
+    const cacheKey = apiPath;
 
     const cached = getCachedResponse(cacheKey);
     if (cached) return cached;
@@ -229,7 +256,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
 
     const executeFetch = async () => {
         try {
-            const json = await fetchJsonWithRetry(fullUrl, { signal, timeoutMs: 8000, maxRetries: 2 });
+            const json = await fetchApiJson(apiPath, { signal, timeoutMs: 8000, maxRetries: 2 });
             if (json && json.status === false) {
                 throw new Error(json.msg || 'API returned error status');
             }

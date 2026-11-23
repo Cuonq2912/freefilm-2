@@ -2320,6 +2320,70 @@ body {
     filter: brightness(0);
 }
 
+.ep-btn.watched:not(.active) {
+    opacity: 0.62;
+    border-style: dashed;
+}
+
+.player-stage {
+    scroll-margin-top: calc(var(--header-h) + 14px);
+    margin-bottom: 24px;
+}
+
+.watch-detail-hero {
+    background: linear-gradient(135deg, rgba(24, 24, 32, 0.92) 0%, rgba(14, 14, 20, 0.88) 100%);
+    padding: 28px;
+}
+
+.btn-watch-primary {
+    background: var(--text-color);
+    border-color: var(--text-color);
+    color: var(--bg-color);
+    font-weight: 800;
+    font-size: 15px;
+    padding: 12px 26px;
+}
+
+.btn-watch-primary .btn-icon {
+    filter: brightness(0);
+}
+
+.btn-watch-primary:hover:not(:disabled) {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: var(--bg-color);
+}
+
+.ep-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.ep-header-row .section-heading {
+    margin-bottom: 0;
+}
+
+.ep-search-input {
+    width: 220px;
+    max-width: 100%;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--glass-border);
+    background: var(--surface-2);
+    color: var(--text-color);
+    font-size: 13px;
+    font-weight: 500;
+    outline: none;
+}
+
+.ep-search-input:focus {
+    border-color: var(--text-color);
+}
+
 .info-layout {
     display: flex;
     gap: 28px;

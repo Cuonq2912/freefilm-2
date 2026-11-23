@@ -1,5 +1,11 @@
 export const API_BASE = 'https://phimapi.com';
 export const SITE_ORIGIN = 'https://freefilm.pp.ua';
+export const isUsingApiProxy = () => {
+    if (typeof window === 'undefined') return false;
+    const h = window.location.hostname;
+    return h === 'freefilm.pp.ua' || h === 'www.freefilm.pp.ua' || h.endsWith('.workers.dev');
+};
+export const API_PROXY_BASE = isUsingApiProxy() ? '/api' : API_BASE;
 export const fetchOptions = { method: 'GET', headers: { accept: 'application/json' } };
 export const SORTS = [
     { name: 'Thời gian cập nhật', slug: 'modified.time' },
@@ -121,6 +127,7 @@ export const STORAGE_RECENT_SEARCHES = 'ff_recent_searches';
 export const STORAGE_PREFERRED_AUDIO = 'ff_preferred_audio';
 export const STORAGE_PREFERRED_SERVER = 'ff_preferred_server';
 export const STORAGE_WATCHED_GENRES = 'ff_watched_genres';
+export const STORAGE_WATCHED_EPS_PREFIX = 'ff_watched_eps_';
 
 let activeAuthUser = null;
 export function getActiveUser() {
