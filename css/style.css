@@ -1224,6 +1224,7 @@ app-footer {
 
 .hero-slider {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     min-height: 460px;
     position: relative;
@@ -2987,13 +2988,25 @@ app-footer {
 
     .hero-actions {
         gap: 8px;
+        flex-wrap: nowrap;
+        width: 100%;
     }
 
     .hero-play-btn,
     .btn-hero-fav {
-        padding: 8px 14px;
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: center;
+        gap: 5px;
+        padding: 8px 10px;
         font-size: 12px;
+        white-space: nowrap;
         border-radius: 9999px;
+    }
+
+    .hero-actions .btn-icon {
+        width: 16px;
+        height: 16px;
     }
 
     .hero-dots {
@@ -3191,6 +3204,25 @@ app-footer {
         padding: 15px 0 20px 0;
     }
 
+}
+
+@media (max-width: 380px) {
+
+    .hero-play-btn,
+    .btn-hero-fav {
+        padding: 8px 6px;
+        font-size: 11.5px;
+        gap: 4px;
+    }
+
+    .hero-actions {
+        gap: 6px;
+    }
+
+    .hero-actions .btn-icon {
+        width: 14px;
+        height: 14px;
+    }
 }
 
 @media (max-width: 480px) {
@@ -3908,6 +3940,16 @@ app-footer {
     user-select: none;
 }
 
+.draggable a,
+.draggable img {
+    -webkit-user-drag: none;
+    user-select: none;
+}
+
+.draggable.dragging>* {
+    pointer-events: none;
+}
+
 .global-skeleton-overlay {
     position: fixed;
     top: 60px;
@@ -4176,6 +4218,8 @@ a.interest-card {
 .fav-badge.is-fav .btn-icon,
 .back-to-top.show:hover .btn-icon,
 .cw-banner:hover .cw-play-icon .btn-icon,
+.cw-banner:hover .cw-btn .btn-icon,
+.cw-btn:hover .btn-icon,
 .hero-nav-btn:hover .btn-icon,
 .close-modal-btn:hover .btn-icon,
 .hero-badge-hot .btn-icon {

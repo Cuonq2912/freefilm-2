@@ -56,46 +56,91 @@ export function initSmartHeader() {
 export function makeDraggable(slider) {
     if (!slider) return;
     let isDown = false;
-    let startX;
-    let scrollLeft;
     let isDragging = false;
+    let pointerId = null;
+    let startX = 0;
+    let startScroll = 0;
+    let lastX = 0;
+    let lastTime = 0;
+    let velocity = 0;
+    let rafId = 0;
 
     slider.classList.add('draggable');
 
-    slider.addEventListener('mousedown', (e) => {
+    const stopGlide = () => {
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+        }
+        slider.style.scrollBehavior = '';
+    };
+
+    const glide = () => {
+        velocity *= 0.94;
+        const before = slider.scrollLeft;
+        slider.scrollLeft = before + velocity;
+        if (Math.abs(velocity) < 0.4 || slider.scrollLeft === before) {
+            stopGlide();
+            return;
+        }
+        rafId = requestAnimationFrame(glide);
+    };
+
+    slider.addEventListener('dragstart', (e) => e.preventDefault());
+    slider.addEventListener('wheel', stopGlide, { passive: true });
+
+    slider.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        stopGlide();
         isDown = true;
         isDragging = false;
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        startScroll = slider.scrollLeft;
+        lastX = e.clientX;
+        lastTime = performance.now();
+        velocity = 0;
         slider.style.scrollBehavior = 'auto';
-        startX = e.pageX - slider.offsetLeft;
-        scrollLeft = slider.scrollLeft;
     });
 
-    const stopDragging = () => {
-        if (!isDown) return;
+    slider.addEventListener('pointermove', (e) => {
+        if (!isDown || e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
+        if (!isDragging) {
+            if (Math.abs(dx) < 6) return;
+            isDragging = true;
+            slider.classList.add('dragging');
+            try { slider.setPointerCapture(pointerId); } catch (err) { }
+        }
+        e.preventDefault();
+        slider.scrollLeft = startScroll - dx;
+        const now = performance.now();
+        const dt = now - lastTime;
+        if (dt > 0) {
+            velocity = velocity * 0.5 + ((lastX - e.clientX) / dt * 16) * 0.5;
+        }
+        lastX = e.clientX;
+        lastTime = now;
+    });
+
+    const endDrag = (e) => {
+        if (!isDown || (e && e.pointerId !== pointerId)) return;
         isDown = false;
         slider.classList.remove('dragging');
-        slider.style.scrollBehavior = '';
+        if (!isDragging) {
+            slider.style.scrollBehavior = '';
+            return;
+        }
+        try { slider.releasePointerCapture(pointerId); } catch (err) { }
+        if (performance.now() - lastTime > 80) velocity = 0;
+        rafId = requestAnimationFrame(glide);
         setTimeout(() => {
             isDragging = false;
         }, 50);
     };
 
-    slider.addEventListener('mouseleave', stopDragging);
-    slider.addEventListener('mouseup', stopDragging);
-
-    slider.addEventListener('mousemove', (e) => {
-        if (!isDown) return;
-        const x = e.pageX - slider.offsetLeft;
-        const walk = (x - startX) * 1.5;
-        if (Math.abs(walk) > 10) {
-            isDragging = true;
-            slider.classList.add('dragging');
-        }
-        if (isDragging) {
-            e.preventDefault();
-            slider.scrollLeft = scrollLeft - walk;
-        }
-    });
+    slider.addEventListener('pointerup', endDrag);
+    slider.addEventListener('pointercancel', endDrag);
 
     slider.addEventListener('click', (e) => {
         if (isDragging) {
