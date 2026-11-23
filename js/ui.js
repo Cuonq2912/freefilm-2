@@ -9,6 +9,9 @@ import {
     STORAGE_LOCAL_FAVS,
     STORAGE_FAVS_CACHE_PREFIX,
     STORAGE_RECENT_SEARCHES,
+    STORAGE_LANDSCAPE_CACHE,
+    buildBackdropUrl,
+    buildTmdbLandscape,
     sanitizeCdnDomain,
     safeCssUrl,
     escapeHTML,
@@ -191,6 +194,108 @@ export function bindFallbackImages(container) {
             img.src = '/assets/logos/icon.webp';
         });
     });
+}
+
+export function setBackgroundWithFallback(el, urls, onLoaded = null) {
+    if (!el) return;
+    const candidates = [...new Set((urls || []).filter(u => isSafeHttpsUrl(u)))];
+    let index = 0;
+    const tryNext = () => {
+        if (index >= candidates.length) return;
+        const url = candidates[index++];
+        const probe = new Image();
+        probe.onload = () => {
+            el.style.backgroundImage = `url('${safeCssUrl(url)}')`;
+            if (onLoaded) onLoaded(url);
+        };
+        probe.onerror = tryNext;
+        probe.decoding = 'async';
+        probe.src = url;
+    };
+    tryNext();
+}
+
+const LANDSCAPE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const LANDSCAPE_MISS_TTL_MS = 24 * 60 * 60 * 1000;
+const LANDSCAPE_CACHE_MAX = 80;
+
+function readLandscapeCache() {
+    try {
+        const raw = localStorage.getItem(STORAGE_LANDSCAPE_CACHE);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+function writeLandscapeCache(map) {
+    try {
+        const keys = Object.keys(map);
+        if (keys.length > LANDSCAPE_CACHE_MAX) {
+            keys.sort((a, b) => (Number(map[a]?.t) || 0) - (Number(map[b]?.t) || 0))
+                .slice(0, keys.length - LANDSCAPE_CACHE_MAX)
+                .forEach(k => { delete map[k]; });
+        }
+        localStorage.setItem(STORAGE_LANDSCAPE_CACHE, JSON.stringify(map));
+    } catch { }
+}
+
+export function cacheLandscapeImage(slug, url, raw = '') {
+    if (!slug || !isSafeHttpsUrl(url)) return;
+    const map = readLandscapeCache();
+    map[slug] = { u: url, o: isSafeHttpsUrl(raw) ? raw : '', t: Date.now() };
+    writeLandscapeCache(map);
+}
+
+function readCachedLandscape(slug) {
+    const entry = readLandscapeCache()[slug];
+    if (!entry || typeof entry !== 'object') return undefined;
+    const age = Date.now() - (Number(entry.t) || 0);
+    if (entry.u) {
+        return age < LANDSCAPE_TTL_MS && isSafeHttpsUrl(entry.u)
+            ? { url: entry.u, raw: isSafeHttpsUrl(entry.o) ? entry.o : '' }
+            : undefined;
+    }
+    return age < LANDSCAPE_MISS_TTL_MS ? null : undefined;
+}
+
+async function resolveLandscapeImage(slug) {
+    const cached = readCachedLandscape(slug);
+    if (cached !== undefined) return cached;
+
+    let found = null;
+    let reachedApi = false;
+    try {
+        const res = await fetchApiJson(`/v1/api/phim/${encodeURIComponent(slug)}/images`, { timeoutMs: 6000, maxRetries: 0 });
+        reachedApi = true;
+        const images = Array.isArray(res?.data?.images) ? res.data.images : [];
+        const backdrop = images.find(i => i && i.type === 'backdrop' && typeof i.file_path === 'string');
+        if (backdrop) found = buildTmdbLandscape(backdrop.file_path, 480);
+    } catch (err) {
+        if (err?.status === 404) reachedApi = true;
+    }
+
+    if (!found) {
+        try {
+            const res = await fetchApiJson(`/phim/${encodeURIComponent(slug)}`, { timeoutMs: 6000, maxRetries: 0 });
+            reachedApi = true;
+            const dataObj = res?.data || res || {};
+            const movie = dataObj.item || dataObj.movie || null;
+            const domain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
+            const rawSrc = resolveThumbUrl(movie?.thumb_url || movie?.poster_url || '', domain);
+            if (rawSrc) found = { url: buildBackdropUrl(rawSrc, domain, 480), raw: rawSrc };
+        } catch (err) {
+            if (err?.status === 404) reachedApi = true;
+        }
+    }
+
+    if (found || reachedApi) {
+        const map = readLandscapeCache();
+        map[slug] = { u: found?.url || '', o: found?.raw || '', t: Date.now() };
+        writeLandscapeCache(map);
+    }
+    return found;
 }
 
 export function initSmartHeader() {
@@ -617,7 +722,16 @@ export function renderHero(movies, containerId) {
         const dot = document.createElement('button');
         dot.type = 'button';
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
-        dot.style.backgroundImage = `url('${safeCssUrl(movie.full_thumb)}')`;
+        const dotImg = document.createElement('img');
+        dotImg.src = movie.full_thumb || '/assets/logos/icon.webp';
+        if (movie.raw_poster) dotImg.dataset.origSrc = movie.raw_poster;
+        dotImg.dataset.fallback = '1';
+        dotImg.alt = '';
+        dotImg.width = 34;
+        dotImg.height = 34;
+        dotImg.decoding = 'async';
+        dotImg.loading = index === 0 ? 'eager' : 'lazy';
+        dot.appendChild(dotImg);
         dot.title = movie.name || '';
         dot.setAttribute('aria-label', `Chuyển tới phim ${movie.name || ''}`);
         dot.setAttribute('aria-current', index === 0 ? 'true' : 'false');
@@ -906,17 +1020,22 @@ export async function renderContinueWatching() {
     const isHomeActive = !heroSection || (heroSection.style.display !== 'none' && heroSection.dataset.suppressed !== '1');
     block.classList.toggle('is-hidden', !isHomeActive);
 
+    const cwPlaceholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E";
     const cardsHtml = items.map(item => {
         const targetSlug = item.slug || item.id || '';
         if (!targetSlug) return '';
         const pct = getProgressPercent(item);
-        const safeThumb = escapeHTML(item.thumb || '/assets/logos/icon.webp');
+        const cachedLandscape = readCachedLandscape(targetSlug);
+        const posterThumb = isSafeHttpsUrl(item.thumb) ? item.thumb : '';
+        const initialSrc = cachedLandscape?.url || cwPlaceholder;
+        const origAttr = cachedLandscape?.raw ? ` data-orig-src="${escapeHTML(cachedLandscape.raw)}"` : '';
+        const landscapeAttr = cachedLandscape?.url ? ' data-landscape="1"' : '';
         const safeName = escapeHTML(item.name || '');
         const safeEp = escapeHTML(item.epName || 'Tiếp tục xem');
         return `
-            <a href="/phim/${encodeURIComponent(targetSlug)}" class="cw-card">
+            <a href="/phim/${encodeURIComponent(targetSlug)}" class="cw-card" data-slug="${escapeHTML(targetSlug)}" data-poster="${escapeHTML(posterThumb)}">
                 <div class="cw-card-media">
-                    <img src="${safeThumb}" data-fallback="1" class="cw-card-img" width="280" height="158" alt="${safeName}" loading="lazy" decoding="async">
+                    <img src="${escapeHTML(initialSrc)}"${origAttr}${landscapeAttr} data-fallback="1" class="cw-card-img" width="480" height="270" alt="${safeName}" decoding="async">
                     <div class="cw-card-overlay"></div>
                     <span class="cw-card-play"><img src="/assets/icons/play_arrow.svg" width="18" height="18" alt="" class="btn-icon"></span>
                     <span class="cw-card-ep">${safeEp}</span>
@@ -940,6 +1059,36 @@ export async function renderContinueWatching() {
     const track = block.querySelector('.cw-rail-track');
     if (track) makeDraggable(track);
     bindFallbackImages(block);
+    hydrateContinueLandscapes(block);
+}
+
+function applyContinueImage(img, result, posterThumb) {
+    if (!img) return;
+    if (result?.url) {
+        if (result.raw) img.dataset.origSrc = result.raw;
+        img.dataset.landscape = '1';
+        img.src = result.url;
+    } else {
+        img.src = posterThumb || '/assets/logos/icon.webp';
+    }
+}
+
+async function hydrateContinueLandscapes(block) {
+    const cards = [...block.querySelectorAll('.cw-card')].filter(card => {
+        const img = card.querySelector('.cw-card-img');
+        return img && img.dataset.landscape !== '1';
+    });
+    let cursor = 0;
+    const runWorker = async () => {
+        while (cursor < cards.length) {
+            const card = cards[cursor++];
+            const img = card.querySelector('.cw-card-img');
+            const result = await resolveLandscapeImage(card.dataset.slug || '');
+            if (!block.contains(card)) continue;
+            applyContinueImage(img, result, card.dataset.poster || '');
+        }
+    };
+    await Promise.all([runWorker(), runWorker(), runWorker()]);
 }
 
 export function renderPagination(currentPage, totalPages, containerId, onPageClick, buildHref = null) {
