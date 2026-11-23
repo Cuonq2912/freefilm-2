@@ -316,11 +316,11 @@ const HOME_RAILS_CONFIG = {
         }
         return { mountId: 'railPersonalized', mode: 'category', query: 'phim-chieu-rap', filters: {} };
     },
-    series: () => ({ mountId: 'railSeries', mode: 'category', query: 'phim-bo', filters: {} }),
-    single: () => ({ mountId: 'railSingle', mode: 'category', query: 'phim-le', filters: {} }),
+    series: () => ({ mountId: 'railSeries', mode: 'category', query: 'phim-bo', filters: {}, showType: false }),
+    single: () => ({ mountId: 'railSingle', mode: 'category', query: 'phim-le', filters: {}, showType: false }),
     vietnam: () => ({ mountId: 'railVietnam', mode: 'country', query: 'viet-nam', filters: {} }),
     korea: () => ({ mountId: 'railKorea', mode: 'country', query: 'han-quoc', filters: {} }),
-    anime: () => ({ mountId: 'wibuMovieGrid', mode: 'filter', query: '', filters: { type: 'hoat-hinh', country: 'nhat-ban' } })
+    anime: () => ({ mountId: 'wibuMovieGrid', mode: 'filter', query: '', filters: { type: 'hoat-hinh', country: 'nhat-ban' }, showType: false })
 };
 
 async function loadSingleRail(railId) {
@@ -332,7 +332,7 @@ async function loadSingleRail(railId) {
     mount.innerHTML = '<div class="rail-skeleton-row" aria-hidden="true"><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div></div>';
     try {
         const { items } = await fetchMoviesFromApi(cfg.mode, cfg.query, 1, cfg.filters, { limit: 12 });
-        renderMovieRail(items.slice(0, 12), cfg.mountId);
+        renderMovieRail(items.slice(0, 12), cfg.mountId, { showType: cfg.showType });
     } catch {
         loadedRails.delete(railId);
         renderErrorState(cfg.mountId, 'Không thể tải danh mục này.', () => loadSingleRail(railId));
