@@ -34,10 +34,12 @@ export function initSmartHeader() {
     const header = document.querySelector('.glass-header');
     let ticking = false;
     if (!header) return;
+    header.classList.toggle('scrolled', (window.pageYOffset || document.documentElement.scrollTop) > 20);
     window.addEventListener('scroll', () => {
         let scrollTop = window.pageYOffset || document.documentElement.scrollTop;
         if (!ticking) {
             window.requestAnimationFrame(() => {
+                header.classList.toggle('scrolled', scrollTop > 20);
                 if (scrollTop > lastScrollTop && scrollTop > 80) {
                     header.classList.add('hide');
                 } else {
