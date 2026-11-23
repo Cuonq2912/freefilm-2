@@ -36,7 +36,14 @@
             function syncSocialBarState() {
                 var active = false;
                 var maxNeededHeight = 140;
-                var nodes = document.querySelectorAll('html > iframe, html > div, body > iframe, body > div');
+                var ignored = { SCRIPT: 1, STYLE: 1, LINK: 1, META: 1, NOSCRIPT: 1, TEMPLATE: 1, TITLE: 1, HEAD: 1, BODY: 1 };
+                var nodes = [];
+                [document.documentElement, document.body].forEach(function (root) {
+                    if (!root) return;
+                    for (var c = 0; c < root.children.length; c++) {
+                        if (!ignored[root.children[c].tagName]) nodes.push(root.children[c]);
+                    }
+                });
 
                 for (var i = 0; i < nodes.length; i++) {
                     var el = nodes[i];
