@@ -27,3 +27,4 @@ package-lock.json
 # Source & docs not needed as public web assets
 README.md
 LICENSE
+FreeFilm-Audit-Report.md
