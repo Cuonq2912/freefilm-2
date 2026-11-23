@@ -15,12 +15,12 @@
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background: transparent !important;
+            background: transparent;
             color-scheme: dark;
         }
 
         iframe {
-            background: transparent !important;
+            background: transparent;
             color-scheme: dark;
         }
     </style>
@@ -31,6 +31,7 @@
         (function () {
             var lastActive = false;
             var lastHeight = 140;
+            var targetOrigin = window.location.hostname === 'ads.freefilm.pp.ua' ? 'https://freefilm.pp.ua' : '*';
 
             function syncSocialBarState() {
                 var active = false;
@@ -63,7 +64,7 @@
                                 type: 'freefilm:socialbar',
                                 active: active,
                                 height: targetHeight
-                            }, '*');
+                            }, targetOrigin);
                         }
                     } catch (e) { }
                 }

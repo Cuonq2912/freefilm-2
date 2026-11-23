@@ -1,20 +1,28 @@
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
-  Referrer-Policy: no-referrer
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/plyr@3.7.8/ https://cdn.jsdelivr.net/npm/hls.js@1.5.20/ https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/plyr@3.7.8/; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; frame-src 'self' https:; worker-src 'self' blob:; child-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/plyr@3.7.8/ https://cdn.jsdelivr.net/npm/hls.js@1.5.20/ https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/plyr@3.7.8/; img-src 'self' data: blob: https://wsrv.nl https://phimimg.com https://*.phimimg.com https://phimapi.com https://image.tmdb.org https://*.googleusercontent.com https://cdn.jsdelivr.net; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; frame-src 'self' https://ads.freefilm.pp.ua https://freefilm-pd.firebaseapp.com https:; worker-src 'self' blob:; child-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
 
 /ads/*
   ! X-Frame-Options
   ! Referrer-Policy
   ! Content-Security-Policy
+  ! Cross-Origin-Resource-Policy
   Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Resource-Policy: cross-origin
   X-Robots-Tag: noindex, nofollow
-  Content-Security-Policy: default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; font-src 'self' data: https:; frame-src 'self' about: data: blob: https:; child-src 'self' about: data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; frame-ancestors 'self' https://freefilm.pp.ua https://*.freefilm.pp.ua;
+  Content-Security-Policy: default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; font-src 'self' data: https:; frame-src 'self' about: data: blob: https:; child-src 'self' about: data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; frame-ancestors https://freefilm.pp.ua https://*.freefilm.pp.ua;
 
 /assets/*
   Cache-Control: public, max-age=2592000
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400
 
 /css/*
   Cache-Control: public, max-age=300, must-revalidate

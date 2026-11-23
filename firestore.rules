@@ -19,26 +19,27 @@ service cloud.firestore {
         && ts <= request.time.toMillis() + 86400000;
     }
 
+    function isValidOptionalNonNegNumber(data, field, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= 0 && data[field] <= maxVal);
+    }
+
+    function isValidOptionalEpIndex(data) {
+      return !('epIndex' in data) || (data.epIndex is int && data.epIndex >= 0 && data.epIndex <= 10000);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
 
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId)
-        && request.resource.data.keys().hasOnly(['displayName', 'photoURL', 'email', 'updatedAt'])
-        && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 200))
-        && (!('photoURL' in request.resource.data) || isValidThumb(request.resource.data.photoURL))
-        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 320))
-        && (!('updatedAt' in request.resource.data) || isValidTimestamp(request.resource.data.updatedAt));
-      allow delete: if false;
+      allow read, write: if false;
 
       match /history/{movieSlug} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId)
           && movieSlug.size() >= 1
           && movieSlug.size() <= 200
-          && request.resource.data.keys().hasOnly(['slug', 'name', 'thumb', 'epName', 'timestamp'])
+          && request.resource.data.keys().hasOnly(['slug', 'name', 'thumb', 'epName', 'timestamp', 'epIndex', 'time', 'duration'])
           && request.resource.data.keys().hasAll(['slug', 'name', 'thumb', 'epName', 'timestamp'])
           && request.resource.data.slug is string
           && request.resource.data.slug == movieSlug
@@ -50,7 +51,10 @@ service cloud.firestore {
           && isValidThumb(request.resource.data.thumb)
           && request.resource.data.epName is string
           && request.resource.data.epName.size() <= 100
-          && isValidTimestamp(request.resource.data.timestamp);
+          && isValidTimestamp(request.resource.data.timestamp)
+          && isValidOptionalEpIndex(request.resource.data)
+          && isValidOptionalNonNegNumber(request.resource.data, 'time', 86400)
+          && isValidOptionalNonNegNumber(request.resource.data, 'duration', 86400);
       }
 
       match /favorites/{movieSlug} {

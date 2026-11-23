@@ -5,10 +5,15 @@ const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/assets/logos/og-image.webp`;
 const SECURITY_HEADERS = {
     'X-Frame-Options': 'DENY',
     'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    'Cross-Origin-Resource-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/plyr@3.7.8/ https://cdn.jsdelivr.net/npm/hls.js@1.5.20/ https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/plyr@3.7.8/; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; frame-src 'self' https:; worker-src 'self' blob:; child-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/plyr@3.7.8/ https://cdn.jsdelivr.net/npm/hls.js@1.5.20/ https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/plyr@3.7.8/; img-src 'self' data: blob: https://wsrv.nl https://phimimg.com https://*.phimimg.com https://phimapi.com https://image.tmdb.org https://*.googleusercontent.com https://cdn.jsdelivr.net; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; frame-src 'self' https://ads.freefilm.pp.ua https://freefilm-pd.firebaseapp.com https:; worker-src 'self' blob:; child-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
 };
+
+const ADS_CSP = "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; font-src 'self' data: https:; frame-src 'self' about: data: blob: https:; child-src 'self' about: data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; frame-ancestors https://freefilm.pp.ua https://*.freefilm.pp.ua;";
 
 const TYPES_MAP = new Map([
     ['phim-moi', 'Phim Mới'],
@@ -109,7 +114,10 @@ function withSecurityHeaders(response, extraHeaders = {}) {
 function redirect301(locationUrl) {
     return withSecurityHeaders(new Response(null, {
         status: 301,
-        headers: { Location: locationUrl }
+        headers: {
+            Location: locationUrl,
+            'Cache-Control': 'public, max-age=3600'
+        }
     }));
 }
 
@@ -233,38 +241,59 @@ function buildMovieJsonLd(movie, slug, canonicalUrl, posterUrl, shortDesc) {
     return [movieSchema, breadcrumbSchema];
 }
 
-async function renderNotFoundPage(request, env, message = 'Trang không tồn tại hoặc đã bị xóa.') {
-    const assetRes = await env.ASSETS.fetch(new Request(new URL('/watch.html', request.url), { method: 'GET' }));
-    let hasRobotsMeta = false;
-    const rewritten = new HTMLRewriter()
-        .on('title', {
-            element(el) { el.setInnerContent('404 - Không tìm thấy trang | FreeFilm'); }
-        })
-        .on('meta[name="robots"]', {
-            element(el) {
-                hasRobotsMeta = true;
-                el.setAttribute('content', 'noindex, nofollow');
-            }
-        })
-        .on('meta[name="description"]', {
-            element(el) { el.setAttribute('content', message); }
-        })
-        .on('h1#movieTitle', {
-            element(el) { el.setInnerContent(message); }
-        })
-        .on('head', {
-            element(el) {
-                if (!hasRobotsMeta) {
-                    el.append('<meta name="robots" content="noindex, nofollow">', { html: true });
+async function renderErrorPage(request, env, statusCode, titleText, message) {
+    try {
+        const assetRes = await env.ASSETS.fetch(new Request(new URL('/watch.html', request.url), { method: 'GET' }));
+        let hasRobotsMeta = false;
+        const rewritten = new HTMLRewriter()
+            .on('title', {
+                element(el) { el.setInnerContent(titleText); }
+            })
+            .on('meta[name="robots"]', {
+                element(el) {
+                    hasRobotsMeta = true;
+                    el.setAttribute('content', 'noindex, nofollow');
+                }
+            })
+            .on('meta[name="description"]', {
+                element(el) { el.setAttribute('content', message); }
+            })
+            .on('h1#movieTitle', {
+                element(el) { el.setInnerContent(message); }
+            })
+            .on('head', {
+                element(el) {
+                    if (!hasRobotsMeta) {
+                        el.append('<meta name="robots" content="noindex, nofollow">', { html: true });
+                    }
+                }
+            })
+            .transform(assetRes);
+
+        return withSecurityHeaders(new Response(rewritten.body, {
+            status: statusCode,
+            headers: rewritten.headers
+        }), {
+            'X-Robots-Tag': 'noindex, nofollow',
+            'Cache-Control': 'no-store'
+        });
+    } catch {
+        return withSecurityHeaders(new Response(
+            `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeXml(titleText)}</title></head><body style="background:#0b0b0f;color:#f5f5f7;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;"><div><h1>${escapeXml(titleText)}</h1><p>${escapeXml(message)}</p><p><a href="/" style="color:#fff;">Về trang chủ</a></p></div></body></html>`,
+            {
+                status: statusCode,
+                headers: {
+                    'Content-Type': 'text/html; charset=utf-8',
+                    'X-Robots-Tag': 'noindex, nofollow',
+                    'Cache-Control': 'no-store'
                 }
             }
-        })
-        .transform(assetRes);
+        ));
+    }
+}
 
-    return withSecurityHeaders(new Response(rewritten.body, {
-        status: 404,
-        headers: rewritten.headers
-    }), { 'X-Robots-Tag': 'noindex, nofollow' });
+async function renderNotFoundPage(request, env, message = 'Trang không tồn tại hoặc đã bị xóa.') {
+    return renderErrorPage(request, env, 404, '404 - Không tìm thấy trang | FreeFilm', message);
 }
 
 async function handleMovieRoute(request, env, rawSlug) {
@@ -285,29 +314,58 @@ async function handleMovieRoute(request, env, rawSlug) {
     let rawMovieJson = null;
     let movie = null;
     let imgDomain = 'https://phimimg.com';
+    let upstreamNotFound = false;
+
     try {
         const apiRes = await fetch(`${API_BASE}/phim/${encodedSlug}`, {
             headers: { accept: 'application/json' },
-            cf: { cacheTtl: 1800, cacheEverything: true }
+            signal: AbortSignal.timeout(2500),
+            cf: {
+                cacheEverything: true,
+                cacheTtlByStatus: {
+                    '200-299': 1800,
+                    '404': 120,
+                    '500-599': 0
+                }
+            }
         });
-        if (!apiRes.ok) {
-            return renderNotFoundPage(request, env, 'Phim không tồn tại hoặc đã bị xóa.');
+        if (apiRes.status === 404) {
+            upstreamNotFound = true;
+        } else if (apiRes.ok) {
+            const json = await apiRes.json();
+            if (json && json.status === false) {
+                upstreamNotFound = true;
+            } else if (json) {
+                rawMovieJson = json;
+                const dataObj = json.data || json;
+                movie = dataObj.item || dataObj.movie || null;
+                imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
+                if (!movie || !movie.name) {
+                    upstreamNotFound = true;
+                }
+            }
         }
-        const json = await apiRes.json();
-        if (json && json.status === false) {
-            return renderNotFoundPage(request, env, 'Phim không tồn tại hoặc đã bị xóa.');
-        }
-        rawMovieJson = json;
-        const dataObj = json.data || json;
-        movie = dataObj.item || dataObj.movie || null;
-        imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
     } catch { }
 
-    if (!movie || !movie.name) {
+    if (upstreamNotFound) {
         return renderNotFoundPage(request, env, 'Phim không tồn tại hoặc đã bị xóa.');
     }
 
     const assetRes = await env.ASSETS.fetch(new Request(new URL('/watch.html', request.url), { method: 'GET' }));
+
+    if (!movie || !movie.name) {
+        const fallbackRewritten = new HTMLRewriter()
+            .on('link[rel="canonical"]', {
+                element(el) { el.setAttribute('href', canonicalUrl); }
+            })
+            .on('meta[property="og:url"]', {
+                element(el) { el.setAttribute('content', canonicalUrl); }
+            })
+            .transform(assetRes);
+        return withSecurityHeaders(fallbackRewritten, {
+            'Cache-Control': 'no-store'
+        });
+    }
 
     const cleanContent = stripHtmlTags(movie.content);
     const shortDesc = cleanContent
@@ -351,7 +409,9 @@ async function handleMovieRoute(request, env, rawSlug) {
         })
         .on('img#movieDetailThumb', {
             element(el) {
-                if (resolvedPoster) el.setAttribute('src', resolvedPoster);
+                if (resolvedPoster) {
+                    el.setAttribute('src', `https://wsrv.nl/?url=${encodeURIComponent(resolvedPoster)}&w=320&h=480&fit=cover&output=webp&q=80`);
+                }
                 el.setAttribute('alt', movie.name);
             }
         })
@@ -376,7 +436,9 @@ async function handleMovieRoute(request, env, rawSlug) {
         })
         .transform(assetRes);
 
-    return withSecurityHeaders(rewritten);
+    return withSecurityHeaders(rewritten, {
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600'
+    });
 }
 
 async function fetchEdgeCachedList(ssrApiUrl) {
@@ -384,8 +446,15 @@ async function fetchEdgeCachedList(ssrApiUrl) {
     try {
         const res = await fetch(ssrApiUrl, {
             headers: { accept: 'application/json' },
-            cf: { cacheTtl: 300, cacheEverything: true },
-            signal: AbortSignal.timeout(1800)
+            cf: {
+                cacheEverything: true,
+                cacheTtlByStatus: {
+                    '200-299': 300,
+                    '404': 60,
+                    '500-599': 0
+                }
+            },
+            signal: AbortSignal.timeout(800)
         });
         if (!res.ok) return null;
         const json = await res.json();
@@ -404,7 +473,8 @@ async function handleIndexRoute(request, env, options) {
         h1Text,
         robots = 'index, follow',
         breadcrumbName = null,
-        ssrApiUrl = null
+        ssrApiUrl = null,
+        cacheControl = 'public, s-maxage=120, stale-while-revalidate=600'
     } = options;
 
     const [assetRes, ssrListData] = await Promise.all([
@@ -491,10 +561,12 @@ async function handleIndexRoute(request, env, options) {
         })
         .transform(assetRes);
 
-    return withSecurityHeaders(rewritten);
+    return withSecurityHeaders(rewritten, {
+        'Cache-Control': cacheControl
+    });
 }
 
-async function handleSitemap(request) {
+async function handleSitemap() {
     const today = new Date().toISOString().split('T')[0];
     const entries = [];
     const seen = new Set();
@@ -525,13 +597,14 @@ async function handleSitemap(request) {
         addUrl(`${SITE_ORIGIN}/quoc-gia/${encodeURIComponent(slug)}`, today, 'weekly', '0.7');
     }
 
-    addUrl(`${SITE_ORIGIN}/contact.html`, today, 'monthly', '0.3');
-    addUrl(`${SITE_ORIGIN}/disclaimer.html`, today, 'monthly', '0.3');
+    addUrl(`${SITE_ORIGIN}/contact`, today, 'monthly', '0.3');
+    addUrl(`${SITE_ORIGIN}/disclaimer`, today, 'monthly', '0.3');
 
     try {
-        const pages = await Promise.all([1, 2, 3].map(p =>
+        const pages = await Promise.all([1, 2, 3, 4, 5].map(p =>
             fetch(`${API_BASE}/danh-sach/phim-moi-cap-nhat?page=${p}`, {
                 headers: { accept: 'application/json' },
+                signal: AbortSignal.timeout(2500),
                 cf: { cacheTtl: 3600, cacheEverything: true }
             }).then(r => r.ok ? r.json() : null).catch(() => null)
         ));
@@ -561,179 +634,232 @@ async function handleSitemap(request) {
         status: 200,
         headers: {
             'Content-Type': 'application/xml; charset=utf-8',
-            'Cache-Control': 'public, max-age=3600'
+            'Cache-Control': 'public, max-age=3600, s-maxage=3600'
         }
     }));
 }
 
+function withAdsHeaders(res) {
+    const headers = new Headers(res.headers);
+    headers.delete('X-Frame-Options');
+    headers.delete('Access-Control-Allow-Origin');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    headers.set('Content-Security-Policy', ADS_CSP);
+    return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers
+    });
+}
+
+async function routeRequest(request, env) {
+    const url = new URL(request.url);
+    const pathname = url.pathname;
+    const params = url.searchParams;
+
+    if (url.hostname === 'ads.freefilm.pp.ua' || url.hostname.startsWith('ads.')) {
+        let assetPath = pathname;
+        if (!assetPath.startsWith('/ads/')) {
+            assetPath = `/ads${assetPath.startsWith('/') ? '' : '/'}${assetPath}`;
+        }
+        if (assetPath === '/ads' || assetPath === '/ads/') {
+            return new Response('Ads Subdomain Ready', {
+                status: 200,
+                headers: {
+                    'Content-Type': 'text/plain; charset=utf-8',
+                    'X-Robots-Tag': 'noindex, nofollow'
+                }
+            });
+        }
+        const assetUrl = new URL(request.url);
+        assetUrl.pathname = assetPath;
+        const assetReq = new Request(assetUrl.toString(), request);
+        const res = await env.ASSETS.fetch(assetReq);
+        return withAdsHeaders(res);
+    }
+
+    if (pathname.startsWith('/ads/')) {
+        if (url.hostname === 'freefilm.pp.ua' || url.hostname === 'www.freefilm.pp.ua') {
+            return new Response('Not Found', {
+                status: 404,
+                headers: {
+                    'X-Robots-Tag': 'noindex, nofollow',
+                    'Cache-Control': 'no-store'
+                }
+            });
+        }
+        const res = await env.ASSETS.fetch(request);
+        return withAdsHeaders(res);
+    }
+
+    if (pathname === '/sitemap.xml') {
+        return handleSitemap();
+    }
+
+    if (pathname === '/contact.html') {
+        return redirect301(`${url.origin}/contact`);
+    }
+    if (pathname === '/contact' || pathname === '/contact/') {
+        const assetRes = await env.ASSETS.fetch(new Request(new URL('/contact.html', request.url), { method: 'GET' }));
+        return withSecurityHeaders(assetRes, { 'Cache-Control': 'public, s-maxage=3600' });
+    }
+
+    if (pathname === '/disclaimer.html') {
+        return redirect301(`${url.origin}/disclaimer`);
+    }
+    if (pathname === '/disclaimer' || pathname === '/disclaimer/') {
+        const assetRes = await env.ASSETS.fetch(new Request(new URL('/disclaimer.html', request.url), { method: 'GET' }));
+        return withSecurityHeaders(assetRes, { 'Cache-Control': 'public, s-maxage=3600' });
+    }
+
+    if (pathname === '/profile' || pathname === '/profile/' || pathname === '/profile.html') {
+        if (pathname === '/profile.html') {
+            return redirect301(`${url.origin}/profile`);
+        }
+        const assetRes = await env.ASSETS.fetch(new Request(new URL('/profile.html', request.url), { method: 'GET' }));
+        return withSecurityHeaders(assetRes, { 'Cache-Control': 'no-store' });
+    }
+
+    if (pathname === '/watch.html' || pathname === '/watch') {
+        const slug = params.get('slug');
+        if (slug && /^[a-zA-Z0-9_-]+$/.test(slug.trim())) {
+            return redirect301(`${url.origin}/phim/${encodeURIComponent(slug.trim())}`);
+        }
+        return renderNotFoundPage(request, env, 'Không tìm thấy phim yêu cầu.');
+    }
+
+    const rawPage = parseInt(params.get('page') || '1', 10);
+    const validPage = Number.isFinite(rawPage) && rawPage > 1 ? rawPage : 1;
+    const pageSuffix = validPage > 1 ? `?page=${validPage}` : '';
+
+    if (pathname === '/' || pathname === '/index.html') {
+        if (params.get('category')) {
+            return redirect301(`${url.origin}/danh-sach/${encodeURIComponent(params.get('category').trim())}${pageSuffix}`);
+        }
+        if (params.get('genre')) {
+            return redirect301(`${url.origin}/the-loai/${encodeURIComponent(params.get('genre').trim())}${pageSuffix}`);
+        }
+        if (params.get('country')) {
+            return redirect301(`${url.origin}/quoc-gia/${encodeURIComponent(params.get('country').trim())}${pageSuffix}`);
+        }
+        if (params.get('search')) {
+            const q = encodeURIComponent(params.get('search').trim());
+            const pStr = validPage > 1 ? `&page=${validPage}` : '';
+            return redirect301(`${url.origin}/tim-kiem?search=${q}${pStr}`);
+        }
+        if (pathname === '/index.html') {
+            return redirect301(`${url.origin}/${pageSuffix}`);
+        }
+
+        const canonicalUrl = `${SITE_ORIGIN}/${pageSuffix}`;
+        return handleIndexRoute(request, env, {
+            title: validPage > 1 ? `FreeFilm - Huyền Thoại Phim Miễn Phí (Trang ${validPage})` : 'FreeFilm - Huyền Thoại Phim Miễn Phí',
+            description: 'FreeFilm - Xem phim bộ, phim lẻ, hoạt hình online chất lượng cao, cập nhật liên tục mỗi ngày, giao diện siêu mượt và không giật lag.',
+            canonicalUrl,
+            h1Text: 'FreeFilm - Xem Phim Online Miễn Phí Chất Lượng Cao',
+            ssrApiUrl: `${API_BASE}/v1/api/danh-sach/phim-moi?page=${validPage}&limit=24`
+        });
+    }
+
+    const phimMatch = pathname.match(/^\/phim\/([^/]+)\/?$/);
+    if (phimMatch) {
+        if (pathname.endsWith('/') && pathname.length > 6) {
+            return redirect301(`${url.origin}/phim/${phimMatch[1]}`);
+        }
+        return handleMovieRoute(request, env, phimMatch[1]);
+    }
+
+    const catMatch = pathname.match(/^\/danh-sach\/([^/]+)\/?$/);
+    if (catMatch) {
+        const slug = safeDecode(catMatch[1]);
+        const label = slug === null ? null : TYPES_MAP.get(slug);
+        if (!label) return renderNotFoundPage(request, env, 'Danh mục phim không tồn tại.');
+        const canonicalUrl = `${SITE_ORIGIN}/danh-sach/${encodeURIComponent(slug)}${pageSuffix}`;
+        return handleIndexRoute(request, env, {
+            title: `${label}${validPage > 1 ? ` - Trang ${validPage}` : ''} | FreeFilm`,
+            description: `Xem danh sách ${label} mới nhất, chất lượng HD Vietsub & Thuyết minh miễn phí tại FreeFilm.`,
+            canonicalUrl,
+            h1Text: `${label} Mới Nhất`,
+            breadcrumbName: label,
+            ssrApiUrl: `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
+        });
+    }
+
+    const genreMatch = pathname.match(/^\/the-loai\/([^/]+)\/?$/);
+    if (genreMatch) {
+        const slug = safeDecode(genreMatch[1]);
+        const label = slug === null ? null : GENRES_MAP.get(slug);
+        if (!label) return renderNotFoundPage(request, env, 'Thể loại phim không tồn tại.');
+        const canonicalUrl = `${SITE_ORIGIN}/the-loai/${encodeURIComponent(slug)}${pageSuffix}`;
+        return handleIndexRoute(request, env, {
+            title: `Phim ${label}${validPage > 1 ? ` - Trang ${validPage}` : ''} | FreeFilm`,
+            description: `Tuyển tập phim thể loại ${label} hay nhất, cập nhật liên tục tại FreeFilm.`,
+            canonicalUrl,
+            h1Text: `Thể Loại: ${label}`,
+            breadcrumbName: `Thể Loại: ${label}`,
+            ssrApiUrl: `${API_BASE}/v1/api/the-loai/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
+        });
+    }
+
+    const countryMatch = pathname.match(/^\/quoc-gia\/([^/]+)\/?$/);
+    if (countryMatch) {
+        const slug = safeDecode(countryMatch[1]);
+        const label = slug === null ? null : COUNTRIES_MAP.get(slug);
+        if (!label) return renderNotFoundPage(request, env, 'Quốc gia không tồn tại.');
+        const canonicalUrl = `${SITE_ORIGIN}/quoc-gia/${encodeURIComponent(slug)}${pageSuffix}`;
+        return handleIndexRoute(request, env, {
+            title: `Phim ${label}${validPage > 1 ? ` - Trang ${validPage}` : ''} | FreeFilm`,
+            description: `Xem phim ${label} mới nhất, Vietsub và Thuyết minh tốc độ cao tại FreeFilm.`,
+            canonicalUrl,
+            h1Text: `Quốc Gia: ${label}`,
+            breadcrumbName: `Quốc Gia: ${label}`,
+            ssrApiUrl: `${API_BASE}/v1/api/quoc-gia/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
+        });
+    }
+
+    if (pathname === '/tim-kiem') {
+        const q = (params.get('search') || '').trim().slice(0, 100);
+        return handleIndexRoute(request, env, {
+            title: q ? `Tìm kiếm: ${q} | FreeFilm` : 'Tìm Kiếm Phim | FreeFilm',
+            description: 'Tìm kiếm phim bộ, phim lẻ, hoạt hình miễn phí tại FreeFilm.',
+            canonicalUrl: `${SITE_ORIGIN}/tim-kiem`,
+            h1Text: q ? `Kết quả tìm kiếm: ${q}` : 'Tìm Kiếm Phim',
+            robots: 'noindex, follow',
+            breadcrumbName: 'Tìm kiếm',
+            cacheControl: 'no-store'
+        });
+    }
+
+    if (pathname === '/loc-phim') {
+        return handleIndexRoute(request, env, {
+            title: 'Lọc Phim Theo Thể Loại & Quốc Gia | FreeFilm',
+            description: 'Khám phá và lọc phim theo thể loại, quốc gia, năm phát hành và ngôn ngữ tại FreeFilm.',
+            canonicalUrl: `${SITE_ORIGIN}/loc-phim`,
+            h1Text: 'Khám Phá & Lọc Phim',
+            robots: 'noindex, follow',
+            breadcrumbName: 'Lọc phim',
+            cacheControl: 'no-store'
+        });
+    }
+
+    return renderNotFoundPage(request, env);
+}
+
 export default {
     async fetch(request, env) {
-        const url = new URL(request.url);
-        const pathname = url.pathname;
-        const params = url.searchParams;
-
-        if (url.hostname === 'ads.freefilm.pp.ua' || url.hostname.startsWith('ads.')) {
-            let assetPath = pathname;
-            if (!assetPath.startsWith('/ads/')) {
-                assetPath = `/ads${assetPath.startsWith('/') ? '' : '/'}${assetPath}`;
-            }
-            if (assetPath === '/ads' || assetPath === '/ads/') {
-                return new Response('Ads Subdomain Ready', {
-                    status: 200,
-                    headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-                });
-            }
-            const assetUrl = new URL(request.url);
-            assetUrl.pathname = assetPath;
-            const assetReq = new Request(assetUrl.toString(), request);
-            const res = await env.ASSETS.fetch(assetReq);
-            const headers = new Headers(res.headers);
-            headers.set('Access-Control-Allow-Origin', '*');
-            headers.set('X-Robots-Tag', 'noindex, nofollow');
-            headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-            headers.delete('X-Frame-Options');
-            headers.set('Content-Security-Policy', "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; font-src 'self' data: https:; frame-src 'self' about: data: blob: https:; child-src 'self' about: data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; frame-ancestors 'self' https://freefilm.pp.ua https://*.freefilm.pp.ua;");
-            return new Response(res.body, {
-                status: res.status,
-                statusText: res.statusText,
-                headers
-            });
+        try {
+            return await routeRequest(request, env);
+        } catch {
+            return renderErrorPage(
+                request,
+                env,
+                503,
+                '503 - Hệ thống đang bận | FreeFilm',
+                'Hệ thống đang tạm thời quá tải, vui lòng tải lại trang sau ít giây.'
+            );
         }
-
-        if (pathname.startsWith('/ads/')) {
-            return env.ASSETS.fetch(request);
-        }
-
-        if (pathname === '/sitemap.xml') {
-            return handleSitemap(request);
-        }
-
-        if (pathname === '/profile' || pathname === '/profile/' || pathname === '/profile.html') {
-            const assetRes = await env.ASSETS.fetch(new Request(new URL('/profile.html', request.url), { method: 'GET' }));
-            return withSecurityHeaders(assetRes);
-        }
-
-        if (pathname === '/watch.html' || pathname === '/watch') {
-            const slug = params.get('slug');
-            if (slug && /^[a-zA-Z0-9_-]+$/.test(slug.trim())) {
-                return redirect301(`${url.origin}/phim/${encodeURIComponent(slug.trim())}`);
-            }
-            return renderNotFoundPage(request, env, 'Không tìm thấy phim yêu cầu.');
-        }
-
-        const rawPage = parseInt(params.get('page') || '1', 10);
-        const validPage = Number.isFinite(rawPage) && rawPage > 1 ? rawPage : 1;
-        const pageSuffix = validPage > 1 ? `?page=${validPage}` : '';
-
-        if (pathname === '/' || pathname === '/index.html') {
-            if (params.get('category')) {
-                return redirect301(`${url.origin}/danh-sach/${encodeURIComponent(params.get('category').trim())}${pageSuffix}`);
-            }
-            if (params.get('genre')) {
-                return redirect301(`${url.origin}/the-loai/${encodeURIComponent(params.get('genre').trim())}${pageSuffix}`);
-            }
-            if (params.get('country')) {
-                return redirect301(`${url.origin}/quoc-gia/${encodeURIComponent(params.get('country').trim())}${pageSuffix}`);
-            }
-            if (params.get('search')) {
-                const q = encodeURIComponent(params.get('search').trim());
-                const pStr = validPage > 1 ? `&page=${validPage}` : '';
-                return redirect301(`${url.origin}/tim-kiem?search=${q}${pStr}`);
-            }
-            if (pathname === '/index.html') {
-                return redirect301(`${url.origin}/${pageSuffix}`);
-            }
-
-            const canonicalUrl = `${SITE_ORIGIN}/${pageSuffix}`;
-            return handleIndexRoute(request, env, {
-                title: validPage > 1 ? `FreeFilm - Huyền Thoại Phim Miễn Phí (Trang ${validPage})` : 'FreeFilm - Huyền Thoại Phim Miễn Phí',
-                description: 'FreeFilm - Xem phim bộ, phim lẻ, hoạt hình online chất lượng cao, cập nhật liên tục mỗi ngày, giao diện siêu mượt và không giật lag.',
-                canonicalUrl,
-                h1Text: 'FreeFilm - Xem Phim Online Miễn Phí Chất Lượng Cao',
-                ssrApiUrl: `${API_BASE}/v1/api/danh-sach/phim-moi?page=${validPage}&limit=24`
-            });
-        }
-
-        const phimMatch = pathname.match(/^\/phim\/([^/]+)\/?$/);
-        if (phimMatch) {
-            if (pathname.endsWith('/') && pathname.length > 6) {
-                return redirect301(`${url.origin}/phim/${phimMatch[1]}`);
-            }
-            return handleMovieRoute(request, env, phimMatch[1]);
-        }
-
-        const catMatch = pathname.match(/^\/danh-sach\/([^/]+)\/?$/);
-        if (catMatch) {
-            const slug = safeDecode(catMatch[1]);
-            const label = slug === null ? null : TYPES_MAP.get(slug);
-            if (!label) return renderNotFoundPage(request, env, 'Danh mục phim không tồn tại.');
-            const canonicalUrl = `${SITE_ORIGIN}/danh-sach/${encodeURIComponent(slug)}${pageSuffix}`;
-            return handleIndexRoute(request, env, {
-                title: `${label}${validPage > 1 ? ` - Trang ${validPage}` : ''} | FreeFilm`,
-                description: `Xem danh sách ${label} mới nhất, chất lượng HD Vietsub & Thuyết minh miễn phí tại FreeFilm.`,
-                canonicalUrl,
-                h1Text: `${label} Mới Nhất`,
-                breadcrumbName: label,
-                ssrApiUrl: `${API_BASE}/v1/api/danh-sach/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
-            });
-        }
-
-        const genreMatch = pathname.match(/^\/the-loai\/([^/]+)\/?$/);
-        if (genreMatch) {
-            const slug = safeDecode(genreMatch[1]);
-            const label = slug === null ? null : GENRES_MAP.get(slug);
-            if (!label) return renderNotFoundPage(request, env, 'Thể loại phim không tồn tại.');
-            const canonicalUrl = `${SITE_ORIGIN}/the-loai/${encodeURIComponent(slug)}${pageSuffix}`;
-            return handleIndexRoute(request, env, {
-                title: `Phim ${label}${validPage > 1 ? ` - Trang ${validPage}` : ''} | FreeFilm`,
-                description: `Tuyển tập phim thể loại ${label} hay nhất, cập nhật liên tục tại FreeFilm.`,
-                canonicalUrl,
-                h1Text: `Thể Loại: ${label}`,
-                breadcrumbName: `Thể Loại: ${label}`,
-                ssrApiUrl: `${API_BASE}/v1/api/the-loai/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
-            });
-        }
-
-        const countryMatch = pathname.match(/^\/quoc-gia\/([^/]+)\/?$/);
-        if (countryMatch) {
-            const slug = safeDecode(countryMatch[1]);
-            const label = slug === null ? null : COUNTRIES_MAP.get(slug);
-            if (!label) return renderNotFoundPage(request, env, 'Quốc gia không tồn tại.');
-            const canonicalUrl = `${SITE_ORIGIN}/quoc-gia/${encodeURIComponent(slug)}${pageSuffix}`;
-            return handleIndexRoute(request, env, {
-                title: `Phim ${label}${validPage > 1 ? ` - Trang ${validPage}` : ''} | FreeFilm`,
-                description: `Xem phim ${label} mới nhất, Vietsub và Thuyết minh tốc độ cao tại FreeFilm.`,
-                canonicalUrl,
-                h1Text: `Quốc Gia: ${label}`,
-                breadcrumbName: `Quốc Gia: ${label}`,
-                ssrApiUrl: `${API_BASE}/v1/api/quoc-gia/${encodeURIComponent(slug)}?page=${validPage}&limit=24`
-            });
-        }
-
-        if (pathname === '/tim-kiem') {
-            const q = (params.get('search') || '').trim().slice(0, 100);
-            return handleIndexRoute(request, env, {
-                title: q ? `Tìm kiếm: ${q} | FreeFilm` : 'Tìm Kiếm Phim | FreeFilm',
-                description: 'Tìm kiếm phim bộ, phim lẻ, hoạt hình miễn phí tại FreeFilm.',
-                canonicalUrl: `${SITE_ORIGIN}/tim-kiem`,
-                h1Text: q ? `Kết quả tìm kiếm: ${q}` : 'Tìm Kiếm Phim',
-                robots: 'noindex, follow',
-                breadcrumbName: 'Tìm kiếm'
-            });
-        }
-
-        if (pathname === '/loc-phim') {
-            return handleIndexRoute(request, env, {
-                title: 'Lọc Phim Theo Thể Loại & Quốc Gia | FreeFilm',
-                description: 'Khám phá và lọc phim theo thể loại, quốc gia, năm phát hành và ngôn ngữ tại FreeFilm.',
-                canonicalUrl: `${SITE_ORIGIN}/loc-phim`,
-                h1Text: 'Khám Phá & Lọc Phim',
-                robots: 'noindex, follow',
-                breadcrumbName: 'Lọc phim'
-            });
-        }
-
-        return renderNotFoundPage(request, env);
     }
 };
-

@@ -1,18 +1,18 @@
 import { loadFirebase } from './firebase-config.min.js';
 import { showToast, initSmartHeader, initBackToTop, initSearch } from './ui.min.js';
-import { STORAGE_LAST_WATCHED, STORAGE_HISTORY_PREFIX } from './constants.min.js';
+import {
+    STORAGE_HISTORY_PREFIX,
+    STORAGE_LOCAL_FAVS,
+    STORAGE_LOCAL_HISTORY_LIST,
+    STORAGE_FAVS_CACHE_PREFIX,
+    isSafeHttpsUrl,
+    getSafeAvatarUrl,
+    getActiveUser,
+    setActiveUser
+} from './constants.min.js';
 
-let currentUser = null;
 let authSetupPromise = null;
-
-function isSafeHttpsUrl(rawUrl) {
-    if (!rawUrl || typeof rawUrl !== 'string') return false;
-    try {
-        return new URL(rawUrl).protocol === 'https:';
-    } catch {
-        return false;
-    }
-}
+let syncedUid = null;
 
 const IN_APP_BROWSER_RE = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|MicroMessenger|Messenger|TikTok|Snapchat/i;
 
@@ -23,7 +23,7 @@ function isInAppBrowser() {
 function getLoginErrorMessage(error) {
     switch (error && error.code) {
         case 'auth/popup-blocked':
-            return 'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại!';
+            return 'Trình duyệt đã chặn cửa sổ đăng nhập. Đang chuyển hướng đăng nhập...';
         case 'auth/network-request-failed':
             return 'Mất kết nối mạng. Vui lòng kiểm tra lại đường truyền!';
         case 'auth/unauthorized-domain':
@@ -35,21 +35,100 @@ function getLoginErrorMessage(error) {
     }
 }
 
-function clearLocalWatchData() {
+function pruneLocalProgressKeys(maxKeep = 40) {
     try {
-        localStorage.removeItem(STORAGE_LAST_WATCHED);
-        const stale = [];
+        const entries = [];
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key && key.startsWith(STORAGE_HISTORY_PREFIX)) stale.push(key);
+            if (!key || !key.startsWith(STORAGE_HISTORY_PREFIX)) continue;
+            let updatedAt = 0;
+            try {
+                const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+                updatedAt = Number(parsed.updatedAt) || 0;
+            } catch { }
+            entries.push({ key, updatedAt });
         }
-        stale.forEach(key => localStorage.removeItem(key));
-    } catch (e) { }
+        if (entries.length <= maxKeep) return;
+        entries.sort((a, b) => b.updatedAt - a.updatedAt);
+        entries.slice(maxKeep).forEach(entry => localStorage.removeItem(entry.key));
+    } catch { }
+}
+
+function clearCloudSessionCaches() {
+    try {
+        localStorage.removeItem('freefilm_user');
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(STORAGE_FAVS_CACHE_PREFIX)) keys.push(key);
+        }
+        keys.forEach(k => localStorage.removeItem(k));
+    } catch { }
+}
+
+async function syncLocalDataToCloud(fb, user) {
+    if (!user || syncedUid === user.uid) return;
+    syncedUid = user.uid;
+    try {
+        const rawFavs = localStorage.getItem(STORAGE_LOCAL_FAVS);
+        if (rawFavs) {
+            const favMap = JSON.parse(rawFavs);
+            const entries = Object.entries(favMap || {}).slice(0, 50);
+            if (entries.length > 0) {
+                const batch = fb.writeBatch(fb.db);
+                let ops = 0;
+                entries.forEach(([slug, item]) => {
+                    if (!slug || !/^[a-zA-Z0-9_-]+$/.test(slug) || !item?.name) return;
+                    const ref = fb.doc(fb.db, `users/${user.uid}/favorites`, slug);
+                    batch.set(ref, {
+                        name: String(item.name).slice(0, 500),
+                        thumb: isSafeHttpsUrl(item.thumb) ? String(item.thumb).slice(0, 1000) : '',
+                        timestamp: Number(item.timestamp) || Date.now()
+                    }, { merge: true });
+                    ops++;
+                });
+                if (ops > 0) {
+                    await batch.commit();
+                    localStorage.removeItem(STORAGE_LOCAL_FAVS);
+                }
+            }
+        }
+    } catch { }
+
+    try {
+        const rawHist = localStorage.getItem(STORAGE_LOCAL_HISTORY_LIST);
+        if (rawHist) {
+            const histList = JSON.parse(rawHist);
+            if (Array.isArray(histList) && histList.length > 0) {
+                const batch = fb.writeBatch(fb.db);
+                let ops = 0;
+                histList.slice(0, 20).forEach(item => {
+                    if (!item?.slug || !/^[a-zA-Z0-9_-]+$/.test(item.slug) || !item?.name) return;
+                    const ref = fb.doc(fb.db, `users/${user.uid}/history`, item.slug);
+                    const payload = {
+                        slug: String(item.slug).slice(0, 200),
+                        name: String(item.name).slice(0, 500),
+                        thumb: isSafeHttpsUrl(item.thumb) ? String(item.thumb).slice(0, 1000) : '',
+                        epName: String(item.epName || '').slice(0, 100),
+                        timestamp: Number(item.timestamp) || Date.now()
+                    };
+                    if (Number.isInteger(item.epIndex) && item.epIndex >= 0) payload.epIndex = item.epIndex;
+                    if (typeof item.time === 'number' && Number.isFinite(item.time) && item.time >= 0) payload.time = Math.floor(item.time);
+                    if (typeof item.duration === 'number' && Number.isFinite(item.duration) && item.duration >= 0) payload.duration = Math.floor(item.duration);
+                    batch.set(ref, payload, { merge: true });
+                    ops++;
+                });
+                if (ops > 0) {
+                    await batch.commit();
+                }
+            }
+        }
+    } catch { }
 }
 
 function hasCachedUserSession() {
     try {
-        return Boolean(localStorage.getItem('freefilm_user'));
+        return Boolean(localStorage.getItem('freefilm_user')) || Boolean(sessionStorage.getItem('ff_auth_redirect'));
     } catch {
         return false;
     }
@@ -63,33 +142,46 @@ async function ensureAuthInitialized() {
             const userAvatar = document.getElementById('userAvatar');
             const userName = document.getElementById('userName');
 
-            fb.onAuthStateChanged(fb.auth, (user) => {
-                currentUser = user;
+            try {
+                if (sessionStorage.getItem('ff_auth_redirect')) {
+                    sessionStorage.removeItem('ff_auth_redirect');
+                    fb.getRedirectResult(fb.auth).then((res) => {
+                        if (res?.user) {
+                            showToast(`Chào mừng ${res.user.displayName || 'bạn'}!`, 'success');
+                        }
+                    }).catch(() => { });
+                }
+            } catch { }
+
+            fb.onAuthStateChanged(fb.auth, async (user) => {
+                setActiveUser(user);
                 if (user) {
                     try {
                         localStorage.setItem('freefilm_user', JSON.stringify({
                             displayName: user.displayName || '',
                             photoURL: isSafeHttpsUrl(user.photoURL) ? user.photoURL : ''
                         }));
-                    } catch (e) { }
-                    if (btnLogin) btnLogin.style.display = 'none';
+                    } catch { }
+                    if (btnLogin) btnLogin.classList.add('is-hidden');
                     if (userProfileBtn) {
-                        userProfileBtn.style.display = 'flex';
+                        userProfileBtn.classList.remove('is-hidden');
                         if (userAvatar) {
-                            userAvatar.src = isSafeHttpsUrl(user.photoURL) ? user.photoURL : '/assets/logos/icon.webp';
+                            userAvatar.src = getSafeAvatarUrl(user.photoURL);
                         }
                         if (userName && user.displayName) {
                             userName.textContent = user.displayName.trim().split(/\s+/)[0] || 'User';
-                            userName.style.display = 'block';
+                            userName.classList.remove('is-hidden');
                         }
                     }
+                    await syncLocalDataToCloud(fb, user);
                     window.dispatchEvent(new CustomEvent('auth-changed', { detail: { user } }));
                 } else {
+                    syncedUid = null;
                     try {
                         localStorage.removeItem('freefilm_user');
-                    } catch (e) { }
-                    if (btnLogin) btnLogin.style.display = 'block';
-                    if (userProfileBtn) userProfileBtn.style.display = 'none';
+                    } catch { }
+                    if (btnLogin) btnLogin.classList.remove('is-hidden');
+                    if (userProfileBtn) userProfileBtn.classList.add('is-hidden');
                     window.dispatchEvent(new CustomEvent('auth-changed', { detail: { user: null } }));
                 }
             });
@@ -104,23 +196,23 @@ async function ensureAuthInitialized() {
 }
 
 function initAuth() {
+    pruneLocalProgressKeys(40);
+
     if (document.querySelector('.legal-container')) {
         initSmartHeader();
         initBackToTop();
         initSearch();
-        document.querySelectorAll('.nav-item[data-slug]').forEach(item => {
-            if (item.tagName !== 'A') {
-                item.onclick = () => {
-                    window.location.href = `/danh-sach/${encodeURIComponent(item.dataset.slug || '')}`;
-                };
-            }
-        });
     }
 
     const btnLogin = document.getElementById('btnLogin');
     const btnLogout = document.getElementById('btnLogout');
     const userProfileBtn = document.getElementById('userProfileBtn');
     const userDropdown = document.getElementById('userDropdown');
+
+    const closeDropdown = () => {
+        if (userDropdown) userDropdown.classList.remove('open');
+        if (userProfileBtn) userProfileBtn.setAttribute('aria-expanded', 'false');
+    };
 
     if (btnLogin) {
         const warmFirebase = () => { ensureAuthInitialized().catch(() => { }); };
@@ -134,11 +226,11 @@ function initAuth() {
                 try {
                     await navigator.clipboard.writeText(window.location.href);
                     copied = true;
-                } catch (e) { }
+                } catch { }
                 showToast(
                     copied
-                        ? 'Google không cho đăng nhập trong trình duyệt của ứng dụng này. Đã sao chép liên kết, hãy dán vào Chrome hoặc Safari nhé!'
-                        : 'Google không cho đăng nhập trong trình duyệt của ứng dụng này. Hãy mở trang bằng Chrome hoặc Safari nhé!',
+                        ? 'Google không hỗ trợ đăng nhập trong trình duyệt của ứng dụng này. Đã sao chép liên kết — hãy mở bằng Chrome hoặc Safari (bạn vẫn có thể lưu phim cục bộ trên thiết bị này).'
+                        : 'Google không hỗ trợ đăng nhập trong ứng dụng này. Hãy mở trang bằng Chrome/Safari, hoặc dùng danh sách lưu cục bộ nhé!',
                     'warning',
                     6500
                 );
@@ -147,11 +239,20 @@ function initAuth() {
             try {
                 const fb = await ensureAuthInitialized();
                 const result = await fb.signInWithPopup(fb.auth, fb.googleProvider);
-                if (showToast) showToast(`Chào mừng ${result.user.displayName || 'bạn'}!`, 'success');
+                showToast(`Chào mừng ${result.user.displayName || 'bạn'}!`, 'success');
             } catch (error) {
                 if (error && (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request')) return;
-                console.error("Lỗi đăng nhập:", error);
-                if (showToast) showToast(getLoginErrorMessage(error), 'error');
+                if (error && (error.code === 'auth/popup-blocked' || error.code === 'auth/operation-not-supported-in-this-environment')) {
+                    try {
+                        showToast('Đang chuyển sang trang đăng nhập Google...', 'info');
+                        sessionStorage.setItem('ff_auth_redirect', '1');
+                        const fb = await ensureAuthInitialized();
+                        await fb.signInWithRedirect(fb.auth, fb.googleProvider);
+                        return;
+                    } catch { }
+                }
+                console.error('Lỗi đăng nhập:', error);
+                showToast(getLoginErrorMessage(error), 'error');
             }
         });
     }
@@ -161,10 +262,12 @@ function initAuth() {
             try {
                 const fb = await ensureAuthInitialized();
                 await fb.signOut(fb.auth);
-                clearLocalWatchData();
-                if (showToast) showToast("Đã đăng xuất!", 'info');
+                clearCloudSessionCaches();
+                closeDropdown();
+                showToast('Đã đăng xuất!', 'info');
             } catch (error) {
-                console.error("Lỗi đăng xuất:", error);
+                console.error('Lỗi đăng xuất:', error);
+                showToast('Không thể đăng xuất lúc này.', 'error');
             }
         });
     }
@@ -172,10 +275,16 @@ function initAuth() {
     if (userProfileBtn && userDropdown) {
         userProfileBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            userDropdown.style.display = userDropdown.style.display === 'block' ? 'none' : 'block';
+            const isOpen = userDropdown.classList.toggle('open');
+            userProfileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
-        document.addEventListener('click', () => {
-            userDropdown.style.display = 'none';
+        document.addEventListener('click', (e) => {
+            if (!userProfileBtn.contains(e.target)) {
+                closeDropdown();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeDropdown();
         });
     }
 
@@ -193,7 +302,7 @@ function initAuth() {
 }
 
 export function getCurrentUser() {
-    return currentUser;
+    return getActiveUser();
 }
 
 if (document.readyState === 'loading') {

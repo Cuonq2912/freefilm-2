@@ -24,7 +24,11 @@
       "/ads/*",
       "/profile",
       "/profile/*",
-      "/profile.html"
+      "/profile.html",
+      "/contact",
+      "/contact.html",
+      "/disclaimer",
+      "/disclaimer.html"
     ]
   },
   "compatibility_flags": [

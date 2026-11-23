@@ -2,6 +2,8 @@ import {
     API_BASE,
     fetchOptions,
     buildProxiedThumbUrl,
+    buildPosterSrcset,
+    buildBackdropUrl,
     API_CACHE_TTL,
     VALID_TYPES,
     VALID_GENRES,
@@ -30,7 +32,7 @@ function getCachedResponse(key) {
 }
 
 function setCachedResponse(key, data) {
-    if (apiCache.size > 100) {
+    if (apiCache.size > 120) {
         const firstKey = apiCache.keys().next().value;
         apiCache.delete(firstKey);
     }
@@ -48,8 +50,12 @@ function formatApiListPayload(json) {
     }
     const imgDomain = sanitizeCdnDomain(dataObj.APP_DOMAIN_CDN_IMAGE);
     const formattedItems = items.map(m => {
-        const thumb = m.poster_url || m.thumb_url || '';
-        m.full_thumb = buildProxiedThumbUrl(thumb, imgDomain);
+        const posterRaw = m.poster_url || m.thumb_url || '';
+        const backdropRaw = m.thumb_url || m.poster_url || '';
+        m.full_thumb = buildProxiedThumbUrl(posterRaw, imgDomain);
+        m.thumb_srcset = buildPosterSrcset(posterRaw, imgDomain);
+        m.backdrop_url = buildBackdropUrl(backdropRaw, imgDomain, 1280);
+        m.img_domain = imgDomain;
         return m;
     });
     return { items: formattedItems, totalPages: Math.max(1, Number(apiTotalPages) || 1) };
@@ -72,8 +78,66 @@ function hydrateSsrListCache() {
 
 hydrateSsrListCache();
 
+export async function fetchJsonWithRetry(url, options = {}) {
+    const { signal, timeoutMs = 8000, maxRetries = 2 } = options;
+    let lastError = null;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (signal?.aborted) {
+            throw new DOMException('Request aborted', 'AbortError');
+        }
+        const timeoutController = new AbortController();
+        const timerId = setTimeout(() => timeoutController.abort(), timeoutMs);
+        const onOuterAbort = () => timeoutController.abort();
+        if (signal) {
+            signal.addEventListener('abort', onOuterAbort, { once: true });
+        }
+
+        try {
+            const res = await fetch(url, { ...fetchOptions, signal: timeoutController.signal });
+            clearTimeout(timerId);
+            if (signal) signal.removeEventListener('abort', onOuterAbort);
+
+            if (!res.ok) {
+                if (res.status >= 500 && attempt < maxRetries) {
+                    lastError = new Error(`API Error: ${res.status}`);
+                } else {
+                    throw new Error(`API Error: ${res.status}`);
+                }
+            } else {
+                return await res.json();
+            }
+        } catch (err) {
+            clearTimeout(timerId);
+            if (signal) signal.removeEventListener('abort', onOuterAbort);
+            if (signal?.aborted) {
+                throw new DOMException('Request aborted', 'AbortError');
+            }
+            lastError = err;
+            if (attempt >= maxRetries) {
+                throw lastError;
+            }
+        }
+
+        const backoff = 300 * Math.pow(2, attempt);
+        await new Promise((resolve, reject) => {
+            const waitId = setTimeout(() => {
+                if (signal) signal.removeEventListener('abort', onWaitAbort);
+                resolve();
+            }, backoff);
+            const onWaitAbort = () => {
+                clearTimeout(waitId);
+                reject(new DOMException('Request aborted', 'AbortError'));
+            };
+            if (signal) signal.addEventListener('abort', onWaitAbort, { once: true });
+        });
+    }
+
+    throw lastError || new Error('Request failed');
+}
+
 export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = {}, options = {}) {
-    const { signal } = options;
+    const { signal, limit = 24 } = options;
     if (signal?.aborted) {
         throw new DOMException('Request aborted', 'AbortError');
     }
@@ -86,8 +150,9 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
     }
 
     const safePage = Math.max(1, parseInt(apiPageToFetch, 10) || 1);
+    const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 24, 6), 48);
     params.append('page', String(safePage));
-    params.append('limit', '24');
+    params.append('limit', String(safeLimit));
 
     if (mode === 'filter') {
         let baseSlug = 'phim-moi';
@@ -164,10 +229,7 @@ export async function fetchMoviesFromApi(mode, query, apiPageToFetch, filters = 
 
     const executeFetch = async () => {
         try {
-            const reqOptions = signal ? { ...fetchOptions, signal } : fetchOptions;
-            const res = await fetch(fullUrl, reqOptions);
-            if (!res.ok) throw new Error(`API Error: ${res.status}`);
-            const json = await res.json();
+            const json = await fetchJsonWithRetry(fullUrl, { signal, timeoutMs: 8000, maxRetries: 2 });
             if (json && json.status === false) {
                 throw new Error(json.msg || 'API returned error status');
             }

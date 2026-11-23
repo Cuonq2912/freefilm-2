@@ -21,10 +21,13 @@ export function loadFirebase() {
       const db = fsMod.getFirestore(app);
       const googleProvider = new authMod.GoogleAuthProvider();
       return {
+        app,
         auth,
         db,
         googleProvider,
         signInWithPopup: authMod.signInWithPopup,
+        signInWithRedirect: authMod.signInWithRedirect,
+        getRedirectResult: authMod.getRedirectResult,
         signOut: authMod.signOut,
         onAuthStateChanged: authMod.onAuthStateChanged,
         doc: fsMod.doc,
@@ -33,6 +36,7 @@ export function loadFirebase() {
         collection: fsMod.collection,
         getDocs: fsMod.getDocs,
         deleteDoc: fsMod.deleteDoc,
+        writeBatch: fsMod.writeBatch,
         query: fsMod.query,
         orderBy: fsMod.orderBy,
         limit: fsMod.limit

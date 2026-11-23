@@ -3,8 +3,10 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b0b0f">
     <meta name="description" content="FreeFilm - Huyền Thoại Phim Miễn Phí. Xem phim online miễn phí chất lượng cao.">
     <meta property="og:title" content="FreeFilm - Đang Xem Phim">
     <meta property="og:description" content="Xem phim online miễn phí chất lượng cao tại FreeFilm.">
@@ -14,17 +16,19 @@
     <meta property="og:url" content="https://freefilm.pp.ua/">
     <meta property="og:type" content="video.movie">
     <title>FreeFilm - Đang Xem Phim</title>
-    <link rel="canonical" href="https://freefilm.pp.ua/" />
+    <link rel="canonical" href="https://freefilm.pp.ua/">
     <link rel="icon" type="image/webp" href="/assets/logos/icon.webp">
+    <link rel="apple-touch-icon" href="/assets/logos/icon.webp">
+    <link rel="manifest" href="/manifest.webmanifest">
     <link rel="preconnect" href="https://phimapi.com">
-    <link rel="preconnect" href="https://phimimg.com">
     <link rel="preconnect" href="https://wsrv.nl" crossorigin>
-    <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preload" href="/assets/font/Nunito-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/font/Nunito-Variable-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/font/Nunito-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/style.min.css">
     <link rel="modulepreload" href="/js/watch.min.js">
     <link rel="modulepreload" href="/js/ui.min.js">
+    <link rel="modulepreload" href="/js/api.min.js">
     <link rel="modulepreload" href="/js/constants.min.js">
     <link rel="modulepreload" href="/js/auth.min.js">
     <link rel="modulepreload" href="/js/firebase-config.min.js">
@@ -33,115 +37,93 @@
 
 <body>
     <app-header></app-header>
-    <div id="watchBackdrop" class="watch-backdrop-bg"></div>
-    <main class="watch-container">
-        <div class="ads-responsive-container">
-            <div class="ads-pc">
-                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
-            </div>
-            <div class="ads-mobile">
-                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
-            </div>
-        </div>
+    <div id="watchBackdrop" class="watch-backdrop-bg" aria-hidden="true"></div>
+    <main id="mainContent" class="watch-container">
         <div class="player-wrapper">
             <video id="myPlayer" controls playsinline></video>
-            <div class="iframe-fallback">Chờ xíu đi, sắp xem được rồi...</div>
-            <iframe id="iframePlayer" allowfullscreen scrolling="no"
+            <div class="iframe-fallback">Đang chuẩn bị trình phát phim...</div>
+            <iframe id="iframePlayer" title="Trình phát phim nhúng" allowfullscreen scrolling="no"
                 sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
+            <div id="nextUpOverlay" class="plyr-nextup-card is-hidden" role="dialog" aria-label="Chuyển tập tiếp theo">
+                <div class="nextup-kicker">Tập tiếp theo</div>
+                <div id="nextUpTitle" class="nextup-title"></div>
+                <div id="nextUpCountdown" class="nextup-countdown"></div>
+                <div class="nextup-actions">
+                    <button type="button" id="btnNextUpNow" class="btn-play nextup-btn-now">Phát ngay</button>
+                    <button type="button" id="btnNextUpCancel" class="page-btn nextup-btn-cancel">Hủy</button>
+                </div>
+            </div>
         </div>
         <div class="controls-bar">
-            <button class="control-btn" id="btnPrevEp"><img src="/assets/icons/skip_previous.svg" width="20" height="20" alt="" class="btn-icon"> Tập trước</button>
-            <button class="control-btn" id="btnTrailer"><img src="/assets/icons/video.svg" width="20" height="20" alt="" class="btn-icon"> Xem Trailer</button>
-            <button class="control-btn" id="btnNextEp"><img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> Tập sau</button>
+            <button type="button" class="control-btn" id="btnPrevEp"><img src="/assets/icons/skip_previous.svg" width="20" height="20" alt="" class="btn-icon"> <span>Tập trước</span></button>
+            <button type="button" class="control-btn" id="btnTrailer"><img src="/assets/icons/video.svg" width="20" height="20" alt="" class="btn-icon"> <span>Xem Trailer</span></button>
+            <button type="button" class="control-btn" id="btnNextEp"><img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> <span>Tập sau</span></button>
+            <button type="button" class="control-btn" id="btnReportBroken"><img src="/assets/icons/warning.svg" width="18" height="18" alt="" class="btn-icon"> <span>Báo lỗi</span></button>
         </div>
-        <div class="glass-panel">
+        <section class="glass-panel info-layout" aria-label="Thông tin phim">
+            <div class="info-poster">
+                <img id="movieDetailThumb" src="/assets/logos/icon.webp" width="250" height="375" alt="Poster Phim">
+            </div>
+            <div class="info-text">
+                <h1 id="movieTitle" class="movie-title-large">Đang tải thông tin phim...</h1>
+                <div id="movieQuickMeta" class="watch-quick-meta"></div>
+                <p id="movieTmdbScore"></p>
+                <div class="movie-action-row">
+                    <button type="button" id="btnFavorite" class="btn-favorite" disabled aria-pressed="false"><img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Thêm vào yêu thích</span></button>
+                    <button type="button" id="btnShare" class="btn-favorite btn-share" aria-label="Chia sẻ phim"><img src="/assets/icons/share.svg" width="20" height="20" alt="" class="btn-icon"> <span>Chia sẻ</span></button>
+                </div>
+                <div id="movieDesc" class="movie-desc"></div>
+                <details class="movie-extra-details">
+                    <summary class="movie-extra-summary">Chi tiết sản xuất</summary>
+                    <div class="movie-meta-info" id="movieMetaInfo"></div>
+                </details>
+            </div>
+        </section>
+        <section class="glass-panel" aria-label="Danh sách tập phim">
             <div class="section-heading"><img src="/assets/icons/play_arrow.svg" width="20" height="20" alt="" class="section-title-icon"> Danh Sách Tập</div>
             <div class="episodes-section" id="serverSection">
                 <div id="serverList"></div>
             </div>
             <div id="episodeList" class="episodes-grid">
-                <span>Tớ đang tìm mấy cái tập phim...</span>
+                <span>Đang tải danh sách tập...</span>
             </div>
-        </div>
+        </section>
         <div class="ads-responsive-container">
             <div class="ads-pc">
                 <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
                     scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
             <div class="ads-mobile">
                 <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
                     scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
         </div>
-        <div class="glass-panel info-layout">
-            <div class="info-poster">
-                <img id="movieDetailThumb" src="/assets/logos/icon.webp" width="250" height="375" alt="Poster Phim">
-            </div>
-            <div class="info-text">
-                <h1 id="movieTitle" class="movie-title-large">Tớ đang tìm thông tin phim...</h1>
-                <p id="movieTmdbScore"></p>
-                <div class="movie-meta-info" id="movieMetaInfo"></div>
-                <div class="movie-action-row">
-                    <button id="btnFavorite" class="btn-favorite" disabled><img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Thêm vào yêu thích</span></button>
-                    <button id="btnShare" class="btn-favorite btn-share" aria-label="Chia sẻ phim"><img src="/assets/icons/share.svg" width="20" height="20" alt="" class="btn-icon"> <span>Chia sẻ</span></button>
-                </div>
-                <div id="movieDesc" class="movie-desc"></div>
-            </div>
-        </div>
-        <div class="glass-panel">
+        <section class="glass-panel" aria-label="Diễn viên">
             <h2 class="section-heading"><img src="/assets/icons/group.svg" width="22" height="22" alt="" class="section-title-icon"> Diễn viên</h2>
             <div id="actorsList" class="actors-list">
-                <span>Tớ đang tìm diễn viên...</span>
+                <span>Đang tải diễn viên...</span>
             </div>
-        </div>
-        <div class="ads-responsive-container">
-            <div class="ads-pc">
-                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
-            </div>
-            <div class="ads-mobile">
-                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
-            </div>
-        </div>
-        <div class="glass-panel" id="movieImagesPanel">
-            <h2 class="section-heading"><img src="/assets/icons/photo_library.svg" width="22" height="22" alt="" class="section-title-icon"> Hình ảnh (Click để xem ảnh nét hơn)</h2>
+        </section>
+        <section class="glass-panel" id="movieImagesPanel" aria-label="Hình ảnh phim">
+            <h2 class="section-heading"><img src="/assets/icons/photo_library.svg" width="22" height="22" alt="" class="section-title-icon"> Hình ảnh (Nhấn để xem ảnh gốc)</h2>
             <div id="movieImagesList" class="movie-images-grid"></div>
-        </div>
-        <div class="recommended-section">
+        </section>
+        <section class="recommended-section" aria-label="Phim gợi ý">
             <h2 class="section-heading"><img src="/assets/icons/local_fire_department.svg" width="22" height="22" alt="" class="section-title-icon"> Có thể bạn sẽ thích</h2>
             <div id="relatedMoviesGrid" class="movies-grid">
-                <span>Tớ đang tìm gợi ý...</span>
+                <span>Đang tải gợi ý...</span>
             </div>
-        </div>
-        <div class="ads-responsive-container">
-            <div class="ads-pc">
-                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
-            </div>
-            <div class="ads-mobile">
-                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
-            </div>
-        </div>
+        </section>
     </main>
     <app-footer></app-footer>
     <script type="module" src="/js/auth.min.js"></script>
     <script type="module" src="/js/watch.min.js"></script>
     <iframe class="ad-sandbox-frame ad-sandbox-pop" allowtransparency="true" data-ad-src="/ads/pop.html" width="360" height="140"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
         scrolling="no" referrerpolicy="strict-origin-when-cross-origin" aria-hidden="true" tabindex="-1"
-        title="Ad Network"></iframe>
+        title="Quảng cáo"></iframe>
 </body>
 
 </html>

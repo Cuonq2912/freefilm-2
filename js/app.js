@@ -9,10 +9,16 @@ import {
     SITE_ORIGIN,
     VALID_TYPES,
     VALID_GENRES,
-    VALID_COUNTRIES
+    VALID_COUNTRIES,
+    STORAGE_WATCHED_GENRES,
+    cleanLabelText,
+    stripDiacritics,
+    escapeHTML
 } from './constants.min.js';
 import {
     renderMoviesGrid,
+    renderMovieRail,
+    renderErrorState,
     renderHero,
     destroyHero,
     renderPagination,
@@ -48,24 +54,29 @@ function syncFilterPills() {
     });
 }
 
+function syncFilterModalFromState() {
+    document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
+        const slug = pill.dataset.slug;
+        const groupId = pill.parentElement?.id || '';
+        let isSelected = false;
+        if (groupId === 'modalSorts') isSelected = AppState.selectedFilters.sort?.slug === slug;
+        else if (groupId === 'modalSortTypes') isSelected = AppState.selectedFilters.sort_type?.slug === slug;
+        else if (groupId === 'modalLangs') isSelected = AppState.selectedFilters.lang?.slug === slug;
+        else if (groupId === 'modalGenres') isSelected = AppState.selectedFilters.genre.some(g => g.slug === slug);
+        else if (groupId === 'modalCountries') isSelected = AppState.selectedFilters.country.some(c => c.slug === slug);
+        else if (groupId === 'modalYears') isSelected = AppState.selectedFilters.year?.slug === slug;
+        pill.classList.toggle('selected', isSelected);
+    });
+    syncFilterPills();
+}
+
 function resetFilterSelections() {
     AppState.selectedFilters = getDefaultFilters();
-    document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
-        pill.classList.remove('selected');
-    });
-    const sortDefault = document.querySelector('#modalSorts .genre-pill[data-slug="modified.time"]');
-    if (sortDefault) sortDefault.classList.add('selected');
-    const sortTypeDefault = document.querySelector('#modalSortTypes .genre-pill[data-slug="desc"]');
-    if (sortTypeDefault) sortTypeDefault.classList.add('selected');
-    syncFilterPills();
+    syncFilterModalFromState();
 }
 
 function isPlainLeftClick(e) {
     return !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
-}
-
-function cleanLabelText(name) {
-    return String(name || '').replace(/[^a-zA-ZÀ-ỹ0-9\s+]/g, '').trim();
 }
 
 function clampMinPage(rawPage) {
@@ -243,26 +254,6 @@ function updateSeoMeta(mode, query, page = 1, isNotFound = false) {
     schemaEl.textContent = JSON.stringify(homeSchemas);
 }
 
-let hideSiteIntro = null;
-(function initSiteIntro() {
-    const intro = document.getElementById('siteIntro');
-    if (!intro) return;
-    if (!sessionStorage.getItem('introPlayed')) {
-        let introHidden = false;
-        hideSiteIntro = () => {
-            if (introHidden) return;
-            introHidden = true;
-            intro.classList.add('hidden');
-            sessionStorage.setItem('introPlayed', 'true');
-            setTimeout(() => intro.remove(), 400);
-        };
-        setTimeout(hideSiteIntro, 400);
-    } else {
-        intro.style.display = 'none';
-        intro.remove();
-    }
-})();
-
 const sectionTitle = document.getElementById('sectionTitle');
 let currentMode = 'new';
 let currentQuery = '';
@@ -270,22 +261,96 @@ let listAbortController = null;
 let isHeroRendered = false;
 let initialLoadComplete = false;
 let skipPushState = false;
-let wibuLoaded = false;
-let wibuObserver = null;
 
-function initAppDom() {
-    initSmartHeader();
-    initBackToTop();
-    renderContinueWatching();
-    initWibuSectionLazy();
-    makeDraggable(document.querySelector('.interest-section .movie-images-track'));
-    bindFooterAndLogoSpaLinks();
+const loadedRails = new Set();
+let railsObserver = null;
+
+function getTopWatchedGenre() {
+    try {
+        const raw = localStorage.getItem(STORAGE_WATCHED_GENRES);
+        if (!raw) return null;
+        const counts = JSON.parse(raw);
+        let bestSlug = null;
+        let bestCount = 0;
+        for (const [slug, count] of Object.entries(counts || {})) {
+            if (VALID_GENRES.has(slug) && Number(count) > bestCount) {
+                bestSlug = slug;
+                bestCount = Number(count);
+            }
+        }
+        if (bestSlug) {
+            const matched = GENRES.find(g => g.slug === bestSlug);
+            if (matched) return matched;
+        }
+    } catch { }
+    return null;
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAppDom, { once: true });
-} else {
-    initAppDom();
+const HOME_RAILS_CONFIG = {
+    personalized: () => {
+        const favGenre = getTopWatchedGenre();
+        if (favGenre) {
+            const titleEl = document.getElementById('personalizedRailTitle');
+            const moreEl = document.getElementById('personalizedRailMore');
+            if (titleEl) titleEl.textContent = `Vì Bạn Thích ${favGenre.name}`;
+            if (moreEl) {
+                moreEl.href = `/the-loai/${encodeURIComponent(favGenre.slug)}`;
+                moreEl.dataset.mode = 'genre';
+                moreEl.dataset.slug = favGenre.slug;
+                moreEl.dataset.title = `Thể Loại: ${favGenre.name}`;
+            }
+            return { mountId: 'railPersonalized', mode: 'genre', query: favGenre.slug, filters: {} };
+        }
+        return { mountId: 'railPersonalized', mode: 'category', query: 'phim-chieu-rap', filters: {} };
+    },
+    series: () => ({ mountId: 'railSeries', mode: 'category', query: 'phim-bo', filters: {} }),
+    single: () => ({ mountId: 'railSingle', mode: 'category', query: 'phim-le', filters: {} }),
+    vietnam: () => ({ mountId: 'railVietnam', mode: 'country', query: 'viet-nam', filters: {} }),
+    korea: () => ({ mountId: 'railKorea', mode: 'country', query: 'han-quoc', filters: {} }),
+    anime: () => ({ mountId: 'wibuMovieGrid', mode: 'filter', query: '', filters: { type: 'hoat-hinh', country: 'nhat-ban' } })
+};
+
+async function loadSingleRail(railId) {
+    if (loadedRails.has(railId) || !HOME_RAILS_CONFIG[railId]) return;
+    loadedRails.add(railId);
+    const cfg = HOME_RAILS_CONFIG[railId]();
+    const mount = document.getElementById(cfg.mountId);
+    if (!mount) return;
+    mount.innerHTML = '<div class="rail-skeleton-row" aria-hidden="true"><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div></div>';
+    try {
+        const { items } = await fetchMoviesFromApi(cfg.mode, cfg.query, 1, cfg.filters, { limit: 12 });
+        renderMovieRail(items.slice(0, 12), cfg.mountId);
+    } catch {
+        loadedRails.delete(railId);
+        renderErrorState(cfg.mountId, 'Không thể tải danh mục này.', () => loadSingleRail(railId));
+    }
+}
+
+function initHomeRailsLazy() {
+    const railSections = document.querySelectorAll('.home-rail-section[data-rail-id]');
+    if (railSections.length === 0) return;
+
+    if (!('IntersectionObserver' in window)) {
+        railSections.forEach(sec => loadSingleRail(sec.dataset.railId));
+        return;
+    }
+
+    if (railsObserver) railsObserver.disconnect();
+    railsObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const railId = entry.target.dataset.railId;
+                railsObserver.unobserve(entry.target);
+                loadSingleRail(railId);
+            }
+        });
+    }, { rootMargin: '250px 0px' });
+
+    railSections.forEach(sec => {
+        if (!loadedRails.has(sec.dataset.railId)) {
+            railsObserver.observe(sec);
+        }
+    });
 }
 
 function dismissInitialSkeleton() {
@@ -294,10 +359,7 @@ function dismissInitialSkeleton() {
         const skel = document.getElementById('globalSkeletonOverlay');
         if (skel) {
             skel.classList.add('hidden');
-            setTimeout(() => skel.remove(), 500);
-        }
-        if (hideSiteIntro) {
-            setTimeout(hideSiteIntro, 120);
+            setTimeout(() => skel.remove(), 400);
         }
     }
 }
@@ -311,11 +373,108 @@ function hideHomeExtras() {
     destroyHero();
     isHeroRendered = false;
     const cwBlock = document.getElementById('continueWatchingBlock');
-    const wibuSection = document.querySelector('.wibu-section');
-    const interestSection = document.querySelector('.interest-section');
-    if (cwBlock) cwBlock.style.display = 'none';
-    if (wibuSection) wibuSection.style.display = 'none';
-    if (interestSection) interestSection.style.display = 'none';
+    const homeRails = document.getElementById('homeRailsContainer');
+    if (cwBlock) cwBlock.classList.add('is-hidden');
+    if (homeRails) homeRails.classList.add('is-hidden');
+}
+
+function showHomeExtras() {
+    const cwBlock = document.getElementById('continueWatchingBlock');
+    const homeRails = document.getElementById('homeRailsContainer');
+    if (cwBlock && cwBlock.dataset.hasContent === '1') cwBlock.classList.remove('is-hidden');
+    if (homeRails) {
+        homeRails.classList.remove('is-hidden');
+        initHomeRailsLazy();
+    }
+}
+
+function syncActiveNavigation(mode, query) {
+    document.querySelectorAll('.nav-item, .quick-chip').forEach(el => {
+        el.classList.remove('active');
+        el.removeAttribute('aria-current');
+    });
+    if (mode === 'new') {
+        document.querySelectorAll('.quick-chip[data-mode="new"]').forEach(el => {
+            el.classList.add('active');
+            el.setAttribute('aria-current', 'page');
+        });
+    } else if (mode === 'category' || mode === 'country' || mode === 'genre') {
+        const safeSlug = CSS.escape(query || '');
+        document.querySelectorAll(`.nav-item[data-mode="${mode}"][data-slug="${safeSlug}"], .quick-chip[data-mode="${mode}"][data-slug="${safeSlug}"]`).forEach(el => {
+            el.classList.add('active');
+            el.setAttribute('aria-current', 'page');
+        });
+    }
+}
+
+function renderActiveFilterChips() {
+    const container = document.getElementById('activeFilterChips');
+    if (!container) return;
+    if (currentMode !== 'filter') {
+        container.innerHTML = '';
+        container.classList.add('is-hidden');
+        return;
+    }
+
+    const chips = [];
+    if (AppState.selectedFilters.type) {
+        chips.push({ key: 'type', slug: AppState.selectedFilters.type.slug, label: AppState.selectedFilters.type.name });
+    }
+    if (AppState.selectedFilters.lang) {
+        chips.push({ key: 'lang', slug: AppState.selectedFilters.lang.slug, label: AppState.selectedFilters.lang.name });
+    }
+    (AppState.selectedFilters.genre || []).forEach(g => {
+        chips.push({ key: 'genre', slug: g.slug, label: g.name });
+    });
+    (AppState.selectedFilters.country || []).forEach(c => {
+        chips.push({ key: 'country', slug: c.slug, label: c.name });
+    });
+    if (AppState.selectedFilters.year) {
+        chips.push({ key: 'year', slug: AppState.selectedFilters.year.slug, label: `Năm ${AppState.selectedFilters.year.name}` });
+    }
+    if (AppState.selectedFilters.sort && AppState.selectedFilters.sort.slug !== 'modified.time') {
+        chips.push({ key: 'sort', slug: AppState.selectedFilters.sort.slug, label: AppState.selectedFilters.sort.name });
+    }
+    if (AppState.selectedFilters.sort_type && AppState.selectedFilters.sort_type.slug !== 'desc') {
+        chips.push({ key: 'sort_type', slug: AppState.selectedFilters.sort_type.slug, label: AppState.selectedFilters.sort_type.name });
+    }
+
+    if (chips.length === 0) {
+        container.innerHTML = '';
+        container.classList.add('is-hidden');
+        return;
+    }
+
+    container.classList.remove('is-hidden');
+    container.innerHTML = chips.map(ch =>
+        `<button type="button" class="active-chip" data-chip-key="${escapeHTML(ch.key)}" data-chip-slug="${escapeHTML(ch.slug)}" aria-label="Bỏ lọc ${escapeHTML(ch.label)}"><span>${escapeHTML(ch.label)}</span><span aria-hidden="true">×</span></button>`
+    ).join('') + '<button type="button" class="active-chip active-chip-clear" id="btnClearAllChips">Xóa tất cả</button>';
+
+    container.querySelectorAll('.active-chip[data-chip-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.chipKey;
+            const slug = btn.dataset.chipSlug;
+            if (key === 'genre' || key === 'country') {
+                AppState.selectedFilters[key] = AppState.selectedFilters[key].filter(x => x.slug !== slug);
+            } else if (key === 'sort') {
+                AppState.selectedFilters.sort = { slug: 'modified.time', name: 'Thời gian cập nhật' };
+            } else if (key === 'sort_type') {
+                AppState.selectedFilters.sort_type = { slug: 'desc', name: 'Mới nhất' };
+            } else {
+                AppState.selectedFilters[key] = null;
+            }
+            syncFilterModalFromState();
+            applyCurrentFilters();
+        });
+    });
+
+    const clearAll = container.querySelector('#btnClearAllChips');
+    if (clearAll) {
+        clearAll.addEventListener('click', () => {
+            resetFilterSelections();
+            setMode('new', '', 'Mới Cập Nhật');
+        });
+    }
 }
 
 function renderSpaNotFound(message = 'Trang không tồn tại hoặc đường dẫn không hợp lệ.') {
@@ -325,10 +484,10 @@ function renderSpaNotFound(message = 'Trang không tồn tại hoặc đường 
     }
     hideHomeExtras();
     updateSeoMeta('notfound', '', 1, true);
-    if (sectionTitle) sectionTitle.innerText = '404 - Không tìm thấy trang';
+    if (sectionTitle) sectionTitle.textContent = '404 - Không tìm thấy trang';
     const movieGrid = document.getElementById('movieGrid');
     if (movieGrid) {
-        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="/assets/icons/search_off.svg" width="56" height="56" alt="Không tìm thấy" class="btn-icon"></div><div class="error-state-text">${message}</div></div>`;
+        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="/assets/icons/search_off.svg" width="56" height="56" alt="" class="btn-icon"></div><div class="error-state-text">${escapeHTML(message)}</div><a href="/" class="error-state-btn">Về trang chủ</a></div>`;
     }
     const paginationEl = document.getElementById('pagination');
     if (paginationEl) paginationEl.innerHTML = '';
@@ -350,124 +509,90 @@ function replaceCurrentURL(mode, query, page) {
     }
 }
 
-initSearch((query) => {
-    document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-    setMode('search', query, `Phim có "${query}" nè 😉`);
-});
-
-document.querySelectorAll('.nav-item').forEach(item => {
-    item.addEventListener('click', (e) => {
-        if (!isPlainLeftClick(e)) return;
-        e.preventDefault();
-        document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-        item.classList.add('active');
-        setMode('category', item.dataset.slug, item.innerText);
-    });
-});
-
-function bindFooterAndLogoSpaLinks() {
-    document.querySelectorAll('.glass-header .logo[href="/"], .main-footer .logo[href="/"], .main-footer .links-col a[href="/"]').forEach(link => {
-        link.addEventListener('click', (e) => {
-            if (!isPlainLeftClick(e)) return;
-            e.preventDefault();
-            document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-            setMode('new', '', 'Tớ vừa chôm về');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-    });
-
-    document.querySelectorAll('.main-footer .links-col a[href^="/danh-sach/"]').forEach(link => {
-        link.addEventListener('click', (e) => {
-            if (!isPlainLeftClick(e)) return;
-            const slug = link.getAttribute('href').split('/')[2] || '';
-            const matched = TYPES.find(t => t.slug === slug);
-            if (!matched) return;
-            e.preventDefault();
-            document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll(`.nav-item[data-slug="${CSS.escape(slug)}"], #typesScroll .genre-pill[data-slug="${CSS.escape(slug)}"]`).forEach(el => el.classList.add('active'));
-            setMode('category', slug, matched.name);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-    });
+function navigateSpaLink(mode, slug, customTitle = '') {
+    if (mode === 'new') {
+        setMode('new', '', 'Mới Cập Nhật');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+    let resolvedTitle = customTitle;
+    if (!resolvedTitle) {
+        if (mode === 'category') {
+            const m = TYPES.find(t => t.slug === slug);
+            resolvedTitle = m ? cleanLabelText(m.name) : slug;
+        } else if (mode === 'genre') {
+            const m = GENRES.find(g => g.slug === slug);
+            resolvedTitle = m ? `Thể Loại: ${cleanLabelText(m.name)}` : slug;
+        } else if (mode === 'country') {
+            const m = COUNTRIES.find(c => c.slug === slug);
+            resolvedTitle = m ? `Quốc Gia: ${cleanLabelText(m.name)}` : slug;
+        }
+    }
+    setMode(mode, slug, resolvedTitle);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-document.querySelectorAll('.interest-card').forEach(card => {
-    card.addEventListener('click', (e) => {
-        if (!isPlainLeftClick(e)) return;
-        e.preventDefault();
-        document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-        setMode(card.dataset.type, card.dataset.slug, card.dataset.title);
-        const moviesSection = document.querySelector('.movies-section');
-        if (moviesSection) {
-            const headerOffset = 60;
-            const elementPosition = moviesSection.getBoundingClientRect().top;
-            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-            window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+function bindNavigationLinks() {
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[data-mode], .interest-card, .glass-header .logo[href="/"], .main-footer .logo[href="/"], .main-footer .links-col a[href="/"], .main-footer .links-col a[href^="/danh-sach/"], .main-footer .links-col a[href^="/quoc-gia/"], .mobile-nav-tab[data-mobile-tab="home"]');
+        if (!link || !isPlainLeftClick(e)) return;
+
+        if (link.id === 'megaOpenFilterLink') {
+            e.preventDefault();
+            const openBtn = document.getElementById('openFilterBtn');
+            if (openBtn) openBtn.click();
+            return;
+        }
+
+        if (link.classList.contains('interest-card')) {
+            e.preventDefault();
+            navigateSpaLink(link.dataset.type, link.dataset.slug, link.dataset.title);
+            return;
+        }
+
+        if (link.dataset.mode) {
+            e.preventDefault();
+            navigateSpaLink(link.dataset.mode, link.dataset.slug || '', link.dataset.title || link.textContent.trim());
+            return;
+        }
+
+        const href = link.getAttribute('href') || '';
+        if (href === '/') {
+            e.preventDefault();
+            navigateSpaLink('new', '', 'Mới Cập Nhật');
+        } else if (href.startsWith('/danh-sach/')) {
+            const slug = href.split('/')[2] || '';
+            if (VALID_TYPES.has(slug)) {
+                e.preventDefault();
+                navigateSpaLink('category', slug);
+            }
+        } else if (href.startsWith('/quoc-gia/')) {
+            const slug = href.split('/')[2] || '';
+            if (VALID_COUNTRIES.has(slug)) {
+                e.preventDefault();
+                navigateSpaLink('country', slug);
+            }
         }
     });
-});
 
-function initGenres() {
-    const genreContainer = document.getElementById('genresScroll');
-    if (!genreContainer) return;
-    genreContainer.innerHTML = '';
-    GENRES.forEach((genre) => {
-        const pill = document.createElement('a');
-        pill.className = 'genre-pill';
-        pill.href = `/the-loai/${encodeURIComponent(genre.slug)}`;
-        pill.dataset.slug = genre.slug;
-        pill.innerText = genre.name;
-        pill.addEventListener('click', (e) => {
-            if (!isPlainLeftClick(e)) return;
-            e.preventDefault();
-            document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-            pill.classList.add('active');
-            setMode('genre', genre.slug, `Thể Loại: ${genre.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}`);
+    const btnMoreWibu = document.getElementById('btnMoreWibu');
+    if (btnMoreWibu && !btnMoreWibu.dataset.bound) {
+        btnMoreWibu.dataset.bound = '1';
+        btnMoreWibu.addEventListener('click', () => {
+            AppState.selectedFilters = {
+                type: { slug: 'hoat-hinh', name: 'Hoạt Hình' },
+                sort: { slug: 'modified.time', name: 'Thời gian cập nhật' },
+                sort_type: { slug: 'desc', name: 'Mới nhất' },
+                lang: null,
+                genre: [],
+                country: [{ slug: 'nhat-ban', name: 'Nhật Bản' }],
+                year: null
+            };
+            syncFilterModalFromState();
+            setMode('filter', '', 'Anime Nhật Bản', true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         });
-        genreContainer.appendChild(pill);
-    });
-}
-
-function initTypes() {
-    const typeContainer = document.getElementById('typesScroll');
-    if (!typeContainer) return;
-    typeContainer.innerHTML = '';
-    TYPES.forEach((type) => {
-        const pill = document.createElement('a');
-        pill.className = 'genre-pill';
-        pill.href = `/danh-sach/${encodeURIComponent(type.slug)}`;
-        pill.dataset.slug = type.slug;
-        pill.innerText = type.name;
-        pill.addEventListener('click', (e) => {
-            if (!isPlainLeftClick(e)) return;
-            e.preventDefault();
-            document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-            pill.classList.add('active');
-            setMode('category', type.slug, `Định dạng: ${type.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}`);
-        });
-        typeContainer.appendChild(pill);
-    });
-}
-
-function initCountries() {
-    const countryContainer = document.getElementById('countriesScroll');
-    if (!countryContainer) return;
-    countryContainer.innerHTML = '';
-    COUNTRIES.forEach((country) => {
-        const pill = document.createElement('a');
-        pill.className = 'genre-pill';
-        pill.href = `/quoc-gia/${encodeURIComponent(country.slug)}`;
-        pill.dataset.slug = country.slug;
-        pill.innerText = country.name;
-        pill.addEventListener('click', (e) => {
-            if (!isPlainLeftClick(e)) return;
-            e.preventDefault();
-            document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-            pill.classList.add('active');
-            setMode('country', country.slug, `Quốc Gia: ${country.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}`);
-        });
-        countryContainer.appendChild(pill);
-    });
+    }
 }
 
 function createPills(dataArray, containerId, filterKey, isMulti = false) {
@@ -475,16 +600,16 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
     if (!container) return;
     container.innerHTML = '';
     dataArray.forEach(item => {
-        const pill = document.createElement('div');
+        const pill = document.createElement('button');
+        pill.type = 'button';
         pill.className = 'genre-pill';
         pill.dataset.slug = item.slug;
-        pill.innerText = item.name;
-        pill.setAttribute('role', 'button');
-        pill.setAttribute('tabindex', '0');
+        pill.dataset.searchText = stripDiacritics(item.name);
+        pill.textContent = item.name;
         pill.setAttribute('aria-pressed', 'false');
         if (filterKey === 'sort' && item.slug === 'modified.time') pill.classList.add('selected');
         if (filterKey === 'sort_type' && item.slug === 'desc') pill.classList.add('selected');
-        pill.onclick = () => {
+        pill.addEventListener('click', () => {
             if (isMulti) {
                 if (pill.classList.contains('selected')) {
                     pill.classList.remove('selected');
@@ -505,9 +630,31 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
                 }
             }
             syncFilterPills();
-        };
+        });
         container.appendChild(pill);
     });
+}
+
+function applyCurrentFilters() {
+    const titleParts = [];
+    if (AppState.selectedFilters.type) titleParts.push(AppState.selectedFilters.type.name);
+    if (AppState.selectedFilters.lang) titleParts.push(AppState.selectedFilters.lang.name);
+    if (AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) {
+        titleParts.push(AppState.selectedFilters.genre.map(g => g.name).join(', '));
+    }
+    if (AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) {
+        titleParts.push(AppState.selectedFilters.country.map(c => c.name).join(', '));
+    }
+    if (AppState.selectedFilters.year) titleParts.push(AppState.selectedFilters.year.name);
+
+    const isCustomSort = AppState.selectedFilters.sort.slug !== 'modified.time' || AppState.selectedFilters.sort_type.slug !== 'desc';
+
+    if (titleParts.length !== 0 || isCustomSort) {
+        const displayTitle = titleParts.length > 0 ? `Lọc: ${titleParts.join(' · ')}` : 'Danh Sách Phim Đã Lọc';
+        setMode('filter', '', displayTitle, true);
+    } else {
+        setMode('new', '', 'Mới Cập Nhật');
+    }
 }
 
 function initFilterModal() {
@@ -515,21 +662,68 @@ function initFilterModal() {
     const btnOpen = document.getElementById('openFilterBtn');
     const btnClose = document.getElementById('closeFilterBtn');
     const btnExecute = document.getElementById('btnExecuteFilter');
+    const btnReset = document.getElementById('btnResetFilter');
+    const filterSearchInput = document.getElementById('filterSearchInput');
     if (!modal || !btnOpen || !btnClose) return;
-    btnOpen.onclick = () => {
+
+    let lastFocusedEl = null;
+
+    const getFocusableElements = () => Array.from(
+        modal.querySelectorAll('button:not([disabled]), input:not([disabled]), summary, [tabindex="0"]')
+    ).filter(el => el.offsetParent !== null);
+
+    const openModal = () => {
+        lastFocusedEl = document.activeElement;
         modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-    };
-    btnClose.onclick = () => {
-        modal.classList.remove('show');
-        document.body.style.overflow = '';
-    };
-    modal.onclick = (e) => {
-        if (e.target === modal) {
-            modal.classList.remove('show');
-            document.body.style.overflow = '';
+        if (filterSearchInput) {
+            filterSearchInput.value = '';
+            modal.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('is-hidden'));
+            setTimeout(() => filterSearchInput.focus(), 60);
+        } else {
+            btnClose.focus();
         }
     };
+
+    const closeModal = () => {
+        if (!modal.classList.contains('show')) return;
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+            lastFocusedEl.focus();
+        }
+    };
+
+    btnOpen.addEventListener('click', openModal);
+    btnClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (!modal.classList.contains('show')) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeModal();
+            return;
+        }
+        if (e.key === 'Tab') {
+            const focusables = getFocusableElements();
+            if (focusables.length === 0) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
     createPills(SORTS, 'modalSorts', 'sort', false);
     createPills(SORT_TYPES, 'modalSortTypes', 'sort_type', false);
     createPills(LANGS, 'modalLangs', 'lang', false);
@@ -537,32 +731,30 @@ function initFilterModal() {
     createPills(COUNTRIES, 'modalCountries', 'country', true);
     createPills(YEARS, 'modalYears', 'year', false);
     syncFilterPills();
-    const btnReset = document.getElementById('btnResetFilter');
+
+    if (filterSearchInput) {
+        filterSearchInput.addEventListener('input', () => {
+            const needle = stripDiacritics(filterSearchInput.value);
+            modal.querySelectorAll('.genre-pill').forEach(pill => {
+                const hay = pill.dataset.searchText || '';
+                pill.classList.toggle('is-hidden', Boolean(needle) && !hay.includes(needle));
+            });
+            if (needle) {
+                modal.querySelectorAll('details.filter-group').forEach(d => { d.open = true; });
+            }
+        });
+    }
+
     if (btnReset) {
-        btnReset.onclick = () => {
+        btnReset.addEventListener('click', () => {
             resetFilterSelections();
-        };
+        });
     }
     if (btnExecute) {
-        btnExecute.onclick = () => {
-            modal.classList.remove('show');
-            document.body.style.overflow = '';
-            let titleParts = [];
-            if (AppState.selectedFilters.lang) titleParts.push(AppState.selectedFilters.lang.name);
-            if (AppState.selectedFilters.genre && AppState.selectedFilters.genre.length > 0) titleParts.push(AppState.selectedFilters.genre.map(g => g.name).join(', '));
-            if (AppState.selectedFilters.country && AppState.selectedFilters.country.length > 0) titleParts.push(AppState.selectedFilters.country.map(c => c.name).join(', '));
-            if (AppState.selectedFilters.year) titleParts.push(AppState.selectedFilters.year.name);
-
-            let isCustomSort = AppState.selectedFilters.sort.slug !== 'modified.time' || AppState.selectedFilters.sort_type.slug !== 'desc';
-
-            if (titleParts.length !== 0 || isCustomSort) {
-                document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-                let displayTitle = titleParts.length > 0 ? `${titleParts.join(' - ')} nè ❣️` : 'Danh sách phim nè ❣️';
-                setMode('filter', '', displayTitle, true);
-            } else {
-                setMode('new', '', 'Tớ vừa chôm về');
-            }
-        };
+        btnExecute.addEventListener('click', () => {
+            closeModal();
+            applyCurrentFilters();
+        });
     }
 }
 
@@ -576,7 +768,9 @@ function setMode(mode, query, title, isMultiFilter = false, page = 1) {
     }
     currentMode = mode;
     currentQuery = query;
-    if (title && sectionTitle) sectionTitle.innerText = title;
+    syncActiveNavigation(mode, query);
+    renderActiveFilterChips();
+    if (title && sectionTitle) sectionTitle.textContent = title;
     if (mode === 'new') {
         displayHomePage(clampedPage);
     } else {
@@ -630,10 +824,6 @@ async function displayHomePage(rawPage) {
             totalPages = safeTotalPages;
         }
 
-        const cwBlock = document.getElementById('continueWatchingBlock');
-        const wibuSection = document.querySelector('.wibu-section');
-        const interestSection = document.querySelector('.interest-section');
-
         if (currentMode === 'new' && page === 1) {
             if (heroSection) {
                 delete heroSection.dataset.suppressed;
@@ -643,24 +833,22 @@ async function displayHomePage(rawPage) {
                 renderHero(items, 'heroGrid');
                 isHeroRendered = true;
             }
-            if (cwBlock && cwBlock.dataset.hasContent === '1') cwBlock.style.display = 'block';
-            if (wibuSection) wibuSection.style.display = 'block';
-            if (interestSection) interestSection.style.display = 'block';
+            showHomeExtras();
         } else {
             hideHomeExtras();
         }
 
         if (items.length > 0) {
             renderMoviesGrid(items, 'movieGrid');
-            renderPagination(page, totalPages, 'pagination', displayHomePage);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderPagination(page, totalPages, 'pagination', displayHomePage, (p) => buildRouteUrl('new', '', p));
+            if (page > 1) window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
             renderMoviesGrid([], 'movieGrid');
         }
     } catch (error) {
         if (error?.name === 'AbortError' || controller.signal.aborted || controller !== listAbortController) return;
-        console.error("Lỗi tải trang chủ:", error);
-        renderMoviesGrid([], 'movieGrid');
+        console.error('Lỗi tải trang chủ:', error);
+        renderErrorState('movieGrid', 'Không thể kết nối tới máy chủ phim. Vui lòng thử lại!', () => displayHomePage(page));
         showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
     } finally {
         if (controller === listAbortController) {
@@ -728,7 +916,7 @@ async function displayPage(rawPage) {
 
         if (items.length > 0) {
             renderMoviesGrid(items, 'movieGrid');
-            renderPagination(page, totalPages, 'pagination', displayPage);
+            renderPagination(page, totalPages, 'pagination', displayPage, (p) => buildRouteUrl(expectedMode, expectedQuery, p));
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
             renderMoviesGrid([], 'movieGrid');
@@ -737,7 +925,7 @@ async function displayPage(rawPage) {
     } catch (error) {
         if (error?.name === 'AbortError' || controller.signal.aborted || controller !== listAbortController) return;
         console.error(error);
-        renderMoviesGrid([], 'movieGrid');
+        renderErrorState('movieGrid', 'Không thể tải danh sách phim lúc này. Vui lòng thử lại!', () => displayPage(page));
         showToast('Không thể tải phim. Vui lòng thử lại!', 'error');
     } finally {
         if (controller === listAbortController) {
@@ -746,77 +934,6 @@ async function displayPage(rawPage) {
         }
     }
 }
-
-function bindWibuMoreButton() {
-    const btnMore = document.getElementById('btnMoreWibu');
-    if (btnMore && !btnMore.dataset.bound) {
-        btnMore.dataset.bound = '1';
-        btnMore.onclick = () => {
-            AppState.selectedFilters = {
-                type: { slug: 'hoat-hinh', name: 'Hoạt Hình' },
-                sort: { slug: 'modified.time', name: 'Thời gian cập nhật' },
-                sort_type: { slug: 'desc', name: 'Mới nhất' },
-                lang: null,
-                genre: [],
-                country: [{ slug: 'nhat-ban', name: 'Nhật Bản' }],
-                year: null
-            };
-            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-            setMode('filter', '', 'Tự hào vì là WIBU 🗾', true);
-        };
-    }
-}
-
-function initWibuSectionLazy() {
-    bindWibuMoreButton();
-    if (wibuLoaded) return;
-    const wibuSection = document.querySelector('.wibu-section');
-    if (!wibuSection) return;
-    if (!('IntersectionObserver' in window)) {
-        wibuLoaded = true;
-        loadWibuSection();
-        return;
-    }
-    if (wibuObserver) return;
-    wibuObserver = new IntersectionObserver((entries) => {
-        if (entries.some(entry => entry.isIntersecting)) {
-            if (wibuObserver) {
-                wibuObserver.disconnect();
-                wibuObserver = null;
-            }
-            if (!wibuLoaded) {
-                wibuLoaded = true;
-                loadWibuSection();
-            }
-        }
-    }, { rootMargin: '350px 0px' });
-    wibuObserver.observe(wibuSection);
-}
-
-async function loadWibuSection() {
-    const gridId = 'wibuMovieGrid';
-    const container = document.getElementById(gridId);
-    bindWibuMoreButton();
-    if (!container) return;
-    container.innerHTML = '<div class="loader-container"><div class="spinner"></div></div>';
-    try {
-        const { items } = await fetchMoviesFromApi('filter', '', 1, { type: 'hoat-hinh', country: 'nhat-ban' });
-        const finalItems = items.slice(0, 12);
-        if (finalItems.length > 0) {
-            renderMoviesGrid(finalItems, gridId);
-        } else {
-            container.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Đang cập nhật phim... 🤭</p>';
-        }
-    } catch (error) {
-        console.error(error);
-        container.innerHTML = '<p style="color:#aaa; text-align:center; grid-column:1/-1;">Tạm thời chưa tải được mục này 🥲</p>';
-    }
-}
-
-initTypes();
-initGenres();
-initCountries();
-initFilterModal();
 
 function handleInitialLoad() {
     skipPushState = true;
@@ -827,14 +944,14 @@ function handleInitialLoad() {
 
     let mode = 'new';
     let query = '';
-    let title = 'Tớ vừa chôm về';
+    let title = 'Mới Cập Nhật';
     let isMulti = false;
     let shouldReplaceUrl = (rawPageParam !== null && (rawPageParam !== String(page) || page === 1));
 
     if (path === '/tim-kiem') {
         mode = 'search';
         query = urlParams.get('search') || '';
-        title = `Kết quả tìm kiếm: "${query}"`;
+        title = query ? `Kết quả tìm kiếm: "${query}"` : 'Tìm Kiếm Phim';
     } else if (path.startsWith('/danh-sach/')) {
         const segments = path.split('/').filter(Boolean);
         if (segments.length !== 2) {
@@ -853,7 +970,7 @@ function handleInitialLoad() {
             return;
         }
         const matched = TYPES.find(t => t.slug === query);
-        title = matched ? matched.name : query;
+        title = matched ? cleanLabelText(matched.name) : query;
     } else if (path.startsWith('/the-loai/')) {
         const segments = path.split('/').filter(Boolean);
         if (segments.length !== 2) {
@@ -872,7 +989,7 @@ function handleInitialLoad() {
             return;
         }
         const matched = GENRES.find(t => t.slug === query);
-        title = matched ? `Thể Loại: ${matched.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}` : query;
+        title = matched ? `Thể Loại: ${cleanLabelText(matched.name)}` : query;
     } else if (path.startsWith('/quoc-gia/')) {
         const segments = path.split('/').filter(Boolean);
         if (segments.length !== 2) {
@@ -891,73 +1008,68 @@ function handleInitialLoad() {
             return;
         }
         const matched = COUNTRIES.find(t => t.slug === query);
-        title = matched ? `Quốc Gia: ${matched.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}` : query;
+        title = matched ? `Quốc Gia: ${cleanLabelText(matched.name)}` : query;
     } else if (path === '/loc-phim') {
         mode = 'filter';
         isMulti = true;
-        title = 'Kết quả lọc phim nè ❣️';
+        title = 'Kết Quả Lọc Phim';
+        resetFilterSelections();
         if (urlParams.get('type') && VALID_TYPES.has(urlParams.get('type'))) {
-            AppState.selectedFilters.type = { slug: urlParams.get('type'), name: 'Lọc' };
+            const matchedType = TYPES.find(t => t.slug === urlParams.get('type'));
+            AppState.selectedFilters.type = { slug: urlParams.get('type'), name: matchedType ? cleanLabelText(matchedType.name) : 'Lọc' };
         }
         if (urlParams.get('genre')) {
             AppState.selectedFilters.genre = urlParams.get('genre')
                 .split(',')
                 .filter(s => VALID_GENRES.has(s))
-                .map(s => ({ slug: s, name: s }));
+                .map(s => {
+                    const m = GENRES.find(g => g.slug === s);
+                    return { slug: s, name: m ? cleanLabelText(m.name) : s };
+                });
         }
         if (urlParams.get('country')) {
             AppState.selectedFilters.country = urlParams.get('country')
                 .split(',')
                 .filter(s => VALID_COUNTRIES.has(s))
-                .map(s => ({ slug: s, name: s }));
+                .map(s => {
+                    const m = COUNTRIES.find(c => c.slug === s);
+                    return { slug: s, name: m ? cleanLabelText(m.name) : s };
+                });
         }
         if (urlParams.get('year') && YEARS.some(y => y.slug === urlParams.get('year'))) {
             AppState.selectedFilters.year = { slug: urlParams.get('year'), name: urlParams.get('year') };
         }
         if (urlParams.get('sort')) {
             const matchedSort = SORTS.find(s => s.slug === urlParams.get('sort'));
-            if (matchedSort) AppState.selectedFilters.sort = { slug: matchedSort.slug, name: matchedSort.name };
+            if (matchedSort) AppState.selectedFilters.sort = { slug: matchedSort.slug, name: cleanLabelText(matchedSort.name) };
         }
         if (urlParams.get('sort_type')) {
             const matchedSortType = SORT_TYPES.find(s => s.slug === urlParams.get('sort_type'));
-            if (matchedSortType) AppState.selectedFilters.sort_type = { slug: matchedSortType.slug, name: matchedSortType.name };
+            if (matchedSortType) AppState.selectedFilters.sort_type = { slug: matchedSortType.slug, name: cleanLabelText(matchedSortType.name) };
         }
         if (urlParams.get('lang')) {
             const matchedLang = LANGS.find(s => s.slug === urlParams.get('lang'));
-            if (matchedLang) AppState.selectedFilters.lang = { slug: matchedLang.slug, name: matchedLang.name };
+            if (matchedLang) AppState.selectedFilters.lang = { slug: matchedLang.slug, name: cleanLabelText(matchedLang.name) };
         }
-
-        document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
-            pill.classList.remove('selected');
-            if ((AppState.selectedFilters.genre && AppState.selectedFilters.genre.some(g => g.slug === pill.dataset.slug)) ||
-                (AppState.selectedFilters.country && AppState.selectedFilters.country.some(c => c.slug === pill.dataset.slug)) ||
-                AppState.selectedFilters.type?.slug === pill.dataset.slug ||
-                AppState.selectedFilters.year?.slug === pill.dataset.slug ||
-                AppState.selectedFilters.sort?.slug === pill.dataset.slug ||
-                AppState.selectedFilters.sort_type?.slug === pill.dataset.slug ||
-                AppState.selectedFilters.lang?.slug === pill.dataset.slug) {
-                pill.classList.add('selected');
-            }
-        });
-        syncFilterPills();
+        syncFilterModalFromState();
     } else if (path === '/' || path === '/index.html') {
         if (urlParams.get('category')) {
             mode = 'category';
             query = urlParams.get('category');
             const matched = TYPES.find(t => t.slug === query);
-            title = matched ? matched.name : query;
+            title = matched ? cleanLabelText(matched.name) : query;
             shouldReplaceUrl = true;
         } else if (urlParams.get('genre')) {
             mode = 'genre';
             query = urlParams.get('genre');
             const matched = GENRES.find(t => t.slug === query);
-            title = matched ? `Thể Loại: ${matched.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}` : query;
+            title = matched ? `Thể Loại: ${cleanLabelText(matched.name)}` : query;
             shouldReplaceUrl = true;
         } else if (urlParams.get('country')) {
             mode = 'country';
             query = urlParams.get('country');
             const matched = COUNTRIES.find(t => t.slug === query);
-            title = matched ? `Quốc Gia: ${matched.name.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()}` : query;
+            title = matched ? `Quốc Gia: ${cleanLabelText(matched.name)}` : query;
             shouldReplaceUrl = true;
         } else if (urlParams.get('search')) {
             mode = 'search';
@@ -976,18 +1088,26 @@ function handleInitialLoad() {
         replaceCurrentURL(mode, query, page);
     }
 
-    document.querySelectorAll('.nav-item, .genre-pill').forEach(b => b.classList.remove('active'));
-    if (mode === 'category') {
-        document.querySelectorAll(`.nav-item[data-slug="${CSS.escape(query)}"], #typesScroll .genre-pill[data-slug="${CSS.escape(query)}"]`).forEach(el => el.classList.add('active'));
-    } else if (mode === 'genre') {
-        document.querySelectorAll(`#genresScroll .genre-pill[data-slug="${CSS.escape(query)}"]`).forEach(el => el.classList.add('active'));
-    } else if (mode === 'country') {
-        document.querySelectorAll(`#countriesScroll .genre-pill[data-slug="${CSS.escape(query)}"]`).forEach(el => el.classList.add('active'));
-    }
-
     setMode(mode, query, title, isMulti, page);
 }
 
-window.addEventListener('popstate', handleInitialLoad);
-handleInitialLoad();
-setTimeout(dismissInitialSkeleton, 3500);
+function initAppDom() {
+    initSmartHeader();
+    initBackToTop();
+    initSearch((query) => {
+        setMode('search', query, `Kết quả tìm kiếm: "${query}"`);
+    });
+    renderContinueWatching();
+    makeDraggable(document.querySelector('.interest-section .movie-images-track'));
+    makeDraggable(document.querySelector('.quick-chips-bar'));
+    initFilterModal();
+    bindNavigationLinks();
+    window.addEventListener('popstate', handleInitialLoad);
+    handleInitialLoad();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAppDom, { once: true });
+} else {
+    initAppDom();
+}

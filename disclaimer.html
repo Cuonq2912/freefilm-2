@@ -3,8 +3,10 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b0b0f">
     <title>Tuyên Bố Miễn Trừ Trách Nhiệm - FreeFilm</title>
     <meta name="description"
         content="Tuyên bố miễn trừ trách nhiệm và chính sách bảo mật của FreeFilm. Thông tin về nguồn dữ liệu, bản quyền và quy trình DMCA.">
@@ -15,17 +17,20 @@
     <meta property="og:image" content="https://freefilm.pp.ua/assets/logos/og-image.webp">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:url" content="https://freefilm.pp.ua/disclaimer.html">
-    <link rel="canonical" href="https://freefilm.pp.ua/disclaimer.html" />
+    <meta property="og:url" content="https://freefilm.pp.ua/disclaimer">
+    <link rel="canonical" href="https://freefilm.pp.ua/disclaimer">
     <link rel="icon" type="image/webp" href="/assets/logos/icon.webp">
-    <link rel="preload" href="/assets/font/Nunito-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="apple-touch-icon" href="/assets/logos/icon.webp">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="preload" href="/assets/font/Nunito-Variable-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/font/Nunito-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/style.min.css">
     <script src="/js/components.min.js" defer></script>
 </head>
 
 <body>
     <app-header></app-header>
-    <main class="legal-container">
+    <main id="mainContent" class="legal-container">
         <div class="legal-panel">
             <h1 class="legal-title">Tuyên bố miễn trừ trách nhiệm</h1>
             <div class="legal-date">Cập nhật ngày 06 tháng 06 năm 2026</div>
@@ -43,7 +48,7 @@
                 <p>FreeFilm hoạt động thuần túy như một giải pháp xử lý giao diện trình diễn mặt trước. Toàn bộ dữ liệu
                     phân tích và hiển thị công khai trên website bao gồm: tên phim, hình ảnh poster, thông tin nhân
                     sự/diễn viên, điểm số đánh giá và các liên kết phát truyền thông đều được hệ thống tự động đồng bộ,
-                    thu thập từ các giao diện lập trình ứng dụng công khai của các bên thứ ba trên mạng mạng lưới
+                    thu thập từ các giao diện lập trình ứng dụng công khai của các bên thứ ba trên mạng lưới
                     Internet toàn cầu.</p>
                 <p>Hệ thống máy chủ lưu trữ nền tảng của FreeFilm <strong>KHÔNG</strong> thực hiện lưu tệp,
                     <strong>KHÔNG</strong> sao chép nội dung, và <strong>KHÔNG</strong> tự ý đăng tải bất kỳ tệp tin đa
@@ -85,21 +90,18 @@
                     <li><strong>Dữ liệu kỹ thuật:</strong> Hệ thống có thể ghi nhận tự động các thông tin kỹ thuật cơ
                         bản như địa chỉ IP, loại trình duyệt, thời gian truy cập nhằm mục đích tối ưu hóa hiệu suất
                         website và ngăn chặn các hành vi tấn công, spam hệ thống.</li>
-                    <li><strong>Cookie và theo dõi:</strong> FreeFilm có sử dụng cookie để lưu trữ trạng thái người dùng
-                        (ví dụ: phim đang xem dở). Ngoài ra, các đối tác cung cấp dịch vụ quảng cáo bên thứ ba có thể
-                        đặt cookie hoặc sử dụng các công nghệ theo dõi tương tự để hiển thị quảng cáo phù hợp với sở
-                        thích của bạn dựa trên hành vi duyệt web.</li>
+                    <li><strong>Cookie và theo dõi:</strong> FreeFilm sử dụng bộ nhớ trình duyệt để lưu trạng thái xem
+                        dở và danh sách yêu thích cục bộ. Ngoài ra, các đối tác cung cấp dịch vụ quảng cáo bên thứ ba có
+                        thể đặt cookie hoặc sử dụng các công nghệ theo dõi tương tự trong khung cô lập.</li>
                     <li><strong>Quyền lựa chọn:</strong> Bạn có quyền thiết lập trình duyệt để từ chối cookie, tuy nhiên
                         điều này có thể làm ảnh hưởng đến một số tính năng hiển thị hoặc trải nghiệm của website.</li>
                     <li><strong>Tài khoản và dữ liệu đồng bộ:</strong> Nếu bạn đăng nhập bằng Google (qua Firebase
                         Authentication), FreeFilm nhận tên hiển thị, email và ảnh đại diện từ tài khoản Google của bạn.
-                        Danh sách phim yêu thích và lịch sử xem (tên phim, tập, thời điểm xem) được lưu trên Google
-                        Firebase (Cloud Firestore) gắn với tài khoản của bạn và chỉ tài khoản đó đọc được. Khi chưa đăng
-                        nhập, thông tin xem dở chỉ lưu trong bộ nhớ trình duyệt (localStorage) trên thiết bị của bạn và
-                        được xóa khi bạn đăng xuất.</li>
-                    <li><strong>Xóa dữ liệu:</strong> Bạn có thể xóa lịch sử xem tại trang Hồ sơ, bỏ yêu thích từng phim
-                        bằng biểu tượng trái tim. Nếu muốn xóa hoàn toàn dữ liệu gắn với tài khoản, hãy gửi yêu cầu tới
-                        <a href="mailto:contact@freefilm.pp.ua">contact@freefilm.pp.ua</a>.</li>
+                        Danh sách phim yêu thích và lịch sử xem (tên phim, tập, thời điểm xem, tiến độ phát) được lưu
+                        trên Google Firebase (Cloud Firestore) gắn với tài khoản của bạn và chỉ tài khoản đó đọc được.</li>
+                    <li><strong>Xóa dữ liệu:</strong> Bạn có thể xóa từng phim hoặc toàn bộ lịch sử xem tại trang Hồ sơ,
+                        bỏ yêu thích từng phim bằng biểu tượng trái tim. Nếu muốn xóa hoàn toàn dữ liệu gắn với tài
+                        khoản, hãy gửi yêu cầu tới <a href="mailto:contact@freefilm.pp.ua">contact@freefilm.pp.ua</a>.</li>
                     <li><strong>Bảo mật thông tin:</strong> Chúng tôi cam kết không chủ động bán hoặc tiết lộ thông tin
                         cá nhân của người dùng cho bên thứ ba ngoài các đối tác cung cấp dịch vụ kỹ thuật và quảng cáo
                         cần thiết để duy trì hoạt động của trang web.</li>
@@ -131,12 +133,12 @@
         <div class="ads-responsive-container">
             <div class="ads-pc">
                 <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
                     scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
             <div class="ads-mobile">
                 <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
                     scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
         </div>
@@ -144,9 +146,9 @@
     <app-footer></app-footer>
     <script type="module" src="/js/auth.min.js"></script>
     <iframe class="ad-sandbox-frame ad-sandbox-pop" allowtransparency="true" data-ad-src="/ads/pop.html" width="360" height="140"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
         scrolling="no" referrerpolicy="strict-origin-when-cross-origin" aria-hidden="true" tabindex="-1"
-        title="Ad Network"></iframe>
+        title="Quảng cáo"></iframe>
 </body>
 
 </html>

@@ -2,96 +2,96 @@ export const API_BASE = 'https://phimapi.com';
 export const SITE_ORIGIN = 'https://freefilm.pp.ua';
 export const fetchOptions = { method: 'GET', headers: { accept: 'application/json' } };
 export const SORTS = [
-    { name: '🕒 Thời gian cập nhật', slug: 'modified.time' },
-    { name: '📅 Thời gian đăng', slug: '_id' },
-    { name: '🗓️ Năm sản xuất', slug: 'year' }
+    { name: 'Thời gian cập nhật', slug: 'modified.time' },
+    { name: 'Thời gian đăng', slug: '_id' },
+    { name: 'Năm sản xuất', slug: 'year' }
 ];
 export const SORT_TYPES = [
-    { name: '⬇️ Mới nhất', slug: 'desc' },
-    { name: '⬆️ Cũ nhất', slug: 'asc' }
+    { name: 'Mới nhất', slug: 'desc' },
+    { name: 'Cũ nhất', slug: 'asc' }
 ];
 export const LANGS = [
-    { name: '🇻🇳 Vietsub', slug: 'vietsub' },
-    { name: '🎙️ Thuyết minh', slug: 'thuyet-minh' },
-    { name: '🗣️ Lồng tiếng', slug: 'long-tieng' }
+    { name: 'Vietsub', slug: 'vietsub' },
+    { name: 'Thuyết minh', slug: 'thuyet-minh' },
+    { name: 'Lồng tiếng', slug: 'long-tieng' }
 ];
 export const GENRES = [
-    { name: '🕵️ Bí Ẩn', slug: 'bi-an' },
-    { name: '🔫 Chiến Tranh', slug: 'chien-tranh' },
-    { name: '🎭 Chính Kịch', slug: 'chinh-kich' },
-    { name: '🌙 Cổ Trang', slug: 'co-trang' },
-    { name: '👨‍👩‍👧 Gia Đình', slug: 'gia-dinh' },
-    { name: '😂 Hài Hước', slug: 'hai-huoc' },
-    { name: '⚔️ Hành Động', slug: 'hanh-dong' },
-    { name: '🚓 Hình Sự', slug: 'hinh-su' },
-    { name: '🏫 Học Đường', slug: 'hoc-duong' },
-    { name: '🔬 Khoa Học', slug: 'khoa-hoc' },
-    { name: '👻 Kinh Dị', slug: 'kinh-di' },
-    { name: '🎩 Kinh Điển', slug: 'kinh-dien' },
-    { name: '📜 Lịch Sử', slug: 'lich-su' },
-    { name: '🤠 Miền Tây', slug: 'mien-tay' },
-    { name: '🔞 Phim 18+', slug: 'phim-18' },
-    { name: '⏱️ Phim Ngắn', slug: 'phim-ngan' },
-    { name: '🧭 Phiêu Lưu', slug: 'phieu-luu' },
-    { name: '🐉 Thần Thoại', slug: 'than-thoai' },
-    { name: '⚽ Thể Thao', slug: 'the-thao' },
-    { name: '👼 Trẻ Em', slug: 'tre-em' },
-    { name: '🎥 Tài Liệu', slug: 'tai-lieu' },
-    { name: '⭐ Tâm Lý', slug: 'tam-ly' },
-    { name: '❤️ Tình Cảm', slug: 'tinh-cam' },
-    { name: '🛸 Viễn Tưởng', slug: 'vien-tuong' },
-    { name: '🥋 Võ Thuật', slug: 'vo-thuat' },
-    { name: '🎵 Âm Nhạc', slug: 'am-nhac' }
+    { name: 'Bí Ẩn', slug: 'bi-an' },
+    { name: 'Chiến Tranh', slug: 'chien-tranh' },
+    { name: 'Chính Kịch', slug: 'chinh-kich' },
+    { name: 'Cổ Trang', slug: 'co-trang' },
+    { name: 'Gia Đình', slug: 'gia-dinh' },
+    { name: 'Hài Hước', slug: 'hai-huoc' },
+    { name: 'Hành Động', slug: 'hanh-dong' },
+    { name: 'Hình Sự', slug: 'hinh-su' },
+    { name: 'Học Đường', slug: 'hoc-duong' },
+    { name: 'Khoa Học', slug: 'khoa-hoc' },
+    { name: 'Kinh Dị', slug: 'kinh-di' },
+    { name: 'Kinh Điển', slug: 'kinh-dien' },
+    { name: 'Lịch Sử', slug: 'lich-su' },
+    { name: 'Miền Tây', slug: 'mien-tay' },
+    { name: 'Phim 18+', slug: 'phim-18' },
+    { name: 'Phim Ngắn', slug: 'phim-ngan' },
+    { name: 'Phiêu Lưu', slug: 'phieu-luu' },
+    { name: 'Thần Thoại', slug: 'than-thoai' },
+    { name: 'Thể Thao', slug: 'the-thao' },
+    { name: 'Trẻ Em', slug: 'tre-em' },
+    { name: 'Tài Liệu', slug: 'tai-lieu' },
+    { name: 'Tâm Lý', slug: 'tam-ly' },
+    { name: 'Tình Cảm', slug: 'tinh-cam' },
+    { name: 'Viễn Tưởng', slug: 'vien-tuong' },
+    { name: 'Võ Thuật', slug: 'vo-thuat' },
+    { name: 'Âm Nhạc', slug: 'am-nhac' }
 ];
 export const COUNTRIES = [
-    { name: '🇬🇧 Anh', slug: 'anh' },
-    { name: '🇵🇱 Ba Lan', slug: 'ba-lan' },
-    { name: '🇧🇷 Brazil', slug: 'brazil' },
-    { name: '🇵🇹 Bồ Đào Nha', slug: 'bo-dao-nha' },
-    { name: '🇨🇦 Canada', slug: 'canada' },
-    { name: '🌍 Châu Phi', slug: 'chau-phi' },
-    { name: '🇳🇱 Hà Lan', slug: 'ha-lan' },
-    { name: '🇰🇷 Hàn Quốc', slug: 'han-quoc' },
-    { name: '🇭🇰 Hồng Kông', slug: 'hong-kong' },
-    { name: '🇮🇩 Indonesia', slug: 'indonesia' },
-    { name: '🇲🇾 Malaysia', slug: 'malaysia' },
-    { name: '🇲🇽 Mexico', slug: 'mexico' },
-    { name: '🇳🇴 Na Uy', slug: 'na-uy' },
-    { name: '🇿🇦 Nam Phi', slug: 'nam-phi' },
-    { name: '🇷🇺 Nga', slug: 'nga' },
-    { name: '🇯🇵 Nhật Bản', slug: 'nhat-ban' },
-    { name: '🇵🇭 Philippines', slug: 'philippines' },
-    { name: '🇫🇷 Pháp', slug: 'phap' },
-    { name: '🏳️ Quốc Gia Khác', slug: 'quoc-gia-khac' },
-    { name: '🇹🇭 Thái Lan', slug: 'thai-lan' },
-    { name: '🇹🇷 Thổ Nhĩ Kỳ', slug: 'tho-nhi-ky' },
-    { name: '🇨🇭 Thụy Sĩ', slug: 'thuy-si' },
-    { name: '🇸🇪 Thụy Điển', slug: 'thuy-dien' },
-    { name: '🇨🇳 Trung Quốc', slug: 'trung-quoc' },
-    { name: '🇪🇸 Tây Ban Nha', slug: 'tay-ban-nha' },
-    { name: '🇦🇪 UAE', slug: 'uae' },
-    { name: '🇺🇦 Ukraina', slug: 'ukraina' },
-    { name: '🇻🇳 Việt Nam', slug: 'viet-nam' },
-    { name: '🇺🇸 Âu Mỹ', slug: 'au-my' },
-    { name: '🇦🇺 Úc', slug: 'uc' },
-    { name: '🇮🇹 Ý', slug: 'y' },
-    { name: '🇩🇰 Đan Mạch', slug: 'dan-mach' },
-    { name: '🇹🇼 Đài Loan', slug: 'dai-loan' },
-    { name: '🇩🇪 Đức', slug: 'duc' },
-    { name: '🇸🇦 Ả Rập Xê Út', slug: 'a-rap-xe-ut' },
-    { name: '🇮🇳 Ấn Độ', slug: 'an-do' }
+    { name: 'Anh', slug: 'anh' },
+    { name: 'Ba Lan', slug: 'ba-lan' },
+    { name: 'Brazil', slug: 'brazil' },
+    { name: 'Bồ Đào Nha', slug: 'bo-dao-nha' },
+    { name: 'Canada', slug: 'canada' },
+    { name: 'Châu Phi', slug: 'chau-phi' },
+    { name: 'Hà Lan', slug: 'ha-lan' },
+    { name: 'Hàn Quốc', slug: 'han-quoc' },
+    { name: 'Hồng Kông', slug: 'hong-kong' },
+    { name: 'Indonesia', slug: 'indonesia' },
+    { name: 'Malaysia', slug: 'malaysia' },
+    { name: 'Mexico', slug: 'mexico' },
+    { name: 'Na Uy', slug: 'na-uy' },
+    { name: 'Nam Phi', slug: 'nam-phi' },
+    { name: 'Nga', slug: 'nga' },
+    { name: 'Nhật Bản', slug: 'nhat-ban' },
+    { name: 'Philippines', slug: 'philippines' },
+    { name: 'Pháp', slug: 'phap' },
+    { name: 'Quốc Gia Khác', slug: 'quoc-gia-khac' },
+    { name: 'Thái Lan', slug: 'thai-lan' },
+    { name: 'Thổ Nhĩ Kỳ', slug: 'tho-nhi-ky' },
+    { name: 'Thụy Sĩ', slug: 'thuy-si' },
+    { name: 'Thụy Điển', slug: 'thuy-dien' },
+    { name: 'Trung Quốc', slug: 'trung-quoc' },
+    { name: 'Tây Ban Nha', slug: 'tay-ban-nha' },
+    { name: 'UAE', slug: 'uae' },
+    { name: 'Ukraina', slug: 'ukraina' },
+    { name: 'Việt Nam', slug: 'viet-nam' },
+    { name: 'Âu Mỹ', slug: 'au-my' },
+    { name: 'Úc', slug: 'uc' },
+    { name: 'Ý', slug: 'y' },
+    { name: 'Đan Mạch', slug: 'dan-mach' },
+    { name: 'Đài Loan', slug: 'dai-loan' },
+    { name: 'Đức', slug: 'duc' },
+    { name: 'Ả Rập Xê Út', slug: 'a-rap-xe-ut' },
+    { name: 'Ấn Độ', slug: 'an-do' }
 ];
 export const TYPES = [
-    { name: '🔥 Phim Mới', slug: 'phim-moi', mode: 'category' },
-    { name: '📺 Phim Bộ', slug: 'phim-bo', mode: 'category' },
-    { name: '🎞️ Phim Lẻ', slug: 'phim-le', mode: 'category' },
-    { name: '🎭 Shows', slug: 'tv-shows', mode: 'category' },
-    { name: '🧸 Hoạt Hình', slug: 'hoat-hinh', mode: 'category' },
-    { name: '🇻🇳 Phim Vietsub', slug: 'phim-vietsub', mode: 'category' },
-    { name: '🎙️ Phim Thuyết Minh', slug: 'phim-thuyet-minh', mode: 'category' },
-    { name: '🗣️ Phim Lồng Tiếng', slug: 'phim-long-tieng', mode: 'category' },
-    { name: '👥 Subteam', slug: 'subteam', mode: 'category' },
-    { name: '🎟️ Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
+    { name: 'Phim Mới', slug: 'phim-moi', mode: 'category' },
+    { name: 'Phim Bộ', slug: 'phim-bo', mode: 'category' },
+    { name: 'Phim Lẻ', slug: 'phim-le', mode: 'category' },
+    { name: 'TV Shows', slug: 'tv-shows', mode: 'category' },
+    { name: 'Hoạt Hình', slug: 'hoat-hinh', mode: 'category' },
+    { name: 'Phim Vietsub', slug: 'phim-vietsub', mode: 'category' },
+    { name: 'Phim Thuyết Minh', slug: 'phim-thuyet-minh', mode: 'category' },
+    { name: 'Phim Lồng Tiếng', slug: 'phim-long-tieng', mode: 'category' },
+    { name: 'Subteam', slug: 'subteam', mode: 'category' },
+    { name: 'Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
 ];
 const CURRENT_YEAR = new Date().getFullYear();
 export const YEARS = Array.from({ length: CURRENT_YEAR - 1970 + 1 }, (_, i) => {
@@ -106,14 +106,79 @@ export const VALID_SORTS = new Set(SORTS.map(s => s.slug));
 export const VALID_SORT_TYPES = new Set(SORT_TYPES.map(s => s.slug));
 export const VALID_LANGS = new Set(LANGS.map(l => l.slug));
 
-export const SEARCH_DEBOUNCE = 400;
-export const HERO_INTERVAL = 5000;
+export const SEARCH_DEBOUNCE = 350;
+export const HERO_INTERVAL = 6000;
 export const EP_CHUNK_SIZE = 50;
-export const WSRV_PARAMS = '&w=190&h=285&q=80';
+export const WSRV_PARAMS = '&w=320&h=480&fit=cover&q=80';
 export const API_CACHE_TTL = 5 * 60 * 1000;
 
 export const STORAGE_LAST_WATCHED = 'ff_last_watched';
 export const STORAGE_HISTORY_PREFIX = 'ff_history_';
+export const STORAGE_LOCAL_HISTORY_LIST = 'ff_local_history_list';
+export const STORAGE_LOCAL_FAVS = 'ff_local_favs';
+export const STORAGE_FAVS_CACHE_PREFIX = 'ff_favs_cache_';
+export const STORAGE_RECENT_SEARCHES = 'ff_recent_searches';
+export const STORAGE_PREFERRED_AUDIO = 'ff_preferred_audio';
+export const STORAGE_PREFERRED_SERVER = 'ff_preferred_server';
+export const STORAGE_WATCHED_GENRES = 'ff_watched_genres';
+
+let activeAuthUser = null;
+export function getActiveUser() {
+    return activeAuthUser;
+}
+export function setActiveUser(user) {
+    activeAuthUser = user || null;
+}
+
+export function escapeHTML(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+export function cleanLabelText(name) {
+    return String(name || '').replace(/[^a-zA-ZÀ-ỹ0-9\s+-]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+export function stripDiacritics(str) {
+    return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase()
+        .trim();
+}
+
+export function isSafeHttpsUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    try {
+        return new URL(rawUrl).protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
+export function getSafeAvatarUrl(rawUrl) {
+    return isSafeHttpsUrl(rawUrl) ? new URL(rawUrl).href : '/assets/logos/icon.webp';
+}
+
+export function getMovieTypeLabel(movie) {
+    if (!movie || typeof movie !== 'object') return 'Phim Bộ';
+    const rawType = String(movie.type || '').toLowerCase();
+    if (rawType === 'hoathinh' || rawType === 'hoat-hinh') return 'Hoạt Hình';
+    if (rawType === 'tvshows' || rawType === 'tv-shows') return 'TV Shows';
+    if (rawType === 'single') return 'Phim Lẻ';
+    if (rawType === 'series') return 'Phim Bộ';
+    if (Array.isArray(movie.category) && movie.category.some(c => c?.slug === 'hoat-hinh')) {
+        return 'Hoạt Hình';
+    }
+    if (movie.tmdb && movie.tmdb.type === 'movie') return 'Phim Lẻ';
+    return 'Phim Bộ';
+}
 
 export function sanitizeCdnDomain(domain, fallback = 'https://phimimg.com') {
     if (!domain || typeof domain !== 'string') return fallback;
@@ -176,15 +241,27 @@ export function resolveThumbUrl(thumbUrl, imgDomain = 'https://phimimg.com') {
 }
 
 export function buildProxiedThumbUrl(rawThumbUrl, imgDomain, wsrvParams = WSRV_PARAMS) {
-    let resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
+    const resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
     if (!resolvedUrl) return '';
-    try {
-        const parsed = new URL(resolvedUrl);
-        if (parsed.hostname.endsWith('phimimg.com') || parsed.hostname.endsWith('phimapi.com')) {
-            return parsed.href;
-        }
-    } catch {
-        return '';
-    }
+    if (resolvedUrl.startsWith('https://wsrv.nl/')) return resolvedUrl;
     return `https://wsrv.nl/?url=${encodeURIComponent(resolvedUrl)}&output=webp${wsrvParams}`;
+}
+
+export function buildPosterSrcset(rawThumbUrl, imgDomain) {
+    const resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
+    if (!resolvedUrl || resolvedUrl.startsWith('https://wsrv.nl/')) return '';
+    const encoded = encodeURIComponent(resolvedUrl);
+    return [
+        `https://wsrv.nl/?url=${encoded}&w=200&h=300&fit=cover&output=webp&q=78 200w`,
+        `https://wsrv.nl/?url=${encoded}&w=400&h=600&fit=cover&output=webp&q=80 400w`,
+        `https://wsrv.nl/?url=${encoded}&w=600&h=900&fit=cover&output=webp&q=82 600w`
+    ].join(', ');
+}
+
+export function buildBackdropUrl(rawThumbUrl, imgDomain, width = 1280) {
+    const resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
+    if (!resolvedUrl) return '';
+    if (resolvedUrl.startsWith('https://wsrv.nl/')) return resolvedUrl;
+    const height = Math.round(width * 9 / 16);
+    return `https://wsrv.nl/?url=${encodeURIComponent(resolvedUrl)}&w=${width}&h=${height}&fit=cover&output=webp&q=80`;
 }

@@ -3,8 +3,10 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b0b0f">
     <title>Liên Hệ - FreeFilm</title>
     <meta name="description"
         content="Liên hệ với ban quản trị FreeFilm qua email hoặc fanpage chính thức. Chúng tôi luôn sẵn sàng lắng nghe phản hồi của bạn.">
@@ -15,17 +17,20 @@
     <meta property="og:image" content="https://freefilm.pp.ua/assets/logos/og-image.webp">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:url" content="https://freefilm.pp.ua/contact.html">
+    <meta property="og:url" content="https://freefilm.pp.ua/contact">
     <link rel="icon" type="image/webp" href="/assets/logos/icon.webp">
-    <link rel="canonical" href="https://freefilm.pp.ua/contact.html" />
-    <link rel="preload" href="/assets/font/Nunito-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="apple-touch-icon" href="/assets/logos/icon.webp">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="canonical" href="https://freefilm.pp.ua/contact">
+    <link rel="preload" href="/assets/font/Nunito-Variable-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/font/Nunito-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/style.min.css">
     <script src="/js/components.min.js" defer></script>
 </head>
 
 <body>
     <app-header></app-header>
-    <main class="legal-container">
+    <main id="mainContent" class="legal-container">
         <div class="legal-panel">
             <h1 class="legal-title">Liên Hệ Với Chúng Tôi</h1>
             <div class="legal-date">Chúng tôi luôn sẵn sàng lắng nghe bạn</div>
@@ -37,7 +42,7 @@
             <div class="contact-grid">
                 <a href="mailto:contact@freefilm.pp.ua" class="contact-card">
                     <div class="contact-icon">
-                        <img src="/assets/icons/mail.svg" width="24" height="24" alt="Email" class="btn-icon">
+                        <img src="/assets/icons/mail.svg" width="24" height="24" alt="" class="btn-icon">
                     </div>
                     <div class="contact-info">
                         <span class="contact-label">Hộp thư điện tử (Email)</span>
@@ -47,7 +52,7 @@
                 <a href="https://facebook.com/freefilm.pp.ua" target="_blank" rel="noopener noreferrer"
                     class="contact-card">
                     <div class="contact-icon">
-                        <img src="/assets/icons/contact_page.svg" width="24" height="24" alt="Fanpage" class="btn-icon">
+                        <img src="/assets/icons/contact_page.svg" width="24" height="24" alt="" class="btn-icon">
                     </div>
                     <div class="contact-info">
                         <span class="contact-label">Fanpage Chính Thức</span>
@@ -59,12 +64,12 @@
         <div class="ads-responsive-container">
             <div class="ads-pc">
                 <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
                     scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
             <div class="ads-mobile">
                 <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
                     scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
             </div>
         </div>
@@ -72,9 +77,9 @@
     <app-footer></app-footer>
     <script type="module" src="/js/auth.min.js"></script>
     <iframe class="ad-sandbox-frame ad-sandbox-pop" allowtransparency="true" data-ad-src="/ads/pop.html" width="360" height="140"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
         scrolling="no" referrerpolicy="strict-origin-when-cross-origin" aria-hidden="true" tabindex="-1"
-        title="Ad Network"></iframe>
+        title="Quảng cáo"></iframe>
 </body>
 
 </html>
