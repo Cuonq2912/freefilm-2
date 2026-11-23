@@ -108,14 +108,14 @@ class AppHeader extends HTMLElement {
                         <img src="/assets/logos/logo.webp" alt="FreeFilm" width="649" height="88">
                     </a>
                     <div class="nav-pill" id="navPill">
-                        <nav class="nav-links" id="navLinks" aria-label="Danh mục phim">
+                        <nav class="nav-links" aria-label="Danh mục phim">
                             <a href="/danh-sach/phim-bo" class="nav-item" data-mode="category" data-slug="phim-bo">Phim Bộ</a>
                             <a href="/danh-sach/phim-le" class="nav-item" data-mode="category" data-slug="phim-le">Phim Lẻ</a>
                             <a href="/danh-sach/hoat-hinh" class="nav-item" data-mode="category" data-slug="hoat-hinh">Hoạt Hình</a>
                             <a href="/quoc-gia/viet-nam" class="nav-item" data-mode="country" data-slug="viet-nam">Phim Việt</a>
                             <button type="button" class="nav-item nav-explore-btn" id="exploreMenuBtn" aria-expanded="false" aria-controls="exploreMegaMenu">Khám phá</button>
                         </nav>
-                        <div class="search-box" id="searchBox">
+                        <div class="search-box">
                             <input type="text" id="searchInput" placeholder="Tìm phim, diễn viên..." autocomplete="off"
                                 role="combobox" aria-expanded="false" aria-autocomplete="list"
                                 aria-controls="liveSearchResults" aria-label="Tìm kiếm phim">

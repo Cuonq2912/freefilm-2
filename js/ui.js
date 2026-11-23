@@ -31,8 +31,8 @@ let userFavorites = new Set();
 
 export function hasFavorite(slug) { return userFavorites.has(slug); }
 export function addFavorite(slug) { userFavorites.add(slug); }
-export function removeFavorite(slug) { userFavorites.delete(slug); }
-export function clearFavorites() { userFavorites.clear(); }
+function removeFavorite(slug) { userFavorites.delete(slug); }
+function clearFavorites() { userFavorites.clear(); }
 
 export function readLocalFavoritesMap() {
     try {
@@ -63,7 +63,7 @@ function readCachedCloudFavorites(uid) {
     return null;
 }
 
-export function writeCachedCloudFavorites(uid) {
+function writeCachedCloudFavorites(uid) {
     if (!uid) return;
     try {
         localStorage.setItem(`${STORAGE_FAVS_CACHE_PREFIX}${uid}`, JSON.stringify({
@@ -1470,7 +1470,7 @@ export function initSearch(onEnterCallback) {
 }
 
 let lazyObserver = null;
-export function initLazyLoad() {
+function initLazyLoad() {
     if (!lazyObserver) {
         lazyObserver = new IntersectionObserver((entries, observer) => {
             entries.forEach(entry => {

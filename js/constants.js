@@ -115,7 +115,7 @@ export const VALID_LANGS = new Set(LANGS.map(l => l.slug));
 export const SEARCH_DEBOUNCE = 350;
 export const HERO_INTERVAL = 6000;
 export const EP_CHUNK_SIZE = 50;
-export const WSRV_PARAMS = '&w=320&h=480&fit=cover&q=80';
+const WSRV_PARAMS = '&w=320&h=480&fit=cover&q=80';
 export const API_CACHE_TTL = 5 * 60 * 1000;
 
 export const STORAGE_LAST_WATCHED = 'ff_last_watched';
