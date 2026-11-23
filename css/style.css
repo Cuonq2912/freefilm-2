@@ -815,6 +815,7 @@ body {
     transition: opacity 0.65s ease-in-out, visibility 0.65s ease-in-out;
     color: inherit;
     pointer-events: none;
+    contain: paint;
 }
 
 .hero-slide.prev-slide {
@@ -822,6 +823,7 @@ body {
     visibility: visible;
     z-index: 1;
     pointer-events: none;
+    will-change: opacity;
 }
 
 .hero-slide.active {
@@ -829,6 +831,7 @@ body {
     visibility: visible;
     z-index: 2;
     pointer-events: auto;
+    will-change: opacity;
 }
 
 .hero-bg-container {
@@ -846,13 +849,26 @@ body {
     height: 100%;
     object-fit: cover;
     object-position: center 25%;
-    filter: brightness(0.62);
     transform: scale(1.03);
     transition: transform 6s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .hero-slide.active .hero-bg-image {
     transform: scale(1.08);
+    will-change: transform;
+}
+
+.hero-slide.prev-slide .hero-bg-image,
+.hero-slide:not(.active):not(.prev-slide) .hero-bg-image {
+    transition: none;
+}
+
+.hero-slide.prev-slide .hero-bg-image {
+    transform: scale(1.08);
+}
+
+.hero-slide:not(.active):not(.prev-slide) .hero-bg-image {
+    transform: scale(1.03);
 }
 
 .hero-overlay {
@@ -867,7 +883,8 @@ body {
         linear-gradient(0deg,
             rgba(11, 11, 15, 0.95) 0%,
             rgba(11, 11, 15, 0.3) 40%,
-            rgba(11, 11, 15, 0) 70%);
+            rgba(11, 11, 15, 0) 70%),
+        linear-gradient(rgba(11, 11, 15, 0.38), rgba(11, 11, 15, 0.38));
     pointer-events: none;
 }
 
