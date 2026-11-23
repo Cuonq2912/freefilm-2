@@ -672,8 +672,6 @@ body {
     font-weight: 800;
     margin-bottom: 0;
     color: var(--text-color);
-    border-left: 3px solid var(--text-color);
-    padding-left: 12px;
     letter-spacing: -0.02em;
     line-height: 1.25;
     display: inline-flex;
@@ -685,6 +683,74 @@ body {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
+}
+
+.section-header h2::before {
+    content: none;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    margin-right: 10px;
+    background-color: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+.cw-section .section-header h2::before,
+.home-rail-section[data-rail-id="personalized"] .section-header h2::before,
+.home-rail-section[data-rail-id="series"] .section-header h2::before,
+.home-rail-section[data-rail-id="single"] .section-header h2::before,
+.home-rail-section[data-rail-id="vietnam"] .section-header h2::before,
+.home-rail-section[data-rail-id="korea"] .section-header h2::before,
+.interest-section .section-header h2::before,
+.movies-section .section-header h2::before {
+    content: '';
+}
+
+.cw-section .section-header h2::before {
+    -webkit-mask-image: url('../assets/icons/history.svg');
+    mask-image: url('../assets/icons/history.svg');
+}
+
+.home-rail-section[data-rail-id="personalized"] .section-header h2::before {
+    -webkit-mask-image: url('../assets/icons/star.svg');
+    mask-image: url('../assets/icons/star.svg');
+}
+
+.home-rail-section[data-rail-id="series"] .section-header h2::before {
+    -webkit-mask-image: url('../assets/icons/local_fire_department.svg');
+    mask-image: url('../assets/icons/local_fire_department.svg');
+}
+
+.home-rail-section[data-rail-id="single"] .section-header h2::before {
+    -webkit-mask-image: url('../assets/icons/video.svg');
+    mask-image: url('../assets/icons/video.svg');
+}
+
+.home-rail-section[data-rail-id="vietnam"] .section-header h2::before,
+.home-rail-section[data-rail-id="korea"] .section-header h2::before {
+    -webkit-mask-image: url('../assets/icons/public.svg');
+    mask-image: url('../assets/icons/public.svg');
+}
+
+.interest-section .section-header h2::before {
+    -webkit-mask-image: url('../assets/icons/category.svg');
+    mask-image: url('../assets/icons/category.svg');
+}
+
+.movies-section .section-header h2::before {
+    -webkit-mask-image: url('../assets/icons/calendar_today.svg');
+    mask-image: url('../assets/icons/calendar_today.svg');
+}
+
+.section-header h2 .section-title-icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 10px;
 }
 
 .section-more-link {
@@ -1134,6 +1200,9 @@ body {
 
 .cw-card {
     flex: 0 0 268px;
+    width: 268px;
+    min-width: 0;
+    max-width: 268px;
     scroll-snap-align: start;
     text-decoration: none;
     color: var(--text-color);
@@ -1297,7 +1366,15 @@ body {
 
 .rail-card {
     flex: 0 0 192px;
+    width: 192px;
+    min-width: 0;
+    max-width: 192px;
     scroll-snap-align: start;
+}
+
+.movie-card-media,
+.movie-card-body {
+    min-width: 0;
 }
 
 .rail-arrow {
@@ -1567,7 +1644,7 @@ body {
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    min-height: 40px;
+    min-height: 2.7em;
 }
 
 .movie-origin-title {
@@ -2256,11 +2333,15 @@ body {
     font-weight: 800;
     color: var(--text-color);
     margin-bottom: 18px;
-    border-left: 3px solid var(--text-color);
-    padding-left: 12px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+}
+
+.section-heading .section-title-icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 0;
 }
 
 .glass-panel {
@@ -3627,10 +3708,14 @@ summary:focus-visible,
 
     .cw-card {
         flex: 0 0 220px;
+        width: 220px;
+        max-width: 220px;
     }
 
     .rail-card {
         flex: 0 0 152px;
+        width: 152px;
+        max-width: 152px;
     }
 
     .rail-mount {
@@ -3649,7 +3734,7 @@ summary:focus-visible,
 
     .movie-title {
         font-size: 14px;
-        min-height: 36px;
+        min-height: 2.7em;
     }
 
     .ads-pc {
