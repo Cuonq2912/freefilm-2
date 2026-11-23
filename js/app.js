@@ -54,12 +54,24 @@ function syncFilterPills() {
     });
 }
 
+const RECENT_YEAR_COUNT = 16;
+const FILTER_TYPE_SLUGS = ['phim-bo', 'phim-le', 'hoat-hinh', 'tv-shows', 'phim-chieu-rap'];
+
+function syncYearOlderSelect() {
+    const select = document.getElementById('modalYearOlder');
+    if (!select) return;
+    const selectedSlug = AppState.selectedFilters.year?.slug || '';
+    const isOlder = YEARS.slice(RECENT_YEAR_COUNT).some(y => y.slug === selectedSlug);
+    select.value = isOlder ? selectedSlug : '';
+}
+
 function syncFilterModalFromState() {
     document.querySelectorAll('#filterModal .genre-pill').forEach(pill => {
         const slug = pill.dataset.slug;
         const groupId = pill.parentElement?.id || '';
         let isSelected = false;
-        if (groupId === 'modalSorts') isSelected = AppState.selectedFilters.sort?.slug === slug;
+        if (groupId === 'modalTypes') isSelected = AppState.selectedFilters.type?.slug === slug;
+        else if (groupId === 'modalSorts') isSelected = AppState.selectedFilters.sort?.slug === slug;
         else if (groupId === 'modalSortTypes') isSelected = AppState.selectedFilters.sort_type?.slug === slug;
         else if (groupId === 'modalLangs') isSelected = AppState.selectedFilters.lang?.slug === slug;
         else if (groupId === 'modalGenres') isSelected = AppState.selectedFilters.genre.some(g => g.slug === slug);
@@ -67,6 +79,7 @@ function syncFilterModalFromState() {
         else if (groupId === 'modalYears') isSelected = AppState.selectedFilters.year?.slug === slug;
         pill.classList.toggle('selected', isSelected);
     });
+    syncYearOlderSelect();
     syncFilterPills();
 }
 
@@ -629,6 +642,7 @@ function createPills(dataArray, containerId, filterKey, isMulti = false) {
                     AppState.selectedFilters[filterKey] = { slug: item.slug, name: cleanLabelText(item.name) };
                 }
             }
+            if (filterKey === 'year') syncYearOlderSelect();
             syncFilterPills();
         });
         container.appendChild(pill);
@@ -669,7 +683,7 @@ function initFilterModal() {
     let lastFocusedEl = null;
 
     const getFocusableElements = () => Array.from(
-        modal.querySelectorAll('button:not([disabled]), input:not([disabled]), summary, [tabindex="0"]')
+        modal.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex="0"]')
     ).filter(el => el.offsetParent !== null);
 
     const openModal = () => {
@@ -724,12 +738,33 @@ function initFilterModal() {
         }
     });
 
+    createPills(TYPES.filter(t => FILTER_TYPE_SLUGS.includes(t.slug)), 'modalTypes', 'type', false);
     createPills(SORTS, 'modalSorts', 'sort', false);
     createPills(SORT_TYPES, 'modalSortTypes', 'sort_type', false);
     createPills(LANGS, 'modalLangs', 'lang', false);
     createPills(GENRES, 'modalGenres', 'genre', true);
     createPills(COUNTRIES, 'modalCountries', 'country', true);
-    createPills(YEARS, 'modalYears', 'year', false);
+    createPills(YEARS.slice(0, RECENT_YEAR_COUNT), 'modalYears', 'year', false);
+
+    const yearOlderSelect = document.getElementById('modalYearOlder');
+    if (yearOlderSelect) {
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = `Chọn năm (${YEARS[YEARS.length - 1].slug} – ${YEARS[RECENT_YEAR_COUNT].slug})`;
+        yearOlderSelect.appendChild(placeholder);
+        YEARS.slice(RECENT_YEAR_COUNT).forEach(y => {
+            const opt = document.createElement('option');
+            opt.value = y.slug;
+            opt.textContent = y.name;
+            yearOlderSelect.appendChild(opt);
+        });
+        yearOlderSelect.addEventListener('change', () => {
+            const slug = yearOlderSelect.value;
+            document.querySelectorAll('#modalYears .genre-pill').forEach(p => p.classList.remove('selected'));
+            AppState.selectedFilters.year = slug ? { slug, name: slug } : null;
+            syncFilterPills();
+        });
+    }
     syncFilterPills();
 
     if (filterSearchInput) {

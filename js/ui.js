@@ -425,11 +425,14 @@ function createMovieCardElement(movie, options = {}) {
     const card = document.createElement('article');
     card.className = isRail ? 'movie-card rail-card' : 'movie-card';
 
-    const rawScore = parseFloat(movie.tmdb?.vote_average || 0);
+    const tmdbScore = parseFloat(movie.tmdb?.vote_average || 0);
+    const imdbScore = parseFloat(movie.imdb?.vote_average || 0);
+    const rawScore = tmdbScore > 0 ? tmdbScore : imdbScore;
     const hasScore = rawScore > 0;
-    const displayScore = hasScore ? rawScore.toFixed(1) : '';
+    const displayScore = hasScore ? rawScore.toFixed(1) : 'N/A';
     const typeText = getMovieTypeLabel(movie);
     const yearStr = movie.year ? String(movie.year) : '';
+    const countryStr = Array.isArray(movie.country) && movie.country[0]?.name ? String(movie.country[0].name) : '';
     const primaryBadge = movie.episode_current || movie.quality || '';
 
     const isFav = hasFavorite(movie.slug);
@@ -447,15 +450,18 @@ function createMovieCardElement(movie, options = {}) {
     const encodedSlug = encodeURIComponent(movie.slug || '');
     const safeSlugAttr = escapeHTML(movie.slug || '');
 
-    const subMetaParts = [typeText];
+    const subMetaParts = [];
     if (yearStr) subMetaParts.push(yearStr);
+    if (countryStr) subMetaParts.push(countryStr);
+    if (subMetaParts.length === 0) subMetaParts.push(typeText);
 
     card.innerHTML = `
         <div class="movie-card-media">
             <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem phim ${safeName}">
                 <div class="thumb-wrapper">
                     <img data-src="${safeThumb}"${srcsetAttr}${origAttr} data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">
-                    ${hasScore ? `<span class="movie-score-pill"><img src="/assets/icons/star.svg" width="12" height="12" alt="" class="score-icon">${displayScore}</span>` : ''}
+                    <span class="movie-score-pill${hasScore ? '' : ' is-empty'}"><img src="/assets/icons/star.svg" width="12" height="12" alt="" class="score-icon">${displayScore}</span>
+                    <span class="movie-type-badge">${escapeHTML(typeText)}</span>
                     ${primaryBadge ? `<span class="movie-ep-badge">${escapeHTML(primaryBadge)}</span>` : ''}
                 </div>
             </a>
@@ -580,8 +586,8 @@ export function destroyHero() {
     const heroGrid = document.getElementById('heroGrid');
     if (heroGrid) {
         heroGrid.onkeydown = null;
-        heroGrid.onmouseenter = null;
-        heroGrid.onmouseleave = null;
+        heroGrid.onpointerenter = null;
+        heroGrid.onpointerleave = null;
         heroGrid.onfocusin = null;
         heroGrid.onfocusout = null;
         heroGrid.innerHTML = '';
@@ -745,8 +751,8 @@ export function renderHero(movies, containerId) {
     const reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     let userPaused = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
     let hoverPaused = false;
+    let focusPaused = false;
     let currentIndex = 0;
-    let isTransitioning = false;
     let transitionTimeout = null;
 
     const pauseBtn = document.createElement('button');
@@ -799,15 +805,17 @@ export function renderHero(movies, containerId) {
     const dots = controlsWrap.querySelectorAll('.hero-dot');
 
     function goToSlide(index) {
-        if (index === currentIndex || !slides[index] || isTransitioning) return;
+        if (index === currentIndex || !slides[index]) return;
         if (activeToken !== heroRenderToken) return;
 
-        isTransitioning = true;
         const prevIndex = currentIndex;
         const prevSlide = slides[prevIndex];
         const nextSlideEl = slides[index];
 
-        slides.forEach(s => s.classList.remove('prev-slide'));
+        slides.forEach(s => {
+            if (s !== prevSlide && s !== nextSlideEl) s.classList.remove('prev-slide');
+        });
+        nextSlideEl.classList.remove('prev-slide');
 
         if (prevSlide) {
             prevSlide.classList.add('prev-slide');
@@ -830,8 +838,7 @@ export function renderHero(movies, containerId) {
 
         if (transitionTimeout) clearTimeout(transitionTimeout);
         transitionTimeout = setTimeout(() => {
-            if (prevSlide) prevSlide.classList.remove('prev-slide');
-            isTransitioning = false;
+            slides.forEach(s => s.classList.remove('prev-slide'));
         }, 700);
     }
 
@@ -845,7 +852,7 @@ export function renderHero(movies, containerId) {
             clearInterval(heroInterval);
             heroInterval = null;
         }
-        if (userPaused || hoverPaused || document.hidden) return;
+        if (userPaused || hoverPaused || focusPaused || document.hidden) return;
         heroInterval = setInterval(nextSlide, HERO_INTERVAL);
     }
 
@@ -859,6 +866,19 @@ export function renderHero(movies, containerId) {
 
     function resumeFromHover() {
         hoverPaused = false;
+        resetInterval();
+    }
+
+    function pauseOnFocus() {
+        focusPaused = true;
+        if (heroInterval) {
+            clearInterval(heroInterval);
+            heroInterval = null;
+        }
+    }
+
+    function resumeFromFocus() {
+        focusPaused = false;
         resetInterval();
     }
 
@@ -899,14 +919,14 @@ export function renderHero(movies, containerId) {
 
     heroObserver = new IntersectionObserver((entries) => {
         if (entries[0] && entries[0].isIntersecting) {
-            resetInterval();
+            if (!heroInterval) resetInterval();
         } else {
             if (heroInterval) {
                 clearInterval(heroInterval);
                 heroInterval = null;
             }
         }
-    });
+    }, { threshold: 0.15 });
     if (heroSection) {
         heroObserver.observe(heroSection);
     }
@@ -914,10 +934,31 @@ export function renderHero(movies, containerId) {
     heroGrid.setAttribute('tabindex', '0');
     heroGrid.setAttribute('aria-roledescription', 'carousel');
     heroGrid.setAttribute('aria-label', 'Phim nổi bật');
-    heroGrid.onmouseenter = pauseOnHover;
-    heroGrid.onmouseleave = resumeFromHover;
-    heroGrid.onfocusin = pauseOnHover;
-    heroGrid.onfocusout = resumeFromHover;
+    heroGrid.onpointerenter = (e) => {
+        if (e.pointerType === 'mouse') pauseOnHover();
+    };
+    heroGrid.onpointerleave = (e) => {
+        if (e.pointerType === 'mouse') resumeFromHover();
+    };
+    heroGrid.onfocusin = (e) => {
+        if (e.target && e.target.matches && e.target.matches(':focus-visible')) pauseOnFocus();
+    };
+    heroGrid.onfocusout = (e) => {
+        if (!e.relatedTarget || !heroGrid.contains(e.relatedTarget)) resumeFromFocus();
+    };
+
+    const warmHeroImages = () => {
+        if (activeToken !== heroRenderToken) return;
+        heroGrid.querySelectorAll('.hero-slide img').forEach(img => {
+            img.loading = 'eager';
+            if (typeof img.decode === 'function') img.decode().catch(() => { });
+        });
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(warmHeroImages, { timeout: 2500 });
+    } else {
+        setTimeout(warmHeroImages, 1200);
+    }
     heroGrid.onkeydown = (e) => {
         if (e.key === 'ArrowRight') {
             e.preventDefault();
