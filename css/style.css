@@ -1231,6 +1231,24 @@ body {
     transform: scale(1.05);
 }
 
+.cw-card-img[src$="icon.webp"] {
+    object-fit: contain;
+    padding: 12%;
+    background: var(--surface-2);
+}
+
+.movie-thumb[src$="icon.webp"],
+.hero-poster-img[src$="icon.webp"] {
+    object-fit: contain;
+    padding: 24%;
+    background: var(--surface-2);
+}
+
+.hero-bg-image[src$="icon.webp"] {
+    object-fit: contain;
+    opacity: 0.25;
+}
+
 .cw-card-overlay {
     position: absolute;
     inset: 0;
