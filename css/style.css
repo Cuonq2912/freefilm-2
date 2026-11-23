@@ -1729,7 +1729,7 @@ body {
 }
 
 .interest-section {
-    margin: 24px 0 36px 0;
+    margin: 0 0 34px 0;
 }
 
 .interest-track {
@@ -1737,6 +1737,7 @@ body {
 }
 
 .interest-card {
+    position: relative;
     flex: 0 0 210px;
     height: 98px;
     border-radius: var(--radius-md);
@@ -1755,6 +1756,22 @@ body {
     transform: translateY(-3px);
     border-color: rgba(255, 255, 255, 0.42);
     background: linear-gradient(135deg, var(--surface-3) 0%, var(--surface-2) 100%);
+}
+
+.interest-icon {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 26px;
+    height: 26px;
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s var(--ease);
+}
+
+.interest-card:hover .interest-icon {
+    opacity: 1;
+    transform: scale(1.1);
 }
 
 .interest-kicker {
