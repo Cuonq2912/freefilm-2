@@ -38,29 +38,6 @@
     <app-header></app-header>
     <div id="watchBackdrop" class="watch-backdrop-bg" aria-hidden="true"></div>
     <main id="mainContent" class="watch-container">
-        <section id="playerStage" class="player-stage is-hidden" aria-label="Trình phát phim">
-            <div class="player-wrapper">
-                <video id="myPlayer" controls playsinline></video>
-                <div class="iframe-fallback">Đang chuẩn bị trình phát phim...</div>
-                <iframe id="iframePlayer" title="Trình phát phim nhúng" allowfullscreen scrolling="no"
-                    sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
-                <div id="nextUpOverlay" class="plyr-nextup-card is-hidden" role="dialog" aria-label="Chuyển tập tiếp theo">
-                    <div class="nextup-kicker">Tập tiếp theo</div>
-                    <div id="nextUpTitle" class="nextup-title"></div>
-                    <div id="nextUpCountdown" class="nextup-countdown"></div>
-                    <div class="nextup-actions">
-                        <button type="button" id="btnNextUpNow" class="btn-play nextup-btn-now">Phát ngay</button>
-                        <button type="button" id="btnNextUpCancel" class="page-btn nextup-btn-cancel">Hủy</button>
-                    </div>
-                </div>
-            </div>
-            <div class="controls-bar">
-                <button type="button" class="control-btn" id="btnPrevEp"><img src="/assets/icons/skip_previous.svg" width="20" height="20" alt="" class="btn-icon"> <span>Tập trước</span></button>
-                <button type="button" class="control-btn" id="btnNextEp"><img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> <span>Tập sau</span></button>
-                <button type="button" class="control-btn" id="btnReportBroken"><img src="/assets/icons/warning.svg" width="18" height="18" alt="" class="btn-icon"> <span>Báo lỗi</span></button>
-                <button type="button" class="control-btn" id="btnCollapsePlayer"><img src="/assets/icons/close.svg" width="18" height="18" alt="" class="btn-icon"> <span>Đóng trình phát</span></button>
-            </div>
-        </section>
         <section id="movieDetailHero" class="glass-panel info-layout watch-detail-hero" aria-label="Thông tin phim">
             <div class="info-poster">
                 <img id="movieDetailThumb" src="/assets/logos/icon.webp" data-fallback="1" width="250" height="375" alt="Poster Phim">
@@ -92,6 +69,29 @@
                     <summary class="movie-extra-summary">Chi tiết sản xuất</summary>
                     <div class="movie-meta-info" id="movieMetaInfo"></div>
                 </details>
+            </div>
+        </section>
+        <section id="playerStage" class="player-stage is-hidden" aria-label="Trình phát phim">
+            <div class="player-wrapper">
+                <video id="myPlayer" controls playsinline></video>
+                <div class="iframe-fallback">Đang chuẩn bị trình phát phim...</div>
+                <iframe id="iframePlayer" title="Trình phát phim nhúng" allowfullscreen scrolling="no"
+                    sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
+                <div id="nextUpOverlay" class="plyr-nextup-card is-hidden" role="dialog" aria-label="Chuyển tập tiếp theo">
+                    <div class="nextup-kicker">Tập tiếp theo</div>
+                    <div id="nextUpTitle" class="nextup-title"></div>
+                    <div id="nextUpCountdown" class="nextup-countdown"></div>
+                    <div class="nextup-actions">
+                        <button type="button" id="btnNextUpNow" class="btn-play nextup-btn-now">Phát ngay</button>
+                        <button type="button" id="btnNextUpCancel" class="page-btn nextup-btn-cancel">Hủy</button>
+                    </div>
+                </div>
+            </div>
+            <div class="controls-bar">
+                <button type="button" class="control-btn" id="btnPrevEp"><img src="/assets/icons/skip_previous.svg" width="20" height="20" alt="" class="btn-icon"> <span>Tập trước</span></button>
+                <button type="button" class="control-btn" id="btnNextEp"><img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> <span>Tập sau</span></button>
+                <button type="button" class="control-btn" id="btnReportBroken"><img src="/assets/icons/warning.svg" width="18" height="18" alt="" class="btn-icon"> <span>Báo lỗi</span></button>
+                <button type="button" class="control-btn" id="btnCollapsePlayer"><img src="/assets/icons/close.svg" width="18" height="18" alt="" class="btn-icon"> <span>Đóng trình phát</span></button>
             </div>
         </section>
         <section class="glass-panel" aria-label="Danh sách tập phim">

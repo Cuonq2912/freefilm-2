@@ -131,7 +131,7 @@ class AppHeader extends HTMLElement {
                     </div>
                     <div class="header-right">
                         <div class="user-auth-section">
-                            <button type="button" id="btnLogin" class="${loginClass}">
+                            <button type="button" id="btnLogin" class="${loginClass}" aria-label="Đăng nhập" title="Đăng nhập">
                                 <img src="/assets/icons/login.svg" width="16" height="16" alt="" class="btn-icon">
                                 <span>Đăng nhập</span>
                             </button>

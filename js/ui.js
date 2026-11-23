@@ -641,7 +641,9 @@ export function renderHero(movies, containerId) {
     const syncPauseBtn = () => {
         pauseBtn.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
         pauseBtn.setAttribute('aria-label', userPaused ? 'Tiếp tục chuyển slide tự động' : 'Tạm dừng chuyển slide tự động');
-        pauseBtn.textContent = userPaused ? '▶' : '❚❚';
+        pauseBtn.innerHTML = userPaused
+            ? '<img src="/assets/icons/play_arrow.svg" width="18" height="18" alt="" class="btn-icon">'
+            : '<img src="/assets/icons/pause.svg" width="18" height="18" alt="" class="btn-icon">';
     };
     syncPauseBtn();
     pauseBtn.addEventListener('click', (e) => {

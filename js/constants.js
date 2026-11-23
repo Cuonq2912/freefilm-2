@@ -200,7 +200,9 @@ export function sanitizeCdnDomain(domain, fallback = 'https://phimimg.com') {
 
 export function safeCssUrl(rawUrl) {
     if (!rawUrl) return '';
-    return encodeURI(String(rawUrl)).replace(/['"()\\]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).toUpperCase());
+    return encodeURI(String(rawUrl))
+        .replace(/%25([0-9A-Fa-f]{2})/g, '%$1')
+        .replace(/['"()\\]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).toUpperCase());
 }
 
 export function resolveThumbUrl(thumbUrl, imgDomain = 'https://phimimg.com') {
