@@ -425,11 +425,14 @@ function createMovieCardElement(movie, options = {}) {
     const card = document.createElement('article');
     card.className = isRail ? 'movie-card rail-card' : 'movie-card';
 
-    const rawScore = parseFloat(movie.tmdb?.vote_average || 0);
+    const tmdbScore = parseFloat(movie.tmdb?.vote_average || 0);
+    const imdbScore = parseFloat(movie.imdb?.vote_average || 0);
+    const rawScore = tmdbScore > 0 ? tmdbScore : imdbScore;
     const hasScore = rawScore > 0;
-    const displayScore = hasScore ? rawScore.toFixed(1) : '';
+    const displayScore = hasScore ? rawScore.toFixed(1) : 'N/A';
     const typeText = getMovieTypeLabel(movie);
     const yearStr = movie.year ? String(movie.year) : '';
+    const countryStr = Array.isArray(movie.country) && movie.country[0]?.name ? String(movie.country[0].name) : '';
     const primaryBadge = movie.episode_current || movie.quality || '';
 
     const isFav = hasFavorite(movie.slug);
@@ -447,15 +450,18 @@ function createMovieCardElement(movie, options = {}) {
     const encodedSlug = encodeURIComponent(movie.slug || '');
     const safeSlugAttr = escapeHTML(movie.slug || '');
 
-    const subMetaParts = [typeText];
+    const subMetaParts = [];
     if (yearStr) subMetaParts.push(yearStr);
+    if (countryStr) subMetaParts.push(countryStr);
+    if (subMetaParts.length === 0) subMetaParts.push(typeText);
 
     card.innerHTML = `
         <div class="movie-card-media">
             <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem phim ${safeName}">
                 <div class="thumb-wrapper">
                     <img data-src="${safeThumb}"${srcsetAttr}${origAttr} data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">
-                    ${hasScore ? `<span class="movie-score-pill"><img src="/assets/icons/star.svg" width="12" height="12" alt="" class="score-icon">${displayScore}</span>` : ''}
+                    <span class="movie-score-pill${hasScore ? '' : ' is-empty'}"><img src="/assets/icons/star.svg" width="12" height="12" alt="" class="score-icon">${displayScore}</span>
+                    <span class="movie-type-badge">${escapeHTML(typeText)}</span>
                     ${primaryBadge ? `<span class="movie-ep-badge">${escapeHTML(primaryBadge)}</span>` : ''}
                 </div>
             </a>
