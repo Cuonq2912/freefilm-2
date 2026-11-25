@@ -359,6 +359,30 @@ const btnPrevEp = document.getElementById('btnPrevEp');
 const btnNextEp = document.getElementById('btnNextEp');
 const btnReportBroken = document.getElementById('btnReportBroken');
 
+function syncNextEpisodeButton() {
+    let btn = document.getElementById('plyrNextBtnOverlay');
+    const overlay = document.getElementById('nextUpOverlay');
+    const nextUpVisible = Boolean(overlay) && !overlay.classList.contains('is-hidden');
+    const hasNext = Array.isArray(currentEpList) && currentEpList.length > 1 && currentEpIndex < currentEpList.length - 1;
+    if (!hasNext || nextUpVisible) {
+        if (btn) btn.style.display = 'none';
+        return;
+    }
+    if (!btn) {
+        const plyrContainer = document.querySelector('.plyr');
+        if (!plyrContainer) return;
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'plyrNextBtnOverlay';
+        btn.className = 'plyr-next-btn';
+        btn.setAttribute('aria-label', 'Chuyển sang tập tiếp theo');
+        btn.innerHTML = '<img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> <span>Chuyển Tập</span>';
+        btn.addEventListener('click', () => { if (btnNextEp) btnNextEp.click(); });
+        plyrContainer.appendChild(btn);
+    }
+    btn.style.display = 'inline-flex';
+}
+
 function hideNextUpOverlay() {
     if (nextUpTimer) {
         clearInterval(nextUpTimer);
@@ -369,6 +393,7 @@ function hideNextUpOverlay() {
         overlay.classList.add('is-hidden');
         overlay.classList.remove('is-counting');
     }
+    syncNextEpisodeButton();
 }
 
 function showNextUpCountdown() {
@@ -392,6 +417,7 @@ function showNextUpCountdown() {
     overlay.classList.remove('is-hidden', 'is-counting');
     void overlay.offsetWidth;
     overlay.classList.add('is-counting');
+    syncNextEpisodeButton();
 
     const playNextNow = () => {
         hideNextUpOverlay();
@@ -754,8 +780,6 @@ function createPlyrInstance(videoElement, qualityOptions = [0]) {
     }
 
     const instance = new Plyr(videoElement, plyrOptions);
-    let cachedNextBtn = null;
-
     instance.on('ready', () => {
         const plyrContainer = document.querySelector('.plyr');
         if (plyrContainer && !document.querySelector('.plyr-logo')) {
@@ -765,6 +789,7 @@ function createPlyrInstance(videoElement, qualityOptions = [0]) {
             logoImg.className = 'plyr-logo';
             plyrContainer.appendChild(logoImg);
         }
+        syncNextEpisodeButton();
     });
 
     instance.on('pause', () => {
@@ -810,27 +835,6 @@ function createPlyrInstance(videoElement, qualityOptions = [0]) {
             }
         }
 
-        if (!currentEpList || currentEpList.length <= 1 || currentEpIndex >= currentEpList.length - 1) return;
-        const timeLeft = dur - cur;
-        if (!cachedNextBtn) cachedNextBtn = document.getElementById('plyrNextBtnOverlay');
-        if (dur > 120 && timeLeft <= 120 && timeLeft > 1) {
-            if (!cachedNextBtn) {
-                const plyrContainer = document.querySelector('.plyr');
-                if (plyrContainer) {
-                    cachedNextBtn = document.createElement('button');
-                    cachedNextBtn.type = 'button';
-                    cachedNextBtn.id = 'plyrNextBtnOverlay';
-                    cachedNextBtn.className = 'plyr-next-btn';
-                    cachedNextBtn.innerHTML = '<img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> Chuyển Tập';
-                    cachedNextBtn.addEventListener('click', () => { if (btnNextEp) btnNextEp.click(); });
-                    plyrContainer.appendChild(cachedNextBtn);
-                }
-            } else {
-                cachedNextBtn.style.display = 'inline-flex';
-            }
-        } else if (cachedNextBtn) {
-            cachedNextBtn.style.display = 'none';
-        }
     });
 
     return instance;
@@ -1179,13 +1183,11 @@ async function playVideo(index, options = {}) {
         activeMetadataCleanup = null;
     }
 
-    const nextBtnOverlay = document.getElementById('plyrNextBtnOverlay');
-    if (nextBtnOverlay) nextBtnOverlay.style.display = 'none';
-
     const savedProgress = readMovieProgress(slug);
     const resumeSeconds = (savedProgress && savedProgress.ep === index) ? savedProgress.t : 0;
 
     currentEpIndex = index;
+    syncNextEpisodeButton();
 
     const rangeDiv = document.getElementById('rangeSelector');
     if (rangeDiv && (!epSearchInput || !epSearchInput.value.trim())) {
