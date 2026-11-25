@@ -197,7 +197,7 @@ function updateSeoMeta(mode, query, page = 1, isNotFound = false) {
         pageTitle = 'Lọc Phim Theo Thể Loại & Quốc Gia | FreeFilm';
         description = 'Khám phá và lọc phim theo thể loại, quốc gia, năm phát hành và ngôn ngữ tại FreeFilm.';
         canonicalUrl = `${SITE_ORIGIN}/loc-phim`;
-        h1Text = 'Khám Phá & Lọc Phim';
+        h1Text = 'Bộ Lọc Phim';
         robots = 'noindex, follow';
         breadcrumbName = 'Lọc phim';
     }
