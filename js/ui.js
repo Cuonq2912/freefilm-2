@@ -570,8 +570,43 @@ export function renderMovieRail(movies, containerId, options = {}) {
     track.appendChild(frag);
 
     const scrollAmount = () => Math.max(track.clientWidth * 0.75, 280);
-    prevBtn.addEventListener('click', () => track.scrollBy({ left: -scrollAmount(), behavior: 'smooth' }));
-    nextBtn.addEventListener('click', () => track.scrollBy({ left: scrollAmount(), behavior: 'smooth' }));
+    let scrollRaf = 0;
+    const cancelScrollAnim = () => {
+        if (scrollRaf) {
+            cancelAnimationFrame(scrollRaf);
+            scrollRaf = 0;
+        }
+        track.style.scrollSnapType = '';
+    };
+    const animateScrollBy = (delta) => {
+        cancelScrollAnim();
+        const from = track.scrollLeft;
+        const max = track.scrollWidth - track.clientWidth;
+        const to = Math.max(0, Math.min(max, from + delta));
+        if (prefersReducedMotion.matches || to === from) {
+            track.scrollLeft = to;
+            return;
+        }
+        const duration = Math.min(700, 380 + Math.abs(to - from) * 0.35);
+        const startTime = performance.now();
+        track.style.scrollSnapType = 'none';
+        const step = (now) => {
+            const t = Math.min(1, (now - startTime) / duration);
+            const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            track.scrollLeft = from + (to - from) * eased;
+            if (t < 1) {
+                scrollRaf = requestAnimationFrame(step);
+            } else {
+                scrollRaf = 0;
+                track.style.scrollSnapType = '';
+            }
+        };
+        scrollRaf = requestAnimationFrame(step);
+    };
+    track.addEventListener('wheel', cancelScrollAnim, { passive: true });
+    track.addEventListener('pointerdown', cancelScrollAnim, { passive: true });
+    prevBtn.addEventListener('click', () => animateScrollBy(-scrollAmount()));
+    nextBtn.addEventListener('click', () => animateScrollBy(scrollAmount()));
 
     const updateArrows = () => {
         const atStart = track.scrollLeft <= 4;
