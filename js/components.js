@@ -152,8 +152,11 @@ class AppHeader extends HTMLElement {
                 const searchInput = document.getElementById('searchInput');
                 if (navPill) navPill.classList.add('searching');
                 if (searchInput) {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    setTimeout(() => searchInput.focus(), 120);
+                    const root = document.documentElement;
+                    root.style.scrollBehavior = 'auto';
+                    window.scrollTo(0, 0);
+                    root.style.scrollBehavior = '';
+                    requestAnimationFrame(() => searchInput.focus({ preventScroll: true }));
                 }
             });
         }

@@ -113,6 +113,37 @@ export function syncFavoriteButtonsForSlug(slug, isFav, animate = false) {
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+const REVEAL_SELECTOR = '.home-rail-section, .interest-section, .cw-section, .movies-section, .glass-panel, .profile-header, .profile-section-bar, .legal-panel, .contact-card, .main-footer';
+
+function initScrollReveal() {
+    if (prefersReducedMotion.matches || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+        });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 });
+    const bind = () => {
+        const viewportH = window.innerHeight;
+        document.querySelectorAll(REVEAL_SELECTOR).forEach(el => {
+            if (el.dataset.revealBound === '1') return;
+            el.dataset.revealBound = '1';
+            if (el.getBoundingClientRect().top < viewportH) return;
+            el.classList.add('reveal');
+            observer.observe(el);
+        });
+    };
+    bind();
+    setTimeout(bind, 1200);
+}
+
+if (document.readyState === 'complete') {
+    initScrollReveal();
+} else {
+    window.addEventListener('load', initScrollReveal, { once: true });
+}
+
 function playFavFeedback(btn, isFav) {
     if (prefersReducedMotion.matches || !btn.isConnected) return;
     btn.classList.remove('fav-pop');
@@ -529,8 +560,10 @@ export function renderMoviesGrid(movies, containerId) {
         return;
     }
     const frag = document.createDocumentFragment();
-    movies.forEach(movie => {
-        frag.appendChild(createMovieCardElement(movie, { isRail: false }));
+    movies.forEach((movie, index) => {
+        const card = createMovieCardElement(movie, { isRail: false });
+        card.style.setProperty('--i', Math.min(index, 11));
+        frag.appendChild(card);
     });
     movieGrid.appendChild(frag);
     bindFallbackImages(movieGrid);
@@ -564,8 +597,10 @@ export function renderMovieRail(movies, containerId, options = {}) {
     track.className = 'rail-track';
 
     const frag = document.createDocumentFragment();
-    movies.forEach(movie => {
-        frag.appendChild(createMovieCardElement(movie, { isRail: true, showType: options.showType !== false }));
+    movies.forEach((movie, index) => {
+        const card = createMovieCardElement(movie, { isRail: true, showType: options.showType !== false });
+        card.style.setProperty('--i', Math.min(index, 11));
+        frag.appendChild(card);
     });
     track.appendChild(frag);
 
