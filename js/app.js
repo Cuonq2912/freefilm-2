@@ -550,13 +550,6 @@ function bindNavigationLinks() {
         const link = e.target.closest('a[data-mode], .interest-card, .glass-header .logo[href="/"], .main-footer .logo[href="/"], .main-footer .links-col a[href="/"], .main-footer .links-col a[href^="/danh-sach/"], .main-footer .links-col a[href^="/quoc-gia/"], .mobile-nav-tab[data-mobile-tab="home"]');
         if (!link || !isPlainLeftClick(e)) return;
 
-        if (link.id === 'megaOpenFilterLink') {
-            e.preventDefault();
-            const openBtn = document.getElementById('openFilterBtn');
-            if (openBtn) openBtn.click();
-            return;
-        }
-
         if (link.classList.contains('interest-card')) {
             e.preventDefault();
             navigateSpaLink(link.dataset.type, link.dataset.slug, link.dataset.title);
@@ -1139,6 +1132,12 @@ function initAppDom() {
     bindNavigationLinks();
     window.addEventListener('popstate', handleInitialLoad);
     handleInitialLoad();
+    let shouldOpenFilter = false;
+    try {
+        shouldOpenFilter = sessionStorage.getItem('ff_open_filter') === '1';
+        sessionStorage.removeItem('ff_open_filter');
+    } catch { }
+    if (shouldOpenFilter) document.getElementById('openFilterBtn')?.click();
 }
 
 if (document.readyState === 'loading') {
