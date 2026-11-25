@@ -48,8 +48,38 @@
     --radius-md: 12px;
     --radius-pill: 9999px;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --btn-transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease), transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+    --btn-transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease), transform 0.25s var(--ease), box-shadow 0.25s var(--ease), scale 0.2s var(--ease);
+    --card-cols: 2;
+    --card-gap: 12px;
+    --card-row-gap: 22px;
+    --card-body-h: 118px;
     color-scheme: dark;
+}
+
+@media (min-width: 520px) {
+    :root {
+        --card-cols: 3;
+    }
+}
+
+@media (min-width: 700px) {
+    :root {
+        --card-cols: 4;
+        --card-gap: 16px;
+        --card-row-gap: 26px;
+    }
+}
+
+@media (min-width: 900px) {
+    :root {
+        --card-cols: 5;
+    }
+}
+
+@media (min-width: 1100px) {
+    :root {
+        --card-cols: 6;
+    }
 }
 
 *,
@@ -551,7 +581,7 @@ body {
     justify-content: center;
     align-items: center;
     cursor: pointer;
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.2s ease, border-color 0.2s ease, scale 0.2s var(--ease);
     margin-left: 8px;
     flex-shrink: 0;
 }
@@ -1114,7 +1144,7 @@ body {
     z-index: 10;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.25s ease, visibility 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+    transition: opacity 0.25s ease, visibility 0.25s ease, background-color 0.25s ease, transform 0.25s ease, scale 0.2s var(--ease);
 }
 
 .hero-grid:hover .hero-nav-btn,
@@ -1392,8 +1422,14 @@ body {
     position: relative;
 }
 
+.home-rail-section {
+    container-type: inline-size;
+    --card-w: calc((100cqw - (var(--card-cols) - 1) * var(--card-gap)) / var(--card-cols));
+}
+
 .rail-mount {
-    min-height: 406px;
+    min-height: calc(192px * 1.5 + var(--card-body-h));
+    min-height: calc(var(--card-w) * 1.5 + var(--card-body-h));
 }
 
 .rail-mount:has(.rail-empty, .error-state) {
@@ -1402,7 +1438,7 @@ body {
 
 .rail-track {
     display: flex;
-    gap: 16px;
+    gap: var(--card-gap);
     overflow-x: auto;
     scroll-snap-type: x proximity;
     padding: 10px 4px 18px 4px;
@@ -1416,8 +1452,9 @@ body {
 .rail-card {
     flex: 0 0 192px;
     width: 192px;
+    flex: 0 0 var(--card-w);
+    width: var(--card-w);
     min-width: 0;
-    max-width: 192px;
     scroll-snap-align: start;
 }
 
@@ -1442,7 +1479,7 @@ body {
     justify-content: center;
     cursor: pointer;
     opacity: 0;
-    transition: opacity 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    transition: opacity 0.2s ease, background-color 0.2s ease, transform 0.2s ease, scale 0.2s var(--ease);
 }
 
 .rail-wrapper:hover .rail-arrow:not(:disabled),
@@ -1474,8 +1511,9 @@ body {
 
 .rail-skeleton-row {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(var(--card-cols), minmax(0, 1fr));
+    gap: var(--card-gap);
+    padding: 10px 4px 18px 4px;
 }
 
 .rail-empty {
@@ -1486,8 +1524,8 @@ body {
 
 .movies-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 26px 18px;
+    grid-template-columns: repeat(var(--card-cols), minmax(0, 1fr));
+    gap: var(--card-row-gap) var(--card-gap);
 }
 
 .movie-card {
@@ -1669,7 +1707,7 @@ body {
     justify-content: center;
     border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow: var(--btn-shadow);
-    transition: opacity 0.2s ease, transform 0.2s var(--ease), background-color 0.2s ease;
+    transition: opacity 0.2s ease, transform 0.2s var(--ease), background-color 0.2s ease, scale 0.2s var(--ease);
 }
 
 .fav-badge:hover {
@@ -1701,7 +1739,7 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease, scale 0.2s var(--ease);
 }
 
 .history-remove-btn:hover {
@@ -2152,7 +2190,7 @@ body {
     opacity: 0;
     visibility: hidden;
     transform: translateY(16px);
-    transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s var(--ease), background-color 0.25s ease;
+    transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s var(--ease), background-color 0.25s ease, scale 0.2s var(--ease);
 }
 
 .back-to-top.show {
@@ -2977,9 +3015,9 @@ body {
 }
 
 .profile-container {
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
-    padding: calc(var(--header-h) + 28px) 20px 40px 20px;
+    padding: calc(var(--header-h) + 28px) 40px 40px 40px;
     min-height: 60vh;
 }
 
@@ -3237,7 +3275,7 @@ app-footer {
 }
 
 .footer-col ul li {
-    margin-bottom: 10px;
+    margin-bottom: 2px;
 }
 
 .footer-col ul li a {
@@ -3247,6 +3285,7 @@ app-footer {
     font-weight: 500;
     transition: color 0.2s ease, transform 0.2s ease;
     display: inline-block;
+    padding: 7px 0;
 }
 
 .footer-col ul li a:hover {
@@ -3523,8 +3562,8 @@ app-footer {
 
 .skel-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(var(--card-cols), minmax(0, 1fr));
+    gap: var(--card-gap);
 }
 
 .skel-card {
@@ -3627,12 +3666,6 @@ summary:focus-visible,
     outline: none;
 }
 
-@media (min-width: 1181px) {
-    .movies-grid {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-}
-
 @media (max-width: 899px) {
     .btn-login {
         width: 40px;
@@ -3680,19 +3713,14 @@ summary:focus-visible,
     }
 
     .main-container,
-    .watch-container {
+    .watch-container,
+    .profile-container {
         padding-left: 20px;
         padding-right: 20px;
     }
 
     .global-skeleton-overlay {
         padding: 18px 20px;
-    }
-
-    .movies-grid,
-    .skel-grid,
-    .rail-skeleton-row {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .hero-grid,
@@ -3844,11 +3872,6 @@ summary:focus-visible,
         height: 240px;
     }
 
-    .skel-grid,
-    .rail-skeleton-row {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .hero-slider,
     .hero-content {
         min-height: 250px;
@@ -3927,21 +3950,6 @@ summary:focus-visible,
         flex: 0 0 220px;
         width: 220px;
         max-width: 220px;
-    }
-
-    .rail-card {
-        flex: 0 0 152px;
-        width: 152px;
-        max-width: 152px;
-    }
-
-    .rail-mount {
-        min-height: 344px;
-    }
-
-    .movies-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px 10px;
     }
 
     .fav-badge {
@@ -4116,6 +4124,231 @@ summary:focus-visible,
 
     .movie-type-badge {
         right: 6px;
+    }
+}
+
+.btn-icon {
+    transition: transform 0.3s var(--ease), filter 0.25s ease;
+}
+
+.btn-play,
+.btn-login,
+.page-btn,
+.genre-pill,
+.search-chip,
+.control-btn,
+.nextup-btn-now,
+.nextup-btn-cancel,
+.error-state-btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-hero-fav,
+.btn-favorite {
+    position: relative;
+}
+
+.btn-ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.28;
+    transform: scale(0);
+    pointer-events: none;
+    animation: btn-ripple 0.6s var(--ease) forwards;
+}
+
+@keyframes btn-ripple {
+    to {
+        transform: scale(1);
+        opacity: 0;
+    }
+}
+
+.btn-play:active:not(:disabled),
+.btn-hero-fav:active,
+.btn-favorite:active:not(:disabled),
+.page-btn:active:not(:disabled),
+.ep-btn:active,
+.genre-pill:active,
+.search-chip:active,
+.control-btn:active,
+.nextup-btn-now:active,
+.nextup-btn-cancel:active,
+.error-state-btn:active,
+.search-toggle-btn:active,
+.close-modal-btn:active,
+.history-remove-btn:active,
+.fav-badge:active,
+.hero-nav-btn:active,
+.rail-arrow:active:not(:disabled),
+.back-to-top:active,
+.hero-dot:active,
+.hero-pause-btn:active,
+.section-more-link:active {
+    scale: 0.92;
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+    .hero-nav-btn:hover,
+    .rail-arrow:hover:not(:disabled),
+    .back-to-top.show:hover {
+        scale: 1.1;
+    }
+
+    .hero-play-btn:hover .btn-icon,
+    .btn-watch-primary:hover:not(:disabled) .btn-icon {
+        transform: translateX(3px) scale(1.14);
+    }
+
+    .btn-hero-fav:hover .btn-icon,
+    .btn-favorite:hover:not(:disabled) .btn-icon,
+    .fav-badge:hover .btn-icon {
+        transform: scale(1.2) rotate(-8deg);
+    }
+
+    .rail-arrow.prev:hover .btn-icon,
+    .hero-nav-btn.prev:hover .btn-icon {
+        transform: translateX(-2px);
+    }
+
+    .rail-arrow.next:hover .btn-icon,
+    .hero-nav-btn.next:hover .btn-icon {
+        transform: translateX(2px);
+    }
+
+    .page-btn:hover:not(:disabled) .btn-icon,
+    .error-state-btn:hover .btn-icon {
+        transform: rotate(-12deg) scale(1.1);
+    }
+
+    .search-toggle-btn:hover .btn-icon,
+    .user-profile-btn:hover .btn-icon {
+        transform: scale(1.12);
+    }
+}
+
+.hero-play-btn,
+.btn-watch-primary:not(:disabled) {
+    animation: cta-pulse 3.2s ease-in-out 1.2s infinite;
+}
+
+.hero-play-btn:hover,
+.hero-play-btn:active,
+.btn-watch-primary:hover,
+.btn-watch-primary:active {
+    animation: none;
+}
+
+@keyframes cta-pulse {
+
+    0%,
+    60% {
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.32);
+    }
+
+    100% {
+        box-shadow: 0 0 0 12px rgba(255, 255, 255, 0);
+    }
+}
+
+.fav-pop .btn-icon {
+    animation: heart-pop 0.65s var(--ease);
+}
+
+.fav-pop {
+    animation: fav-ring 0.6s ease-out;
+}
+
+@keyframes heart-pop {
+    0% {
+        transform: scale(1);
+    }
+
+    28% {
+        transform: scale(1.55) rotate(-14deg);
+    }
+
+    52% {
+        transform: scale(0.84) rotate(7deg);
+    }
+
+    76% {
+        transform: scale(1.14) rotate(-3deg);
+    }
+
+    100% {
+        transform: scale(1) rotate(0);
+    }
+}
+
+@keyframes fav-ring {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.55);
+    }
+
+    100% {
+        box-shadow: 0 0 0 14px rgba(255, 77, 109, 0);
+    }
+}
+
+.fav-burst {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 20;
+}
+
+.fav-burst i {
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ff4d6d;
+    opacity: 0;
+    animation: fav-spark 0.7s var(--ease) forwards;
+}
+
+.fav-burst i:nth-child(3n + 2) {
+    background: #ffd166;
+}
+
+.fav-burst i:nth-child(3n) {
+    background: #ff8fa3;
+    width: 5px;
+    height: 5px;
+}
+
+@keyframes fav-spark {
+    0% {
+        opacity: 1;
+        transform: rotate(var(--a)) translateY(-4px) scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: rotate(var(--a)) translateY(-34px) scale(0.3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .hero-play-btn,
+    .btn-watch-primary,
+    .fav-pop,
+    .fav-pop .btn-icon {
+        animation: none;
+    }
+
+    .btn-play:active:not(:disabled),
+    .btn-hero-fav:active,
+    .fav-badge:active {
+        scale: 1;
     }
 }
 

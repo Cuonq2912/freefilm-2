@@ -79,7 +79,7 @@ function hydrateInitialLocalFavorites() {
 }
 hydrateInitialLocalFavorites();
 
-export function syncFavoriteButtonsForSlug(slug, isFav) {
+export function syncFavoriteButtonsForSlug(slug, isFav, animate = false) {
     if (!slug) return;
     const escapedSlug = CSS.escape(slug);
     document.querySelectorAll(`.fav-badge[data-slug="${escapedSlug}"]`).forEach(btn => {
@@ -106,6 +106,33 @@ export function syncFavoriteButtonsForSlug(slug, isFav) {
             ? '<img src="/assets/icons/heart_minus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Bỏ thích</span>'
             : '<img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon"> <span>Thêm vào yêu thích</span>';
     }
+    if (animate) {
+        document.querySelectorAll(`.fav-badge[data-slug="${escapedSlug}"], .btn-hero-fav[data-slug="${escapedSlug}"], #btnFavorite[data-slug="${escapedSlug}"]`).forEach(btn => playFavFeedback(btn, isFav));
+    }
+}
+
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function playFavFeedback(btn, isFav) {
+    if (prefersReducedMotion.matches || !btn.isConnected) return;
+    btn.classList.remove('fav-pop');
+    void btn.offsetWidth;
+    btn.classList.add('fav-pop');
+    setTimeout(() => btn.classList.remove('fav-pop'), 700);
+    if (!isFav) return;
+    const icon = btn.querySelector('.btn-icon');
+    const burst = document.createElement('span');
+    burst.className = 'fav-burst';
+    burst.setAttribute('aria-hidden', 'true');
+    burst.style.left = `${icon ? icon.offsetLeft + icon.offsetWidth / 2 : btn.clientWidth / 2}px`;
+    burst.style.top = `${icon ? icon.offsetTop + icon.offsetHeight / 2 : btn.clientHeight / 2}px`;
+    for (let i = 0; i < 8; i++) {
+        const spark = document.createElement('i');
+        spark.style.setProperty('--a', `${i * 45}deg`);
+        burst.appendChild(spark);
+    }
+    btn.appendChild(burst);
+    setTimeout(() => burst.remove(), 800);
 }
 
 function syncAllFavoriteButtons() {
@@ -141,14 +168,14 @@ export async function toggleFavoriteMovie(slug, name, rawThumb) {
             delete localMap[slug];
             writeLocalFavoritesMap(localMap);
             removeFavorite(slug);
-            syncFavoriteButtonsForSlug(slug, false);
+            syncFavoriteButtonsForSlug(slug, false, true);
             showToast('Đã bỏ khỏi danh sách yêu thích', 'info');
             return false;
         }
         localMap[slug] = { name: cleanName, thumb, timestamp: Date.now() };
         writeLocalFavoritesMap(localMap);
         addFavorite(slug);
-        syncFavoriteButtonsForSlug(slug, true);
+        syncFavoriteButtonsForSlug(slug, true, true);
         showToast('Đã lưu vào Danh sách của tôi trên thiết bị này!', 'success');
         return true;
     }
@@ -160,14 +187,14 @@ export async function toggleFavoriteMovie(slug, name, rawThumb) {
             await deleteDoc(favRef);
             removeFavorite(slug);
             writeCachedCloudFavorites(user.uid);
-            syncFavoriteButtonsForSlug(slug, false);
+            syncFavoriteButtonsForSlug(slug, false, true);
             showToast('Đã bỏ khỏi danh sách yêu thích', 'info');
             return false;
         }
         await setDoc(favRef, { name: cleanName, thumb, timestamp: Date.now() });
         addFavorite(slug);
         writeCachedCloudFavorites(user.uid);
-        syncFavoriteButtonsForSlug(slug, true);
+        syncFavoriteButtonsForSlug(slug, true, true);
         showToast('Đã thêm vào danh sách yêu thích!', 'success');
         return true;
     } catch {
@@ -1694,6 +1721,24 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     target.click();
 });
+
+const RIPPLE_SELECTOR = '.btn-play, .btn-login, .page-btn, .genre-pill, .search-chip, .control-btn, .nextup-btn-now, .nextup-btn-cancel, .error-state-btn';
+
+document.addEventListener('pointerdown', (e) => {
+    if (prefersReducedMotion.matches || e.button > 0) return;
+    const btn = e.target.closest(RIPPLE_SELECTOR);
+    if (!btn || btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2;
+    const ripple = document.createElement('span');
+    ripple.className = 'btn-ripple';
+    ripple.setAttribute('aria-hidden', 'true');
+    ripple.style.width = ripple.style.height = `${size}px`;
+    ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 650);
+}, { passive: true });
 
 document.addEventListener('click', async (e) => {
     const favBtn = e.target.closest('.fav-badge');
