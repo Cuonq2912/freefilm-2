@@ -66,7 +66,7 @@ class AppHeader extends HTMLElement {
                             <a href="/danh-sach/phim-le" class="nav-item" data-mode="category" data-slug="phim-le">Phim Lẻ</a>
                             <a href="/danh-sach/hoat-hinh" class="nav-item" data-mode="category" data-slug="hoat-hinh">Hoạt Hình</a>
                             <a href="/quoc-gia/viet-nam" class="nav-item" data-mode="country" data-slug="viet-nam">Phim Việt</a>
-                            <button type="button" class="nav-item nav-filter-btn${isFilter ? ' active' : ''}" id="navFilterBtn" aria-haspopup="dialog">Bộ lọc</button>
+                            <button type="button" class="nav-item nav-filter-btn${isFilter ? ' active' : ''}" id="navFilterBtn" aria-haspopup="dialog">Bộ Lọc</button>
                         </nav>
                         <div class="search-box">
                             <input type="text" id="searchInput" placeholder="Tìm phim, diễn viên..." autocomplete="off"
@@ -107,7 +107,7 @@ class AppHeader extends HTMLElement {
                 </a>
                 <button type="button" class="mobile-nav-tab${isFilter ? ' active' : ''}" id="mobileFilterBtn" data-mobile-tab="filter">
                     <img src="/assets/icons/tune.svg" width="22" height="22" alt="" class="btn-icon">
-                    <span>Bộ lọc</span>
+                    <span>Bộ Lọc</span>
                 </button>
                 <button type="button" class="mobile-nav-tab" id="mobileSearchBtn" data-mobile-tab="search">
                     <img src="/assets/icons/search.svg" width="22" height="22" alt="" class="btn-icon">
