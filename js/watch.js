@@ -359,12 +359,17 @@ const btnPrevEp = document.getElementById('btnPrevEp');
 const btnNextEp = document.getElementById('btnNextEp');
 const btnReportBroken = document.getElementById('btnReportBroken');
 
+const NEXT_BUTTON_START_RATIO = 0.8;
+
 function syncNextEpisodeButton() {
     let btn = document.getElementById('plyrNextBtnOverlay');
     const overlay = document.getElementById('nextUpOverlay');
     const nextUpVisible = Boolean(overlay) && !overlay.classList.contains('is-hidden');
     const hasNext = Array.isArray(currentEpList) && currentEpList.length > 1 && currentEpIndex < currentEpList.length - 1;
-    if (!hasNext || nextUpVisible) {
+    const duration = player ? Number(player.duration) || 0 : 0;
+    const currentTime = player ? Number(player.currentTime) || 0 : 0;
+    const inFinalStretch = duration > 0 && currentTime / duration >= NEXT_BUTTON_START_RATIO;
+    if (!hasNext || nextUpVisible || !inFinalStretch) {
         if (btn) btn.style.display = 'none';
         return;
     }
@@ -835,6 +840,7 @@ function createPlyrInstance(videoElement, qualityOptions = [0]) {
             }
         }
 
+        syncNextEpisodeButton();
     });
 
     return instance;
