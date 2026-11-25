@@ -32,43 +32,6 @@ function getSafeAvatarUrl(rawUrl) {
     }
 }
 
-const MEGA_GENRES = [
-    ['hanh-dong', 'Hành Động'],
-    ['tinh-cam', 'Tình Cảm'],
-    ['co-trang', 'Cổ Trang'],
-    ['kinh-di', 'Kinh Dị'],
-    ['hai-huoc', 'Hài Hước'],
-    ['vien-tuong', 'Viễn Tưởng'],
-    ['tam-ly', 'Tâm Lý'],
-    ['bi-an', 'Bí Ẩn'],
-    ['hinh-su', 'Hình Sự'],
-    ['vo-thuat', 'Võ Thuật'],
-    ['hoc-duong', 'Học Đường'],
-    ['gia-dinh', 'Gia Đình']
-];
-
-const MEGA_COUNTRIES = [
-    ['viet-nam', 'Việt Nam'],
-    ['han-quoc', 'Hàn Quốc'],
-    ['trung-quoc', 'Trung Quốc'],
-    ['au-my', 'Âu Mỹ'],
-    ['nhat-ban', 'Nhật Bản'],
-    ['thai-lan', 'Thái Lan'],
-    ['hong-kong', 'Hồng Kông'],
-    ['dai-loan', 'Đài Loan'],
-    ['anh', 'Anh'],
-    ['an-do', 'Ấn Độ']
-];
-
-const MEGA_TYPES = [
-    ['phim-moi', 'Phim Mới'],
-    ['phim-chieu-rap', 'Chiếu Rạp'],
-    ['tv-shows', 'TV Shows'],
-    ['phim-vietsub', 'Vietsub'],
-    ['phim-thuyet-minh', 'Thuyết Minh'],
-    ['phim-long-tieng', 'Lồng Tiếng']
-];
-
 class AppHeader extends HTMLElement {
     connectedCallback() {
         let cachedUser = null;
@@ -85,20 +48,10 @@ class AppHeader extends HTMLElement {
             : 'User';
         const safeUserNameText = escapeComponentHTML(rawFirstName);
 
-        const genreLinksHtml = MEGA_GENRES.map(([slug, label]) =>
-            `<a href="/the-loai/${slug}" class="mega-link" data-mode="genre" data-slug="${slug}">${label}</a>`
-        ).join('');
-        const countryLinksHtml = MEGA_COUNTRIES.map(([slug, label]) =>
-            `<a href="/quoc-gia/${slug}" class="mega-link" data-mode="country" data-slug="${slug}">${label}</a>`
-        ).join('');
-        const typeLinksHtml = MEGA_TYPES.map(([slug, label]) =>
-            `<a href="/danh-sach/${slug}" class="mega-link" data-mode="category" data-slug="${slug}">${label}</a>`
-        ).join('');
-
         const pathname = window.location.pathname;
         const isHome = pathname === '/' || pathname === '/index.html';
         const isProfile = pathname.startsWith('/profile');
-        const isExplore = pathname === '/loc-phim' || pathname.startsWith('/the-loai/') || pathname.startsWith('/quoc-gia/');
+        const isFilter = pathname === '/loc-phim' || pathname.startsWith('/the-loai/') || pathname.startsWith('/quoc-gia/');
 
         this.innerHTML = `
             <a href="#mainContent" class="skip-link">Bỏ qua đến nội dung chính</a>
@@ -113,7 +66,7 @@ class AppHeader extends HTMLElement {
                             <a href="/danh-sach/phim-le" class="nav-item" data-mode="category" data-slug="phim-le">Phim Lẻ</a>
                             <a href="/danh-sach/hoat-hinh" class="nav-item" data-mode="category" data-slug="hoat-hinh">Hoạt Hình</a>
                             <a href="/quoc-gia/viet-nam" class="nav-item" data-mode="country" data-slug="viet-nam">Phim Việt</a>
-                            <button type="button" class="nav-item nav-explore-btn" id="exploreMenuBtn" aria-expanded="false" aria-controls="exploreMegaMenu">Khám phá</button>
+                            <button type="button" class="nav-item nav-filter-btn${isFilter ? ' active' : ''}" id="navFilterBtn" aria-haspopup="dialog">Bộ lọc</button>
                         </nav>
                         <div class="search-box">
                             <input type="text" id="searchInput" placeholder="Tìm phim, diễn viên..." autocomplete="off"
@@ -146,35 +99,15 @@ class AppHeader extends HTMLElement {
                         </div>
                     </div>
                 </div>
-                <div id="exploreMegaMenu" class="mega-menu" role="region" aria-label="Khám phá thể loại và quốc gia" hidden>
-                    <div class="mega-menu-inner">
-                        <div class="mega-col">
-                            <div class="mega-col-title">Thể loại</div>
-                            <div class="mega-links-grid">${genreLinksHtml}</div>
-                        </div>
-                        <div class="mega-col">
-                            <div class="mega-col-title">Quốc gia</div>
-                            <div class="mega-links-grid">${countryLinksHtml}</div>
-                        </div>
-                        <div class="mega-col mega-col-narrow">
-                            <div class="mega-col-title">Định dạng</div>
-                            <div class="mega-links-stack">${typeLinksHtml}</div>
-                            <a href="/loc-phim" class="mega-filter-cta" id="megaOpenFilterLink">
-                                <img src="/assets/icons/tune.svg" width="16" height="16" alt="" class="btn-icon">
-                                <span>Bộ lọc nâng cao</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
             </header>
             <nav class="mobile-bottom-nav" aria-label="Điều hướng chính">
                 <a href="/" class="mobile-nav-tab${isHome ? ' active' : ''}" data-mobile-tab="home"${isHome ? ' aria-current="page"' : ''}>
                     <img src="/assets/icons/local_fire_department.svg" width="22" height="22" alt="" class="btn-icon">
                     <span>Trang chủ</span>
                 </a>
-                <button type="button" class="mobile-nav-tab${isExplore ? ' active' : ''}" id="mobileExploreBtn" data-mobile-tab="explore">
+                <button type="button" class="mobile-nav-tab${isFilter ? ' active' : ''}" id="mobileFilterBtn" data-mobile-tab="filter">
                     <img src="/assets/icons/tune.svg" width="22" height="22" alt="" class="btn-icon">
-                    <span>Khám phá</span>
+                    <span>Bộ lọc</span>
                 </button>
                 <button type="button" class="mobile-nav-tab" id="mobileSearchBtn" data-mobile-tab="search">
                     <img src="/assets/icons/search.svg" width="22" height="22" alt="" class="btn-icon">
@@ -197,42 +130,22 @@ class AppHeader extends HTMLElement {
             }, { once: true });
         }
 
-        const exploreBtn = this.querySelector('#exploreMenuBtn');
-        const megaMenu = this.querySelector('#exploreMegaMenu');
-        const closeMega = () => {
-            if (!megaMenu || megaMenu.hidden) return;
-            megaMenu.hidden = true;
-            if (exploreBtn) exploreBtn.setAttribute('aria-expanded', 'false');
-        };
-        const toggleMega = () => {
-            if (!megaMenu) return;
-            const willOpen = megaMenu.hidden;
-            megaMenu.hidden = !willOpen;
-            if (exploreBtn) exploreBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        const openFilter = () => {
+            const openFilterBtn = document.getElementById('openFilterBtn');
+            if (openFilterBtn) {
+                openFilterBtn.click();
+            } else {
+                try { sessionStorage.setItem('ff_open_filter', '1'); } catch { }
+                window.location.href = '/';
+            }
         };
 
-        if (exploreBtn && megaMenu) {
-            exploreBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleMega();
-            });
-            document.addEventListener('click', (e) => {
-                if (!megaMenu.hidden && !megaMenu.contains(e.target) && !exploreBtn.contains(e.target)) {
-                    closeMega();
-                }
-            });
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') closeMega();
-            });
-            megaMenu.addEventListener('click', (e) => {
-                if (e.target.closest('a')) closeMega();
-            });
-        }
+        const navFilterBtn = this.querySelector('#navFilterBtn');
+        if (navFilterBtn) navFilterBtn.addEventListener('click', openFilter);
 
         const mobileSearchBtn = this.querySelector('#mobileSearchBtn');
         if (mobileSearchBtn) {
             mobileSearchBtn.addEventListener('click', () => {
-                closeMega();
                 const header = this.querySelector('.glass-header');
                 if (header) header.classList.remove('hide');
                 const navPill = document.getElementById('navPill');
@@ -245,17 +158,8 @@ class AppHeader extends HTMLElement {
             });
         }
 
-        const mobileExploreBtn = this.querySelector('#mobileExploreBtn');
-        if (mobileExploreBtn) {
-            mobileExploreBtn.addEventListener('click', () => {
-                const openFilterBtn = document.getElementById('openFilterBtn');
-                if (openFilterBtn) {
-                    openFilterBtn.click();
-                } else {
-                    window.location.href = '/loc-phim';
-                }
-            });
-        }
+        const mobileFilterBtn = this.querySelector('#mobileFilterBtn');
+        if (mobileFilterBtn) mobileFilterBtn.addEventListener('click', openFilter);
 
         const syncHeaderHeight = () => {
             const headerEl = this.querySelector('.glass-header');

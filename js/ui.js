@@ -218,7 +218,7 @@ export function bindFallbackImages(container) {
             }
             img.removeEventListener('error', onImgError);
             img.removeAttribute('srcset');
-            img.src = '/assets/logos/icon.webp';
+            img.src = '/assets/logos/og-image.webp';
         });
     });
 }
@@ -470,7 +470,7 @@ function createMovieCardElement(movie, options = {}) {
     const favClass = isFav ? 'fav-badge is-fav' : 'fav-badge';
     const favAriaLabel = isFav ? `Bỏ ${movie.name || ''} khỏi yêu thích` : `Thêm ${movie.name || ''} vào yêu thích`;
 
-    const safeThumb = escapeHTML(movie.full_thumb || '/assets/logos/icon.webp');
+    const safeThumb = escapeHTML(movie.full_thumb || '/assets/logos/og-image.webp');
     const origAttr = movie.raw_poster ? ` data-orig-src="${escapeHTML(movie.raw_poster)}"` : '';
     const srcsetAttr = movie.thumb_srcset ? ` data-srcset="${escapeHTML(movie.thumb_srcset)}" sizes="(max-width: 767px) 46vw, (max-width: 1180px) 23vw, 220px"` : '';
     const safeName = escapeHTML(movie.name || '');
@@ -703,8 +703,8 @@ export function renderHero(movies, containerId) {
 
         const card = document.createElement('div');
         card.className = `hero-slide ${index === 0 ? 'active' : ''}`;
-        const safeThumb = escapeHTML(movie.full_thumb || '/assets/logos/icon.webp');
-        const safeBackdrop = escapeHTML(movie.backdrop_url || movie.full_thumb || '/assets/logos/icon.webp');
+        const safeThumb = escapeHTML(movie.full_thumb || '/assets/logos/og-image.webp');
+        const safeBackdrop = escapeHTML(movie.backdrop_url || movie.full_thumb || '/assets/logos/og-image.webp');
         const origPosterAttr = movie.raw_poster ? ` data-orig-src="${escapeHTML(movie.raw_poster)}"` : '';
         const origBackdropAttr = movie.raw_backdrop ? ` data-orig-src="${escapeHTML(movie.raw_backdrop)}"` : '';
         const safeSlugAttr = escapeHTML(movie.slug);
@@ -759,7 +759,7 @@ export function renderHero(movies, containerId) {
         dot.type = 'button';
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
         const dotImg = document.createElement('img');
-        dotImg.src = movie.full_thumb || '/assets/logos/icon.webp';
+        dotImg.src = movie.full_thumb || '/assets/logos/og-image.webp';
         if (movie.raw_poster) dotImg.dataset.origSrc = movie.raw_poster;
         dotImg.dataset.fallback = '1';
         dotImg.alt = '';
@@ -1140,7 +1140,7 @@ function applyContinueImage(img, result, posterThumb) {
         img.dataset.landscape = '1';
         img.src = result.url;
     } else {
-        img.src = posterThumb || '/assets/logos/icon.webp';
+        img.src = posterThumb || '/assets/logos/og-image.webp';
     }
 }
 
@@ -1428,7 +1428,7 @@ export function initSearch(onEnterCallback) {
                 const type = getMovieTypeLabel(m);
                 return `
                     <a id="searchOpt${optIdx++}" role="option" aria-selected="false" href="/phim/${encodeURIComponent(m.slug || '')}" class="search-result-item">
-                        <img src="${escapeHTML(thumb || '/assets/logos/icon.webp')}"${origAttr} data-fallback="1" class="search-result-thumb" width="48" height="72" alt="" loading="lazy" decoding="async">
+                        <img src="${escapeHTML(thumb || '/assets/logos/og-image.webp')}"${origAttr} data-fallback="1" class="search-result-thumb" width="48" height="72" alt="" loading="lazy" decoding="async">
                         <div class="search-result-info">
                             <div class="search-result-title">${escapeHTML(m.name)}</div>
                             <div class="search-result-meta">${escapeHTML(String(year))} · ${escapeHTML(type)}</div>

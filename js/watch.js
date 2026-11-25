@@ -1530,7 +1530,7 @@ async function fetchDetail() {
             const detailThumbEl = document.getElementById('movieDetailThumb');
             if (detailThumbEl) {
                 if (origPosterUrl) detailThumbEl.dataset.origSrc = origPosterUrl;
-                detailThumbEl.src = detailThumb || origPosterUrl || '/assets/logos/icon.webp';
+                detailThumbEl.src = detailThumb || origPosterUrl || '/assets/logos/og-image.webp';
                 detailThumbEl.alt = movie.name;
                 bindFallbackImages(detailThumbEl.parentElement);
             }

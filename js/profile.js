@@ -27,7 +27,7 @@ function bindCardFallbacks(container) {
     container.querySelectorAll('img.movie-thumb').forEach(img => {
         img.addEventListener('error', function onThumbErr() {
             img.removeEventListener('error', onThumbErr);
-            img.src = '/assets/logos/icon.webp';
+            img.src = '/assets/logos/og-image.webp';
         });
     });
 }
@@ -69,7 +69,7 @@ function removeLocalHistoryItem(movieSlug) {
 
 function buildFavoriteCardHtml(item) {
     const slug = item.id || item.slug || '';
-    const safeThumb = escapeHTML(item.thumb || '/assets/logos/icon.webp');
+    const safeThumb = escapeHTML(item.thumb || '/assets/logos/og-image.webp');
     const safeName = escapeHTML(item.name || '');
     const safeSlug = escapeHTML(slug);
     const encodedSlug = encodeURIComponent(slug);
@@ -94,7 +94,7 @@ function buildFavoriteCardHtml(item) {
 
 function buildHistoryCardHtml(item, isFav) {
     const slug = item.id || item.slug || '';
-    const safeThumb = escapeHTML(item.thumb || '/assets/logos/icon.webp');
+    const safeThumb = escapeHTML(item.thumb || '/assets/logos/og-image.webp');
     const safeName = escapeHTML(item.name || '');
     const safeSlug = escapeHTML(slug);
     const encodedSlug = encodeURIComponent(slug);
