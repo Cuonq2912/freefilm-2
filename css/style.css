@@ -2334,7 +2334,7 @@ body {
     bottom: 70px;
     right: 20px;
     z-index: 20;
-    opacity: 0.6;
+    opacity: 0.8;
     background: rgba(11, 11, 15, 0.85);
     color: var(--text-color);
     padding: 9px 18px;
