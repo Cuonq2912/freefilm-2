@@ -3614,8 +3614,7 @@ a:focus-visible,
 button:focus-visible,
 summary:focus-visible,
 [role="button"]:focus-visible,
-[tabindex="0"]:focus-visible,
-.search-box:focus-within {
+[tabindex="0"]:focus-visible {
     outline: 2px solid var(--text-color);
     outline-offset: 2px;
 }
