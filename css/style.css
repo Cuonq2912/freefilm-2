@@ -2085,6 +2085,11 @@ body {
     gap: 8px;
 }
 
+#openFilterBtn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
 .page-btn:hover:not(:disabled) {
     background: var(--surface-3);
     border-color: var(--text-color);
@@ -4008,6 +4013,20 @@ summary:focus-visible,
         right: 16px;
     }
 
+    .glass-header .logo {
+        min-height: 44px;
+    }
+
+    .pagination-nav {
+        gap: 6px;
+    }
+
+    .page-btn {
+        min-width: 40px;
+        height: 40px;
+        padding: 0 10px;
+    }
+
     .toast-container {
         bottom: 78px;
         left: 12px;
@@ -4055,7 +4074,40 @@ summary:focus-visible,
     }
 }
 
+@media (max-width: 399px) {
+    .hero-play-btn {
+        min-width: 0;
+        padding: 9px 8px;
+        gap: 6px;
+    }
+
+    .btn-hero-fav {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 40px;
+        padding: 0;
+    }
+
+    .btn-hero-fav span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
 @media (max-width: 359px) {
+    .pagination-nav {
+        gap: 4px;
+    }
+
+    .page-btn {
+        min-width: 36px;
+        height: 40px;
+        padding: 0 8px;
+    }
 
     .movie-score-pill,
     .movie-type-badge {

@@ -1242,8 +1242,13 @@ export function renderPagination(currentPage, totalPages, containerId, onPageCli
     ));
 
     let pages = [];
+    const compact = window.matchMedia('(max-width: 479px)').matches;
     if (totalPages <= 5) {
         for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else if (compact) {
+        if (currentPage <= 2) pages = [1, 2, 3, '...', totalPages];
+        else if (currentPage >= totalPages - 1) pages = [1, '...', totalPages - 2, totalPages - 1, totalPages];
+        else pages = [1, '...', currentPage, '...', totalPages];
     } else if (currentPage <= 3) {
         pages = [1, 2, 3, 4, 5, '...', totalPages];
     } else if (currentPage >= totalPages - 2) {
