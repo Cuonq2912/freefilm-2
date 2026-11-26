@@ -1,3 +1,5 @@
+import { getHeroBackdropUrl } from './hero-select.js';
+
 const SITE_ORIGIN = 'https://freefilm.pp.ua';
 const API_BASE = 'https://phimapi.com';
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/assets/logos/og-image.webp`;
@@ -798,6 +800,7 @@ async function handleIndexRoute(request, env, options, ctx) {
         robots = 'index, follow',
         breadcrumbName = null,
         ssrApiPath = null,
+        preloadHero = false,
         cacheControl = 'public, max-age=60, s-maxage=180, stale-while-revalidate=600',
         edgeCacheKeyPath = null
     } = options;
@@ -821,6 +824,7 @@ async function handleIndexRoute(request, env, options, ctx) {
         fetchEdgeCachedList(ssrApiPath)
     ]);
     const ssrListJson = ssrListData ? serializeJsonLd(ssrListData) : '';
+    const heroBackdropUrl = preloadHero && ssrListData ? getHeroBackdropUrl(ssrListData.payload) : '';
 
     const breadcrumbItems = [
         {
@@ -895,6 +899,9 @@ async function handleIndexRoute(request, env, options, ctx) {
                 el.append(`<script id="home-seo-schema" type="application/ld+json">${jsonLdString}</script>`, { html: true });
                 if (ssrListJson) {
                     el.append(`<script id="ssr-list-data" type="application/json">${ssrListJson}</script>`, { html: true });
+                }
+                if (heroBackdropUrl) {
+                    el.append(`<link rel="preload" as="image" href="${escapeXml(heroBackdropUrl)}" fetchpriority="high">`, { html: true });
                 }
             }
         })
@@ -1112,6 +1119,7 @@ async function routeRequest(request, env, ctx) {
             canonicalUrl,
             h1Text: 'FreeFilm - Xem Phim Online Miễn Phí Chất Lượng Cao',
             ssrApiPath: `/v1/api/danh-sach/phim-moi?page=${validPage}&limit=24`,
+            preloadHero: validPage === 1,
             edgeCacheKeyPath: `/index?page=${validPage}`
         }, ctx);
     }
