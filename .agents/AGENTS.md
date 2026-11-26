@@ -1,3 +1,3 @@
 # Rules
-- **NEVER** modify any .min.js or .min.css files. Only edit the source files (e.g., .js or .css), and the user will handle minification themselves.
+- Minified files are not committed. Cloudflare Workers Builds runs `npm ci && npm run build`, which minifies the source files in place at deploy time. Never run the build script locally and never commit minified output.
 - **NEVER** write comments in code (HTML, CSS, JS, etc.). Always keep the code clean without any comments.

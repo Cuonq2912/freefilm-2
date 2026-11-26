@@ -21,9 +21,9 @@ import {
     getMovieTypeLabel,
     isSafeHttpsUrl,
     getActiveUser
-} from './constants.min.js';
-import { fetchApiJson } from './api.min.js';
-import { loadFirebase, trimCloudCollection } from './firebase-config.min.js';
+} from './constants.js';
+import { fetchApiJson } from './api.js';
+import { loadFirebase, trimCloudCollection } from './firebase-config.js';
 
 export { escapeHTML };
 

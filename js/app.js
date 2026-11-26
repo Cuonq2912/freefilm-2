@@ -14,7 +14,7 @@ import {
     cleanLabelText,
     stripDiacritics,
     escapeHTML
-} from './constants.min.js';
+} from './constants.js';
 import {
     renderMoviesGrid,
     renderMovieRail,
@@ -29,8 +29,8 @@ import {
     renderSkeletonGrid,
     showToast,
     makeDraggable
-} from './ui.min.js';
-import { fetchMoviesFromApi } from './api.min.js';
+} from './ui.js';
+import { fetchMoviesFromApi } from './api.js';
 
 const AppState = {
     selectedFilters: getDefaultFilters()

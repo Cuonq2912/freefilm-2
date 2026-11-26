@@ -1,6 +1,6 @@
 {
   "name": "freefilm",
-  "main": "js/worker.min.js",
+  "main": "js/worker.js",
   "compatibility_date": "2026-04-16",
   "observability": {
     "enabled": true
