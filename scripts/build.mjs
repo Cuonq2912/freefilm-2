@@ -54,13 +54,30 @@ await build({
     logLevel: 'warning'
 });
 
+function compactJson(text) {
+    try {
+        return JSON.stringify(JSON.parse(text));
+    } catch {
+        return text;
+    }
+}
+
+function compactJsonScripts(html) {
+    return html.replace(/(<script[^>]*type="application\/(?:ld\+)?json"[^>]*>)([\s\S]*?)(<\/script>)/g, (_match, open, body, close) => `${open}${compactJson(body)}${close}`);
+}
+
 for (const page of PAGES) {
     const source = await readFile(page, 'utf8');
-    await writeFile(`${OUT_DIR}/${page}`, await minifyHtml(source, HTML_OPTIONS));
+    const minified = await minifyHtml(source, HTML_OPTIONS);
+    await writeFile(`${OUT_DIR}/${page}`, compactJsonScripts(minified));
 }
 
 for (const file of COPY_FILES) {
-    await cp(file, `${OUT_DIR}/${file}`);
+    if (file.endsWith('.webmanifest')) {
+        await writeFile(`${OUT_DIR}/${file}`, compactJson(await readFile(file, 'utf8')));
+    } else {
+        await cp(file, `${OUT_DIR}/${file}`);
+    }
 }
 
 for (const dir of COPY_DIRS) {
