@@ -28,7 +28,9 @@ Dự án được xây dựng thuần túy, không phụ thuộc vào các frame
 
 ## 🚀 Build & Deploy
 
-Mã nguồn trong repo không được minify. Khi deploy, Cloudflare Workers Builds chạy `npm ci && npm run build` để minify JS/CSS tại chỗ, sau đó `npx wrangler deploy` đẩy bản đã minify lên. Không cần commit file `.min`, và không chạy `npm run build` trên máy cá nhân vì lệnh này ghi đè trực tiếp lên mã nguồn (script tự chặn khi không ở môi trường CI, trừ khi truyền `--force`).
+Mã nguồn trong repo không được minify và không cần commit file `.min`. Khi deploy, `wrangler deploy` tự chạy lệnh build khai báo trong `wrangler.jsonc` (`npm install && npm run build`). Script `scripts/build.mjs` minify HTML, CSS, JS rồi chép đúng danh sách file công khai vào thư mục `dist/`; Cloudflare chỉ phục vụ `dist/`, nên `.git`, `js/worker.js`, `firestore.rules`, `wrangler.jsonc`... không thể bị lộ. File nguồn không bị chỉnh sửa. Thêm file công khai mới thì phải khai báo trong `scripts/build.mjs`.
+
+Chạy thử trên máy: `npm install && npm run build`, rồi `npx wrangler dev` (phục vụ từ `dist/`).
 
 ## 📝 Tác giả
 * **Phan Văn Đức**

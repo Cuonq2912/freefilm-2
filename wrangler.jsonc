@@ -1,12 +1,16 @@
 {
   "name": "freefilm",
   "main": "js/worker.js",
+  "minify": true,
+  "build": {
+    "command": "npm install --no-audit --no-fund && npm run build"
+  },
   "compatibility_date": "2026-04-16",
   "observability": {
     "enabled": true
   },
   "assets": {
-    "directory": ".",
+    "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "none",
     "run_worker_first": [
