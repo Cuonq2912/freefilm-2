@@ -18,8 +18,8 @@ firestore.rules
 wrangler.jsonc
 wrangler.toml
 js/worker.js
-js/worker.min.js
 node_modules
+scripts
 node-v20.14.0-win-x64
 package.json
 package-lock.json

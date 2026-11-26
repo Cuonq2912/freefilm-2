@@ -23,8 +23,8 @@ import {
     isSafeHttpsUrl,
     isBlockedByImageProxy,
     getActiveUser
-} from './constants.min.js';
-import { fetchApiJson } from './api.min.js';
+} from './constants.js';
+import { fetchApiJson } from './api.js';
 import {
     renderMoviesGrid,
     initSmartHeader,
@@ -39,8 +39,8 @@ import {
     bindFallbackImages,
     setBackgroundWithFallback,
     cacheLandscapeImage
-} from './ui.min.js';
-import { loadFirebase, trimCloudCollection } from './firebase-config.min.js';
+} from './ui.js';
+import { loadFirebase, trimCloudCollection } from './firebase-config.js';
 
 initSmartHeader();
 initBackToTop();

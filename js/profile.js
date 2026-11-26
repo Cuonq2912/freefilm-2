@@ -1,4 +1,4 @@
-import { loadFirebase } from './firebase-config.min.js';
+import { loadFirebase } from './firebase-config.js';
 import {
     initSmartHeader,
     initSearch,
@@ -9,7 +9,7 @@ import {
     showConfirmDialog,
     readLocalFavoritesMap,
     bindFallbackImages
-} from './ui.min.js';
+} from './ui.js';
 import {
     STORAGE_LAST_WATCHED,
     STORAGE_HISTORY_PREFIX,
@@ -23,7 +23,7 @@ import {
     isBlockedByImageProxy,
     getSafeAvatarUrl,
     getActiveUser
-} from './constants.min.js';
+} from './constants.js';
 
 initSmartHeader();
 initSearch();

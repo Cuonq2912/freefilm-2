@@ -26,5 +26,9 @@ Dự án được xây dựng thuần túy, không phụ thuộc vào các frame
 * **CSS3** (Flexbox, CSS Grid, Custom Properties, thiết kế phẳng không bóng đổ)
 * **Vanilla JavaScript** (ES6+, Async/Await, DOM Manipulation)
 
+## 🚀 Build & Deploy
+
+Mã nguồn trong repo không được minify. Khi deploy, Cloudflare Workers Builds chạy `npm ci && npm run build` để minify JS/CSS tại chỗ, sau đó `npx wrangler deploy` đẩy bản đã minify lên. Không cần commit file `.min`, và không chạy `npm run build` trên máy cá nhân vì lệnh này ghi đè trực tiếp lên mã nguồn (script tự chặn khi không ở môi trường CI, trừ khi truyền `--force`).
+
 ## 📝 Tác giả
 * **Phan Văn Đức**

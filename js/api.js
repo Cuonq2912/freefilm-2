@@ -16,7 +16,7 @@ import {
     VALID_LANGS,
     YEARS,
     sanitizeCdnDomain
-} from './constants.min.js';
+} from './constants.js';
 
 const apiCache = new Map();
 const pendingRequests = new Map();

@@ -1,5 +1,5 @@
-import { loadFirebase, trimCloudCollection } from './firebase-config.min.js';
-import { showToast, initSmartHeader, initBackToTop, initSearch } from './ui.min.js';
+import { loadFirebase, trimCloudCollection } from './firebase-config.js';
+import { showToast, initSmartHeader, initBackToTop, initSearch } from './ui.js';
 import {
     STORAGE_HISTORY_PREFIX,
     STORAGE_LOCAL_FAVS,
@@ -11,7 +11,7 @@ import {
     isSafeHttpsUrl,
     getSafeAvatarUrl,
     setActiveUser
-} from './constants.min.js';
+} from './constants.js';
 
 let authSetupPromise = null;
 let syncedUid = null;
