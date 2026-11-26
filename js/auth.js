@@ -1,10 +1,13 @@
-import { loadFirebase } from './firebase-config.min.js';
+import { loadFirebase, trimCloudCollection } from './firebase-config.min.js';
 import { showToast, initSmartHeader, initBackToTop, initSearch } from './ui.min.js';
 import {
     STORAGE_HISTORY_PREFIX,
     STORAGE_LOCAL_FAVS,
     STORAGE_LOCAL_HISTORY_LIST,
     STORAGE_FAVS_CACHE_PREFIX,
+    STORAGE_HISTORY_SYNCED_PREFIX,
+    MAX_HISTORY_ITEMS,
+    MAX_FAVORITE_ITEMS,
     isSafeHttpsUrl,
     getSafeAvatarUrl,
     setActiveUser
@@ -34,7 +37,7 @@ function getLoginErrorMessage(error) {
     }
 }
 
-function pruneLocalProgressKeys(maxKeep = 40) {
+function pruneLocalProgressKeys(maxKeep = MAX_HISTORY_ITEMS) {
     try {
         const entries = [];
         for (let i = 0; i < localStorage.length; i++) {
@@ -59,7 +62,7 @@ function clearCloudSessionCaches() {
         const keys = [];
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key && key.startsWith(STORAGE_FAVS_CACHE_PREFIX)) keys.push(key);
+            if (key && (key.startsWith(STORAGE_FAVS_CACHE_PREFIX) || key.startsWith(STORAGE_HISTORY_SYNCED_PREFIX))) keys.push(key);
         }
         keys.forEach(k => localStorage.removeItem(k));
     } catch { }
@@ -68,11 +71,13 @@ function clearCloudSessionCaches() {
 async function syncLocalDataToCloud(fb, user) {
     if (!user || syncedUid === user.uid) return;
     syncedUid = user.uid;
+    const byNewest = (a, b) => (Number(b?.timestamp) || 0) - (Number(a?.timestamp) || 0);
     try {
         const rawFavs = localStorage.getItem(STORAGE_LOCAL_FAVS);
         if (rawFavs) {
             const favMap = JSON.parse(rawFavs);
-            const entries = Object.entries(favMap || {}).slice(0, 50);
+            const allEntries = Object.entries(favMap || {}).sort((a, b) => byNewest(a[1], b[1]));
+            const entries = allEntries.slice(0, MAX_FAVORITE_ITEMS);
             if (entries.length > 0) {
                 const batch = fb.writeBatch(fb.db);
                 let ops = 0;
@@ -89,39 +94,46 @@ async function syncLocalDataToCloud(fb, user) {
                 if (ops > 0) {
                     await batch.commit();
                     localStorage.removeItem(STORAGE_LOCAL_FAVS);
+                    await trimCloudCollection(user.uid, 'favorites', MAX_FAVORITE_ITEMS);
                 }
             }
         }
     } catch { }
 
     try {
+        const syncedKey = `${STORAGE_HISTORY_SYNCED_PREFIX}${user.uid}`;
+        if (localStorage.getItem(syncedKey) === '1') return;
         const rawHist = localStorage.getItem(STORAGE_LOCAL_HISTORY_LIST);
-        if (rawHist) {
-            const histList = JSON.parse(rawHist);
-            if (Array.isArray(histList) && histList.length > 0) {
-                const batch = fb.writeBatch(fb.db);
-                let ops = 0;
-                histList.slice(0, 20).forEach(item => {
-                    if (!item?.slug || !/^[a-zA-Z0-9_-]+$/.test(item.slug) || !item?.name) return;
-                    const ref = fb.doc(fb.db, `users/${user.uid}/history`, item.slug);
-                    const payload = {
-                        slug: String(item.slug).slice(0, 200),
-                        name: String(item.name).slice(0, 500),
-                        thumb: isSafeHttpsUrl(item.thumb) ? String(item.thumb).slice(0, 1000) : '',
-                        epName: String(item.epName || '').slice(0, 100),
-                        timestamp: Number(item.timestamp) || Date.now()
-                    };
-                    if (Number.isInteger(item.epIndex) && item.epIndex >= 0) payload.epIndex = item.epIndex;
-                    if (typeof item.time === 'number' && Number.isFinite(item.time) && item.time >= 0) payload.time = Math.floor(item.time);
-                    if (typeof item.duration === 'number' && Number.isFinite(item.duration) && item.duration >= 0) payload.duration = Math.floor(item.duration);
-                    batch.set(ref, payload, { merge: true });
-                    ops++;
-                });
-                if (ops > 0) {
-                    await batch.commit();
-                }
+        if (!rawHist) {
+            localStorage.setItem(syncedKey, '1');
+            return;
+        }
+        const histList = JSON.parse(rawHist);
+        if (Array.isArray(histList) && histList.length > 0) {
+            const batch = fb.writeBatch(fb.db);
+            let ops = 0;
+            [...histList].sort(byNewest).slice(0, MAX_HISTORY_ITEMS).forEach(item => {
+                if (!item?.slug || !/^[a-zA-Z0-9_-]+$/.test(item.slug) || !item?.name) return;
+                const ref = fb.doc(fb.db, `users/${user.uid}/history`, item.slug);
+                const payload = {
+                    slug: String(item.slug).slice(0, 200),
+                    name: String(item.name).slice(0, 500),
+                    thumb: isSafeHttpsUrl(item.thumb) ? String(item.thumb).slice(0, 1000) : '',
+                    epName: String(item.epName || '').slice(0, 100),
+                    timestamp: Number(item.timestamp) || Date.now()
+                };
+                if (Number.isInteger(item.epIndex) && item.epIndex >= 0) payload.epIndex = item.epIndex;
+                if (typeof item.time === 'number' && Number.isFinite(item.time) && item.time >= 0) payload.time = Math.floor(item.time);
+                if (typeof item.duration === 'number' && Number.isFinite(item.duration) && item.duration >= 0) payload.duration = Math.floor(item.duration);
+                batch.set(ref, payload, { merge: true });
+                ops++;
+            });
+            if (ops > 0) {
+                await batch.commit();
+                await trimCloudCollection(user.uid, 'history', MAX_HISTORY_ITEMS);
             }
         }
+        localStorage.setItem(syncedKey, '1');
     } catch { }
 }
 
@@ -195,7 +207,7 @@ async function ensureAuthInitialized() {
 }
 
 function initAuth() {
-    pruneLocalProgressKeys(40);
+    pruneLocalProgressKeys();
 
     if (document.querySelector('.legal-container')) {
         initSmartHeader();

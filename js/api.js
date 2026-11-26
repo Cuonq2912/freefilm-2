@@ -126,7 +126,7 @@ async function fetchJsonWithRetry(url, options = {}) {
                 throw new DOMException('Request aborted', 'AbortError');
             }
             lastError = err;
-            if (attempt >= maxRetries) {
+            if (attempt >= maxRetries || (err && err.status && err.status < 500)) {
                 throw lastError;
             }
         }

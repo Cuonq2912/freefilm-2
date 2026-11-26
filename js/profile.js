@@ -13,6 +13,9 @@ import {
     STORAGE_LAST_WATCHED,
     STORAGE_HISTORY_PREFIX,
     STORAGE_LOCAL_HISTORY_LIST,
+    STORAGE_CW_CACHE,
+    MAX_HISTORY_ITEMS,
+    MAX_FAVORITE_ITEMS,
     escapeHTML,
     getSafeAvatarUrl,
     getActiveUser
@@ -135,6 +138,7 @@ function bindHistoryRemoveHandlers(historyGrid, user) {
                     await deleteDoc(doc(db, `users/${user.uid}/history`, movieSlug));
                 }
                 removeLocalHistoryItem(movieSlug);
+                try { sessionStorage.removeItem(STORAGE_CW_CACHE); } catch { }
                 if (card) card.remove();
                 if (!historyGrid.querySelector('.history-card')) {
                     historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
@@ -234,7 +238,7 @@ async function fetchProfileData() {
     const favSlugSet = new Set();
     try {
         const favRef = collection(db, `users/${user.uid}/favorites`);
-        const favQuery = query(favRef, orderBy('timestamp', 'desc'), limit(100));
+        const favQuery = query(favRef, orderBy('timestamp', 'desc'), limit(MAX_FAVORITE_ITEMS));
         const favSnapshot = await getDocs(favQuery);
         if (favSnapshot.empty) {
             if (favoritesGrid) {
@@ -264,7 +268,7 @@ async function fetchProfileData() {
 
     try {
         const historyRef = collection(db, `users/${user.uid}/history`);
-        const historyQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(18));
+        const historyQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(MAX_HISTORY_ITEMS));
         const snapshot = await getDocs(historyQuery);
         if (snapshot.empty) {
             if (historyGrid) {
@@ -280,8 +284,8 @@ async function fetchProfileData() {
             historyList.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
             if (noticeEl) {
-                if (historyList.length >= 18) {
-                    noticeEl.textContent = 'Hệ thống tự động giữ 18 phim xem gần nhất.';
+                if (historyList.length >= MAX_HISTORY_ITEMS) {
+                    noticeEl.textContent = `Hệ thống tự động giữ ${MAX_HISTORY_ITEMS} phim xem gần nhất.`;
                     noticeEl.classList.remove('is-hidden');
                 } else {
                     noticeEl.classList.add('is-hidden');
@@ -322,6 +326,7 @@ async function fetchProfileData() {
                         try {
                             localStorage.removeItem(STORAGE_LAST_WATCHED);
                             localStorage.removeItem(STORAGE_LOCAL_HISTORY_LIST);
+                            sessionStorage.removeItem(STORAGE_CW_CACHE);
                         } catch { }
                         if (historyGrid) {
                             historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';

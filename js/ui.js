@@ -10,6 +10,8 @@ import {
     STORAGE_FAVS_CACHE_PREFIX,
     STORAGE_RECENT_SEARCHES,
     STORAGE_LANDSCAPE_CACHE,
+    STORAGE_CW_CACHE,
+    MAX_FAVORITE_ITEMS,
     buildBackdropUrl,
     buildTmdbLandscape,
     sanitizeCdnDomain,
@@ -20,7 +22,7 @@ import {
     getActiveUser
 } from './constants.min.js';
 import { fetchApiJson } from './api.min.js';
-import { loadFirebase } from './firebase-config.min.js';
+import { loadFirebase, trimCloudCollection } from './firebase-config.min.js';
 
 export { escapeHTML };
 
@@ -186,8 +188,35 @@ function syncAllFavoriteButtons() {
     });
 }
 
+const pendingFavoriteToggles = new Set();
+
+async function trimCloudFavorites(uid, keepSlug) {
+    try {
+        const removed = await trimCloudCollection(uid, 'favorites', MAX_FAVORITE_ITEMS);
+        removed.forEach(id => {
+            if (id === keepSlug) return;
+            removeFavorite(id);
+            syncFavoriteButtonsForSlug(id, false);
+        });
+        if (removed.length > 0) {
+            writeCachedCloudFavorites(uid);
+            showToast(`Chỉ lưu ${MAX_FAVORITE_ITEMS} phim yêu thích mới nhất, phim cũ nhất đã được gỡ.`, 'info');
+        }
+    } catch { }
+}
+
 export async function toggleFavoriteMovie(slug, name, rawThumb) {
     if (!slug) return false;
+    if (pendingFavoriteToggles.has(slug)) return hasFavorite(slug);
+    pendingFavoriteToggles.add(slug);
+    try {
+        return await performFavoriteToggle(slug, name, rawThumb);
+    } finally {
+        pendingFavoriteToggles.delete(slug);
+    }
+}
+
+async function performFavoriteToggle(slug, name, rawThumb) {
     const cleanName = String(name || '').slice(0, 500);
     const thumb = isSafeHttpsUrl(rawThumb) ? String(rawThumb).slice(0, 1000) : '';
     const currentlyFav = hasFavorite(slug);
@@ -204,10 +233,24 @@ export async function toggleFavoriteMovie(slug, name, rawThumb) {
             return false;
         }
         localMap[slug] = { name: cleanName, thumb, timestamp: Date.now() };
+        const overflowSlugs = Object.entries(localMap)
+            .sort((a, b) => (b[1]?.timestamp || 0) - (a[1]?.timestamp || 0))
+            .slice(MAX_FAVORITE_ITEMS)
+            .map(([key]) => key);
+        overflowSlugs.forEach(key => {
+            delete localMap[key];
+            removeFavorite(key);
+        });
         writeLocalFavoritesMap(localMap);
         addFavorite(slug);
         syncFavoriteButtonsForSlug(slug, true, true);
-        showToast('Đã lưu vào Danh sách của tôi trên thiết bị này!', 'success');
+        overflowSlugs.forEach(key => syncFavoriteButtonsForSlug(key, false));
+        showToast(
+            overflowSlugs.length > 0
+                ? `Chỉ lưu ${MAX_FAVORITE_ITEMS} phim yêu thích mới nhất, phim cũ nhất đã được gỡ.`
+                : 'Đã lưu vào Danh sách của tôi trên thiết bị này!',
+            overflowSlugs.length > 0 ? 'info' : 'success'
+        );
         return true;
     }
 
@@ -227,6 +270,9 @@ export async function toggleFavoriteMovie(slug, name, rawThumb) {
         writeCachedCloudFavorites(user.uid);
         syncFavoriteButtonsForSlug(slug, true, true);
         showToast('Đã thêm vào danh sách yêu thích!', 'success');
+        if (userFavorites.size > MAX_FAVORITE_ITEMS) {
+            trimCloudFavorites(user.uid, slug);
+        }
         return true;
     } catch {
         showToast('Không thể cập nhật yêu thích, vui lòng thử lại!', 'error');
@@ -1120,19 +1166,43 @@ function getProgressPercent(item) {
     return time > 15 ? 18 : 0;
 }
 
+const CW_CACHE_TTL_MS = 2 * 60 * 1000;
+let cwInFlight = null;
+
+async function fetchCloudContinueItems(uid) {
+    try {
+        const raw = sessionStorage.getItem(STORAGE_CW_CACHE);
+        const cached = raw ? JSON.parse(raw) : null;
+        if (cached && cached.uid === uid && Array.isArray(cached.items) && Date.now() - cached.ts < CW_CACHE_TTL_MS) {
+            return cached.items;
+        }
+    } catch { }
+    if (cwInFlight) return cwInFlight;
+    cwInFlight = (async () => {
+        const items = [];
+        try {
+            const { db, collection, query, orderBy, limit, getDocs } = await loadFirebase();
+            const historyRef = collection(db, `users/${uid}/history`);
+            const snapshot = await getDocs(query(historyRef, orderBy('timestamp', 'desc'), limit(10)));
+            snapshot.forEach(docSnap => {
+                items.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            try { sessionStorage.setItem(STORAGE_CW_CACHE, JSON.stringify({ uid, ts: Date.now(), items })); } catch { }
+        } catch (e) { console.error(e); }
+        return items;
+    })();
+    try {
+        return await cwInFlight;
+    } finally {
+        cwInFlight = null;
+    }
+}
+
 export async function renderContinueWatching() {
     let items = [];
     const user = getActiveUser();
     if (user) {
-        try {
-            const { db, collection, query, orderBy, limit, getDocs } = await loadFirebase();
-            const historyRef = collection(db, `users/${user.uid}/history`);
-            const latestQuery = query(historyRef, orderBy('timestamp', 'desc'), limit(10));
-            const snapshot = await getDocs(latestQuery);
-            snapshot.forEach(docSnap => {
-                items.push({ id: docSnap.id, ...docSnap.data() });
-            });
-        } catch (e) { console.error(e); }
+        items = await fetchCloudContinueItems(user.uid);
     }
 
     if (items.length === 0) {
@@ -1775,7 +1845,7 @@ window.addEventListener('auth-changed', async (e) => {
         try {
             const { db, collection, getDocs, query, orderBy, limit } = await loadFirebase();
             const favRef = collection(db, `users/${user.uid}/favorites`);
-            const snap = await getDocs(query(favRef, orderBy('timestamp', 'desc'), limit(200)));
+            const snap = await getDocs(query(favRef, orderBy('timestamp', 'desc'), limit(MAX_FAVORITE_ITEMS)));
             clearFavorites();
             snap.forEach(d => addFavorite(d.id));
             writeCachedCloudFavorites(user.uid);

@@ -9,6 +9,8 @@ import {
     STORAGE_LAST_WATCHED,
     STORAGE_HISTORY_PREFIX,
     STORAGE_LOCAL_HISTORY_LIST,
+    STORAGE_CW_CACHE,
+    MAX_HISTORY_ITEMS,
     STORAGE_PREFERRED_AUDIO,
     STORAGE_PREFERRED_SERVER,
     STORAGE_WATCHED_GENRES,
@@ -37,7 +39,7 @@ import {
     setBackgroundWithFallback,
     cacheLandscapeImage
 } from './ui.min.js';
-import { loadFirebase } from './firebase-config.min.js';
+import { loadFirebase, trimCloudCollection } from './firebase-config.min.js';
 
 initSmartHeader();
 initBackToTop();
@@ -121,13 +123,15 @@ let currentMovieThumb = '';
 let currentMovieGenres = [];
 
 const PROGRESS_SAVE_INTERVAL_MS = 5000;
-const CLOUD_HISTORY_DEBOUNCE_MS = 30000;
+const CLOUD_HISTORY_DEBOUNCE_MS = 5 * 60 * 1000;
+const CLOUD_HISTORY_FORCE_MIN_MS = 60 * 1000;
 const MIN_PLAY_SECONDS_FOR_HISTORY = 20;
 
 let lastProgressWriteAt = 0;
 let lastCloudHistoryWriteAt = 0;
 let hasRecordedWatchSession = false;
-let hasPrunedCloudHistory = false;
+let lastCloudHistoryKey = '';
+let lastTrimmedSlug = '';
 let watchedSecondsAccumulator = 0;
 let lastObservedTime = 0;
 let embedHistoryTimer = null;
@@ -906,8 +910,6 @@ function updateEpBadgeText() {
     epBadge.textContent = `Đang phát: ${epData?.name || `Tập ${currentEpIndex + 1}`}`;
 }
 
-const MAX_HISTORY_ITEMS = 18;
-
 function upsertLocalHistoryList(entry) {
     try {
         const raw = localStorage.getItem(STORAGE_LOCAL_HISTORY_LIST);
@@ -924,22 +926,16 @@ function upsertLocalHistoryList(entry) {
     } catch { }
 }
 
-async function pruneOldCloudHistory(fb, uid) {
-    if (hasPrunedCloudHistory || !uid) return;
-    hasPrunedCloudHistory = true;
+async function trimCloudHistory(uid) {
+    if (!uid || lastTrimmedSlug === slug) return;
+    lastTrimmedSlug = slug;
     try {
-        const historyCol = fb.collection(fb.db, `users/${uid}/history`);
-        const snap = await fb.getDocs(fb.query(historyCol, fb.orderBy('timestamp', 'desc'), fb.limit(40)));
-        if (snap.docs.length <= MAX_HISTORY_ITEMS) return;
-        const overflowDocs = snap.docs.slice(MAX_HISTORY_ITEMS);
-        const batch = fb.writeBatch(fb.db);
-        overflowDocs.forEach(docSnap => {
-            batch.delete(fb.doc(fb.db, `users/${uid}/history`, docSnap.id));
-            try { localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${docSnap.id}`); } catch { }
+        const removed = await trimCloudCollection(uid, 'history', MAX_HISTORY_ITEMS);
+        removed.forEach(id => {
+            try { localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${id}`); } catch { }
         });
-        await batch.commit();
     } catch {
-        hasPrunedCloudHistory = false;
+        lastTrimmedSlug = '';
     }
 }
 
@@ -967,16 +963,22 @@ async function saveLastWatched(options = {}) {
 
     const user = getActiveUser();
     if (!user) return;
-    if (!forceCloud && (now - lastCloudHistoryWriteAt < CLOUD_HISTORY_DEBOUNCE_MS)) return;
+    const writeKey = `${slug}:${currentEpIndex}`;
+    const isNewTarget = writeKey !== lastCloudHistoryKey;
+    const elapsed = now - lastCloudHistoryWriteAt;
+    const shouldWrite = isNewTarget
+        || elapsed >= CLOUD_HISTORY_DEBOUNCE_MS
+        || (forceCloud && elapsed >= CLOUD_HISTORY_FORCE_MIN_MS);
+    if (!shouldWrite) return;
     lastCloudHistoryWriteAt = now;
+    lastCloudHistoryKey = writeKey;
 
     try {
         const fb = await loadFirebase();
         const historyRef = fb.doc(fb.db, `users/${user.uid}/history`, slug);
         await fb.setDoc(historyRef, lastWatched);
-        if (!hasPrunedCloudHistory) {
-            pruneOldCloudHistory(fb, user.uid);
-        }
+        try { sessionStorage.removeItem(STORAGE_CW_CACHE); } catch { }
+        trimCloudHistory(user.uid);
     } catch (err) {
         console.error(err);
     }
@@ -1902,6 +1904,11 @@ function legacyCopyShareLink(url) {
         showToast('Không thể sao chép liên kết', 'error');
     }
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden' || !player || !hasRecordedWatchSession) return;
+    saveLastWatched({ forceCloud: true, currentTime: player.currentTime, duration: player.duration });
+});
 
 window.addEventListener('auth-changed', () => {
     syncFavoriteButtonsForSlug(slug, hasFavorite(slug));

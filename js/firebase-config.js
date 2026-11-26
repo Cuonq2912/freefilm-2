@@ -39,7 +39,8 @@ export function loadFirebase() {
         writeBatch: fsMod.writeBatch,
         query: fsMod.query,
         orderBy: fsMod.orderBy,
-        limit: fsMod.limit
+        limit: fsMod.limit,
+        getCountFromServer: fsMod.getCountFromServer
       };
     }).catch((err) => {
       firebaseBundlePromise = null;
@@ -47,4 +48,25 @@ export function loadFirebase() {
     });
   }
   return firebaseBundlePromise;
+}
+
+export async function trimCloudCollection(uid, name, max) {
+  if (!uid || !Number.isInteger(max) || max < 1) return [];
+  const fb = await loadFirebase();
+  const col = fb.collection(fb.db, `users/${uid}/${name}`);
+  const countSnap = await fb.getCountFromServer(col);
+  let remaining = countSnap.data().count - max;
+  const removed = [];
+  while (remaining > 0) {
+    const snap = await fb.getDocs(fb.query(col, fb.orderBy('timestamp', 'asc'), fb.limit(Math.min(remaining, 400))));
+    if (snap.empty) break;
+    const batch = fb.writeBatch(fb.db);
+    snap.forEach((d) => {
+      batch.delete(d.ref);
+      removed.push(d.id);
+    });
+    await batch.commit();
+    remaining -= snap.size;
+  }
+  return removed;
 }
