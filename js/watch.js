@@ -364,7 +364,7 @@ const btnPrevEp = document.getElementById('btnPrevEp');
 const btnNextEp = document.getElementById('btnNextEp');
 const btnReportBroken = document.getElementById('btnReportBroken');
 
-const NEXT_BUTTON_START_RATIO = 0.8;
+const NEXT_BUTTON_START_RATIO = 0.9;
 
 function syncNextEpisodeButton() {
     let btn = document.getElementById('plyrNextBtnOverlay');
@@ -386,7 +386,7 @@ function syncNextEpisodeButton() {
         btn.id = 'plyrNextBtnOverlay';
         btn.className = 'plyr-next-btn';
         btn.setAttribute('aria-label', 'Chuyển sang tập tiếp theo');
-        btn.innerHTML = '<img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> <span>Chuyển Tập</span>';
+        btn.innerHTML = '<img src="/assets/icons/skip_next.svg" width="20" height="20" alt="" class="btn-icon"> <span>Tập sau</span>';
         btn.addEventListener('click', () => { if (btnNextEp) btnNextEp.click(); });
         plyrContainer.appendChild(btn);
     }
