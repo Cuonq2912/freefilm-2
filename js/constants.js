@@ -118,6 +118,10 @@ export const EP_CHUNK_SIZE = 50;
 const WSRV_PARAMS = '&w=320&h=480&fit=cover&q=80';
 export const API_CACHE_TTL = 5 * 60 * 1000;
 
+export const MAX_HISTORY_ITEMS = 30;
+export const MAX_FAVORITE_ITEMS = 30;
+export const STORAGE_CW_CACHE = 'ff_cw_cache';
+export const STORAGE_HISTORY_SYNCED_PREFIX = 'ff_hist_synced_';
 export const STORAGE_LAST_WATCHED = 'ff_last_watched';
 export const STORAGE_HISTORY_PREFIX = 'ff_history_';
 export const STORAGE_LOCAL_HISTORY_LIST = 'ff_local_history_list';
