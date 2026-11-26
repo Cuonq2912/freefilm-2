@@ -267,6 +267,15 @@ function recordWatchedGenres() {
     } catch { }
 }
 
+function isPhimImgUrl(rawUrl) {
+    try {
+        const host = new URL(rawUrl).hostname;
+        return host === 'phimimg.com' || host.endsWith('.phimimg.com');
+    } catch {
+        return false;
+    }
+}
+
 function openSafeExternalUrl(rawUrl) {
     if (!rawUrl) return;
     try {
@@ -1565,7 +1574,7 @@ async function fetchDetail() {
                 });
             }
             const ogImage1200 = resolvedBackdrop
-                ? `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`
+                ? (isPhimImgUrl(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
                 : `${SITE_ORIGIN}/assets/logos/og-image.webp`;
 
             const metaDesc = document.querySelector('meta[name="description"]');

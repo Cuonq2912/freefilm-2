@@ -19,6 +19,7 @@ import {
     MAX_FAVORITE_ITEMS,
     escapeHTML,
     isSafeHttpsUrl,
+    isImageProxyDown,
     getSafeAvatarUrl,
     getActiveUser
 } from './constants.min.js';
@@ -40,8 +41,8 @@ function getOriginalThumbUrl(thumb) {
 
 function buildThumbImgHtml(item, safeName) {
     const thumb = item.thumb || '';
-    const src = escapeHTML(thumb || '/assets/logos/og-image.webp');
     const origUrl = getOriginalThumbUrl(thumb);
+    const src = escapeHTML((isImageProxyDown() && origUrl) ? origUrl : (thumb || '/assets/logos/og-image.webp'));
     const origAttr = origUrl ? ` data-orig-src="${escapeHTML(origUrl)}"` : '';
     return `<img src="${src}"${origAttr} data-fallback="1" class="movie-thumb loaded" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">`;
 }

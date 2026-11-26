@@ -12,6 +12,7 @@ import {
     STORAGE_LANDSCAPE_CACHE,
     STORAGE_CW_CACHE,
     MAX_FAVORITE_ITEMS,
+    reportImageProxyFailure,
     buildBackdropUrl,
     buildTmdbLandscape,
     sanitizeCdnDomain,
@@ -286,6 +287,7 @@ export function bindFallbackImages(container) {
         if (img.dataset.fallbackBound === '1') return;
         img.dataset.fallbackBound = '1';
         img.addEventListener('error', function onImgError() {
+            if (img.currentSrc.startsWith('https://wsrv.nl/') || img.src.startsWith('https://wsrv.nl/')) reportImageProxyFailure();
             const origSrc = img.dataset.origSrc || '';
             if (origSrc && img.dataset.fallbackStage !== 'orig' && isSafeHttpsUrl(origSrc) && img.src !== origSrc) {
                 img.dataset.fallbackStage = 'orig';
