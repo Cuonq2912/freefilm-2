@@ -21,6 +21,7 @@ import {
     escapeHTML,
     stripDiacritics,
     isSafeHttpsUrl,
+    isBlockedByImageProxy,
     getActiveUser
 } from './constants.min.js';
 import { fetchApiJson } from './api.min.js';
@@ -265,15 +266,6 @@ function recordWatchedGenres() {
         });
         localStorage.setItem(STORAGE_WATCHED_GENRES, JSON.stringify(counts));
     } catch { }
-}
-
-function isPhimImgUrl(rawUrl) {
-    try {
-        const host = new URL(rawUrl).hostname;
-        return host === 'phimimg.com' || host.endsWith('.phimimg.com');
-    } catch {
-        return false;
-    }
 }
 
 function openSafeExternalUrl(rawUrl) {
@@ -1574,7 +1566,7 @@ async function fetchDetail() {
                 });
             }
             const ogImage1200 = resolvedBackdrop
-                ? (isPhimImgUrl(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
+                ? (isBlockedByImageProxy(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
                 : `${SITE_ORIGIN}/assets/logos/og-image.webp`;
 
             const metaDesc = document.querySelector('meta[name="description"]');
