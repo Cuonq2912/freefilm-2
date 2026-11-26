@@ -254,16 +254,46 @@ export function resolveThumbUrl(thumbUrl, imgDomain = 'https://phimimg.com') {
     }
 }
 
+const IMAGE_PROXY_DOWN_KEY = 'ff_img_proxy_down';
+const IMAGE_PROXY_DOWN_TTL_MS = 6 * 60 * 60 * 1000;
+const IMAGE_PROXY_FAILURE_LIMIT = 3;
+let imageProxyFailures = 0;
+
+export function isImageProxyDown() {
+    try {
+        const since = Number(localStorage.getItem(IMAGE_PROXY_DOWN_KEY));
+        return since > 0 && Date.now() - since < IMAGE_PROXY_DOWN_TTL_MS;
+    } catch {
+        return false;
+    }
+}
+
+export function reportImageProxyFailure() {
+    imageProxyFailures++;
+    if (imageProxyFailures < IMAGE_PROXY_FAILURE_LIMIT) return;
+    try { localStorage.setItem(IMAGE_PROXY_DOWN_KEY, String(Date.now())); } catch { }
+}
+
+export function isBlockedByImageProxy(rawUrl) {
+    try {
+        const host = new URL(rawUrl).hostname;
+        return host === 'phimimg.com' || host.endsWith('.phimimg.com');
+    } catch {
+        return false;
+    }
+}
+
 export function buildProxiedThumbUrl(rawThumbUrl, imgDomain, wsrvParams = WSRV_PARAMS) {
     const resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
     if (!resolvedUrl) return '';
     if (resolvedUrl.startsWith('https://wsrv.nl/')) return resolvedUrl;
+    if (isImageProxyDown() || isBlockedByImageProxy(resolvedUrl)) return resolvedUrl;
     return `https://wsrv.nl/?url=${encodeURIComponent(resolvedUrl)}&output=webp${wsrvParams}`;
 }
 
 export function buildPosterSrcset(rawThumbUrl, imgDomain) {
     const resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
-    if (!resolvedUrl || resolvedUrl.startsWith('https://wsrv.nl/')) return '';
+    if (!resolvedUrl || resolvedUrl.startsWith('https://wsrv.nl/') || isImageProxyDown() || isBlockedByImageProxy(resolvedUrl)) return '';
     const encoded = encodeURIComponent(resolvedUrl);
     return [
         `https://wsrv.nl/?url=${encoded}&w=200&h=300&fit=cover&output=webp&q=78 200w`,
@@ -286,7 +316,7 @@ export function buildTmdbLandscape(filePath, width = 480) {
 export function buildBackdropUrl(rawThumbUrl, imgDomain, width = 1280) {
     const resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
     if (!resolvedUrl) return '';
-    if (resolvedUrl.startsWith('https://wsrv.nl/')) return resolvedUrl;
+    if (resolvedUrl.startsWith('https://wsrv.nl/') || isImageProxyDown() || isBlockedByImageProxy(resolvedUrl)) return resolvedUrl;
     const height = Math.round(width * 9 / 16);
     return `https://wsrv.nl/?url=${encodeURIComponent(resolvedUrl)}&w=${width}&h=${height}&fit=cover&output=webp&q=80`;
 }

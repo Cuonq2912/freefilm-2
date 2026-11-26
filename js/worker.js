@@ -580,6 +580,15 @@ async function renderNotFoundPage(request, env, message = 'Trang không tồn t�
     return renderErrorPage(request, env, 404, '404 - Không tìm thấy trang | FreeFilm', message);
 }
 
+function isPhimImgUrl(rawUrl) {
+    try {
+        const host = new URL(rawUrl).hostname;
+        return host === 'phimimg.com' || host.endsWith('.phimimg.com');
+    } catch {
+        return false;
+    }
+}
+
 async function handleMovieRoute(request, env, rawSlug, ctx) {
     const rl = checkRateLimit(request, 'movie', 60, 60000);
     if (rl.limited) {
@@ -683,7 +692,7 @@ async function handleMovieRoute(request, env, rawSlug, ctx) {
     const resolvedPoster = resolveMovieImage(movie.poster_url || movie.thumb_url || '', imgDomain);
     const resolvedBackdrop = resolveMovieImage(rawImg, imgDomain);
     const ogImageUrl = resolvedBackdrop
-        ? `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`
+        ? (isPhimImgUrl(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
         : DEFAULT_OG_IMAGE;
 
     const jsonLdString = serializeJsonLd(buildMovieJsonLd(movie, slug, canonicalUrl, resolvedPoster || ogImageUrl, shortDesc));
@@ -717,7 +726,7 @@ async function handleMovieRoute(request, env, rawSlug, ctx) {
         .on('img#movieDetailThumb', {
             element(el) {
                 if (resolvedPoster) {
-                    el.setAttribute('src', `https://wsrv.nl/?url=${encodeURIComponent(resolvedPoster)}&w=320&h=480&fit=cover&output=webp&q=80`);
+                    el.setAttribute('src', isPhimImgUrl(resolvedPoster) ? resolvedPoster : `https://wsrv.nl/?url=${encodeURIComponent(resolvedPoster)}&w=320&h=480&fit=cover&output=webp&q=80`);
                     el.setAttribute('data-orig-src', resolvedPoster);
                 }
                 el.setAttribute('alt', movie.name);
