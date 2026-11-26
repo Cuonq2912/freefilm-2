@@ -186,8 +186,20 @@ function syncAllFavoriteButtons() {
     });
 }
 
+const pendingFavoriteToggles = new Set();
+
 export async function toggleFavoriteMovie(slug, name, rawThumb) {
     if (!slug) return false;
+    if (pendingFavoriteToggles.has(slug)) return hasFavorite(slug);
+    pendingFavoriteToggles.add(slug);
+    try {
+        return await performFavoriteToggle(slug, name, rawThumb);
+    } finally {
+        pendingFavoriteToggles.delete(slug);
+    }
+}
+
+async function performFavoriteToggle(slug, name, rawThumb) {
     const cleanName = String(name || '').slice(0, 500);
     const thumb = isSafeHttpsUrl(rawThumb) ? String(rawThumb).slice(0, 1000) : '';
     const currentlyFav = hasFavorite(slug);

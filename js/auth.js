@@ -72,7 +72,8 @@ async function syncLocalDataToCloud(fb, user) {
         const rawFavs = localStorage.getItem(STORAGE_LOCAL_FAVS);
         if (rawFavs) {
             const favMap = JSON.parse(rawFavs);
-            const entries = Object.entries(favMap || {}).slice(0, 50);
+            const allEntries = Object.entries(favMap || {});
+            const entries = allEntries.slice(0, 50);
             if (entries.length > 0) {
                 const batch = fb.writeBatch(fb.db);
                 let ops = 0;
@@ -88,7 +89,12 @@ async function syncLocalDataToCloud(fb, user) {
                 });
                 if (ops > 0) {
                     await batch.commit();
-                    localStorage.removeItem(STORAGE_LOCAL_FAVS);
+                    const remaining = Object.fromEntries(allEntries.slice(50));
+                    if (Object.keys(remaining).length > 0) {
+                        localStorage.setItem(STORAGE_LOCAL_FAVS, JSON.stringify(remaining));
+                    } else {
+                        localStorage.removeItem(STORAGE_LOCAL_FAVS);
+                    }
                 }
             }
         }
