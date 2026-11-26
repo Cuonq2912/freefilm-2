@@ -24,6 +24,7 @@ import {
 } from './constants.js';
 import { fetchApiJson } from './api.js';
 import { loadFirebase, trimCloudCollection } from './firebase-config.js';
+import { selectEditorialHeroMovies } from './hero-select.js';
 
 export { escapeHTML };
 
@@ -740,21 +741,38 @@ export function destroyHero() {
     }
 }
 
-function selectEditorialHeroMovies(movies) {
-    const scored = movies.map((m, idx) => {
-        const vote = parseFloat(m.tmdb?.vote_average || 0) || 0;
-        const hasBackdrop = Boolean(m.thumb_url && m.thumb_url !== m.poster_url);
-        const yearBonus = (parseInt(m.year, 10) || 0) >= new Date().getFullYear() - 1 ? 1.5 : 0;
-        const qualityBonus = /fhd|4k|hd/i.test(String(m.quality || '')) ? 0.8 : 0;
-        const score = vote + (hasBackdrop ? 1.2 : 0) + yearBonus + qualityBonus - idx * 0.05;
-        return { movie: m, score };
-    });
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, 5).map(s => s.movie);
+function deferHeroDotImages(container, leadImage) {
+    const loadImages = () => {
+        container.querySelectorAll('img[data-dot-src]').forEach(img => {
+            img.src = img.dataset.dotSrc;
+            delete img.dataset.dotSrc;
+        });
+    };
+    const whenIdle = () => {
+        if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(loadImages, { timeout: 2500 });
+        } else {
+            setTimeout(loadImages, 1500);
+        }
+    };
+    if (!leadImage || leadImage.complete) {
+        whenIdle();
+        return;
+    }
+    const done = () => {
+        leadImage.removeEventListener('load', done);
+        leadImage.removeEventListener('error', done);
+        whenIdle();
+    };
+    leadImage.addEventListener('load', done);
+    leadImage.addEventListener('error', done);
+    setTimeout(done, 5000);
 }
 
 function preloadHeroBackdrop(url) {
     if (!url || typeof document === 'undefined') return;
+    const alreadyPreloaded = Array.from(document.head.querySelectorAll('link[rel="preload"][as="image"]')).some(l => l.href === url);
+    if (alreadyPreloaded) return;
     let link = document.getElementById('heroPreloadLink');
     if (!link) {
         link = document.createElement('link');
@@ -877,14 +895,14 @@ export function renderHero(movies, containerId) {
         dot.type = 'button';
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
         const dotImg = document.createElement('img');
-        dotImg.src = movie.full_thumb || '/assets/logos/og-image.webp';
+        dotImg.dataset.dotSrc = movie.full_thumb || '/assets/logos/og-image.webp';
+        dotImg.fetchPriority = 'low';
         if (movie.raw_poster) dotImg.dataset.origSrc = movie.raw_poster;
         dotImg.dataset.fallback = '1';
         dotImg.alt = '';
         dotImg.width = 34;
         dotImg.height = 34;
         dotImg.decoding = 'async';
-        dotImg.loading = index === 0 ? 'eager' : 'lazy';
         dot.appendChild(dotImg);
         dot.title = movie.name || '';
         dot.setAttribute('aria-label', `Chuyển tới phim ${movie.name || ''}`);
@@ -924,6 +942,7 @@ export function renderHero(movies, containerId) {
 
     heroGrid.appendChild(sliderContainer);
     heroGrid.appendChild(controlsWrap);
+    deferHeroDotImages(controlsWrap, sliderContainer.querySelector('.hero-slide .hero-bg-image'));
 
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
