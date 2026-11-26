@@ -7,7 +7,8 @@ import {
     addFavorite,
     showToast,
     showConfirmDialog,
-    readLocalFavoritesMap
+    readLocalFavoritesMap,
+    bindFallbackImages
 } from './ui.min.js';
 import {
     STORAGE_LAST_WATCHED,
@@ -17,6 +18,7 @@ import {
     MAX_HISTORY_ITEMS,
     MAX_FAVORITE_ITEMS,
     escapeHTML,
+    isSafeHttpsUrl,
     getSafeAvatarUrl,
     getActiveUser
 } from './constants.min.js';
@@ -25,14 +27,27 @@ initSmartHeader();
 initSearch();
 initBackToTop();
 
+function getOriginalThumbUrl(thumb) {
+    try {
+        const parsed = new URL(thumb);
+        if (parsed.hostname !== 'wsrv.nl') return '';
+        const rawUrl = parsed.searchParams.get('url') || '';
+        return isSafeHttpsUrl(rawUrl) ? rawUrl : '';
+    } catch {
+        return '';
+    }
+}
+
+function buildThumbImgHtml(item, safeName) {
+    const thumb = item.thumb || '';
+    const src = escapeHTML(thumb || '/assets/logos/og-image.webp');
+    const origUrl = getOriginalThumbUrl(thumb);
+    const origAttr = origUrl ? ` data-orig-src="${escapeHTML(origUrl)}"` : '';
+    return `<img src="${src}"${origAttr} data-fallback="1" class="movie-thumb loaded" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">`;
+}
+
 function bindCardFallbacks(container) {
-    if (!container) return;
-    container.querySelectorAll('img.movie-thumb').forEach(img => {
-        img.addEventListener('error', function onThumbErr() {
-            img.removeEventListener('error', onThumbErr);
-            img.src = '/assets/logos/og-image.webp';
-        });
-    });
+    bindFallbackImages(container);
 }
 
 function readLocalHistoryList() {
@@ -72,7 +87,6 @@ function removeLocalHistoryItem(movieSlug) {
 
 function buildFavoriteCardHtml(item) {
     const slug = item.id || item.slug || '';
-    const safeThumb = escapeHTML(item.thumb || '/assets/logos/og-image.webp');
     const safeName = escapeHTML(item.name || '');
     const safeSlug = escapeHTML(slug);
     const encodedSlug = encodeURIComponent(slug);
@@ -81,7 +95,7 @@ function buildFavoriteCardHtml(item) {
             <div class="movie-card-media">
                 <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem phim ${safeName}">
                     <div class="thumb-wrapper">
-                        <img src="${safeThumb}" class="movie-thumb loaded" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">
+                        ${buildThumbImgHtml(item, safeName)}
                     </div>
                 </a>
                 <button type="button" class="fav-badge is-fav" aria-label="Bỏ ${safeName} khỏi yêu thích" aria-pressed="true" data-slug="${safeSlug}" data-name="${safeName}" data-thumb="${escapeHTML(item.thumb || '')}">
@@ -97,7 +111,6 @@ function buildFavoriteCardHtml(item) {
 
 function buildHistoryCardHtml(item, isFav) {
     const slug = item.id || item.slug || '';
-    const safeThumb = escapeHTML(item.thumb || '/assets/logos/og-image.webp');
     const safeName = escapeHTML(item.name || '');
     const safeSlug = escapeHTML(slug);
     const encodedSlug = encodeURIComponent(slug);
@@ -109,7 +122,7 @@ function buildHistoryCardHtml(item, isFav) {
             <div class="movie-card-media">
                 <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem tiếp ${safeName}">
                     <div class="thumb-wrapper">
-                        <img src="${safeThumb}" class="movie-thumb loaded" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">
+                        ${buildThumbImgHtml(item, safeName)}
                         <span class="movie-ep-badge">${escapeHTML(item.epName || 'Đang xem')}</span>
                     </div>
                 </a>
