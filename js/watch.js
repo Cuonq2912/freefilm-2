@@ -41,10 +41,12 @@ import {
     cacheLandscapeImage
 } from './ui.js';
 import { loadFirebase, trimCloudCollection } from './firebase-config.js';
+import { initWatchEggs, bindPlayerEggs, celebrateFinale } from './easter-eggs.js';
 
 initSmartHeader();
 initBackToTop();
 initSearch();
+initWatchEggs();
 
 const ALLOWED_EXTERNAL_HOSTS = [
     'youtube.com',
@@ -819,6 +821,8 @@ function createPlyrInstance(videoElement, qualityOptions = [0]) {
         markEpisodeWatched(slug, currentEpIndex);
         if (currentEpList && currentEpIndex < currentEpList.length - 1) {
             showNextUpCountdown();
+        } else {
+            celebrateFinale();
         }
     });
 
@@ -848,6 +852,7 @@ function createPlyrInstance(videoElement, qualityOptions = [0]) {
         syncNextEpisodeButton();
     });
 
+    bindPlayerEggs(instance);
     return instance;
 }
 

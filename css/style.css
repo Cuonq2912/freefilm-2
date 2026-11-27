@@ -3379,6 +3379,40 @@ app-footer {
     margin: 0 auto 10px;
 }
 
+.plyr .plyr-cat {
+    position: absolute;
+    left: 12px;
+    bottom: 72px;
+    z-index: 25;
+    width: 84px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    animation: cat-peek 0.5s var(--ease) both;
+}
+
+.plyr .plyr-cat img {
+    display: block;
+    width: 84px;
+    height: auto;
+    pointer-events: none;
+}
+
+.plyr .plyr-cat-bubble {
+    position: absolute;
+    left: 76px;
+    top: 6px;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    background: var(--text-color);
+    color: var(--bg-color);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 .egg-popup {
     position: fixed;
     left: 50%;
@@ -3472,6 +3506,18 @@ app-footer {
     }
 }
 
+@keyframes cat-peek {
+    from {
+        opacity: 0;
+        transform: translateX(-70px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
 @keyframes egg-pop {
     from {
         opacity: 0;
@@ -3502,12 +3548,30 @@ app-footer {
     .egg-popup {
         bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     }
+
+    .plyr .plyr-cat {
+        left: 8px;
+        bottom: 60px;
+        width: 64px;
+    }
+
+    .plyr .plyr-cat img {
+        width: 64px;
+    }
+
+    .plyr .plyr-cat-bubble {
+        left: 58px;
+        top: 2px;
+        font-size: 11px;
+        padding: 4px 9px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
 
     .footer-heart-icon,
     .footer-cat-btn.is-bounce img,
+    .plyr .plyr-cat,
     .egg-popup {
         animation: none;
     }
