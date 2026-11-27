@@ -3749,6 +3749,10 @@ summary:focus-visible,
         border-color: transparent;
     }
 
+    .header-container:has(.nav-pill.searching) .logo {
+        visibility: hidden;
+    }
+
     .nav-pill.searching {
         position: absolute;
         left: 14px;

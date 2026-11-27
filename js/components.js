@@ -296,6 +296,9 @@ function schedulePopAdAfterInteraction(popFrames) {
 function initSandboxedAds() {
     const frames = Array.from(document.querySelectorAll('iframe.ad-sandbox-frame[data-ad-src]'));
     if (frames.length === 0) return;
+    frames.forEach((frame, index) => {
+        frame.title = `Quảng cáo ${index + 1}`;
+    });
 
     const popFrames = frames.filter(f => f.classList.contains('ad-sandbox-pop'));
     const bannerFrames = frames.filter(f => !f.classList.contains('ad-sandbox-pop'));

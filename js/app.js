@@ -27,6 +27,7 @@ import {
     initBackToTop,
     initSearch,
     renderSkeletonGrid,
+    announceStatus,
     showToast,
     makeDraggable
 } from './ui.js';
@@ -868,6 +869,7 @@ async function displayHomePage(rawPage) {
 
         if (items.length > 0) {
             renderMoviesGrid(items, 'movieGrid');
+            announceStatus(`Đã tải ${document.title.replace(/\s*\|\s*FreeFilm$/, '')}, ${items.length} phim`);
             renderPagination(page, totalPages, 'pagination', displayHomePage, (p) => buildRouteUrl('new', '', p));
             if (page > 1) window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
@@ -944,10 +946,12 @@ async function displayPage(rawPage) {
 
         if (items.length > 0) {
             renderMoviesGrid(items, 'movieGrid');
+            announceStatus(`Đã tải ${document.title.replace(/\s*\|\s*FreeFilm$/, '')}, ${items.length} phim`);
             renderPagination(page, totalPages, 'pagination', displayPage, (p) => buildRouteUrl(expectedMode, expectedQuery, p));
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
             renderMoviesGrid([], 'movieGrid');
+            announceStatus('Không tìm thấy phim phù hợp');
             renderPagination(1, 1, 'pagination', displayPage);
         }
     } catch (error) {
