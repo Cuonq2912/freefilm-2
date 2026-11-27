@@ -22,7 +22,8 @@ import {
     stripDiacritics,
     isSafeHttpsUrl,
     isBlockedByImageProxy,
-    getActiveUser
+    getActiveUser,
+    EASTER_CAT_SRC
 } from './constants.js';
 import { fetchApiJson } from './api.js';
 import {
@@ -101,8 +102,22 @@ if (btnFav) {
     btnFav.dataset.slug = slug;
 }
 
+function showNotFoundCat() {
+    const titleEl = document.getElementById('movieTitle');
+    if (!titleEl || document.getElementById('notFoundCat')) return;
+    const img = new Image();
+    img.id = 'notFoundCat';
+    img.className = 'egg-cat-img';
+    img.src = EASTER_CAT_SRC;
+    img.alt = '';
+    img.width = 140;
+    img.height = 126;
+    titleEl.before(img);
+}
+
 if (!slug) {
     setRobotsMeta('noindex, nofollow');
+    showNotFoundCat();
     const titleEl = document.getElementById('movieTitle');
     const descEl = document.getElementById('movieDesc');
     const serverSection = document.getElementById('serverSection');
@@ -1840,6 +1855,7 @@ async function fetchDetail() {
         } else {
             setRobotsMeta('noindex, nofollow');
             document.title = '404 - Không tìm thấy phim | FreeFilm';
+            showNotFoundCat();
             document.getElementById('movieTitle').textContent = 'Phim không tồn tại hoặc đã bị xóa.';
             document.getElementById('movieDesc').textContent = 'Vui lòng quay lại trang chủ và chọn phim khác nhé!';
             document.getElementById('serverSection').style.display = 'none';
