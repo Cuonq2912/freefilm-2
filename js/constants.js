@@ -1,5 +1,6 @@
 export const API_BASE = 'https://phimapi.com';
 export const SITE_ORIGIN = 'https://freefilm.pp.ua';
+export const EASTER_CAT_SRC = '/assets/easter/cool-cat.webp';
 export const isUsingApiProxy = () => {
     if (typeof window === 'undefined') return false;
     const h = window.location.hostname;

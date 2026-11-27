@@ -20,7 +20,8 @@ import {
     escapeHTML,
     getMovieTypeLabel,
     isSafeHttpsUrl,
-    getActiveUser
+    getActiveUser,
+    EASTER_CAT_SRC
 } from './constants.js';
 import { fetchApiJson } from './api.js';
 import { loadFirebase, trimCloudCollection } from './firebase-config.js';
@@ -605,7 +606,7 @@ export function renderMoviesGrid(movies, containerId) {
     if (!movieGrid) return;
     movieGrid.innerHTML = '';
     if (!movies || movies.length === 0) {
-        movieGrid.innerHTML = '<div class="error-state"><div class="error-state-icon"><img src="/assets/icons/search_off.svg" width="52" height="52" alt="" class="btn-icon"></div><div class="error-state-text">Không tìm thấy phim phù hợp. Thử từ khóa hoặc bộ lọc khác nhé!</div></div>';
+        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img"></div><div class="error-state-text">Không tìm thấy phim phù hợp. Thử từ khóa hoặc bộ lọc khác nhé!</div></div>`;
         return;
     }
     const frag = document.createDocumentFragment();

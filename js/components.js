@@ -181,6 +181,12 @@ class AppFooter extends HTMLElement {
     connectedCallback() {
         this.innerHTML = `
             <footer class="main-footer">
+                <div class="footer-cat">
+                    <div class="footer-cat-bubble" role="status"></div>
+                    <button type="button" class="footer-cat-btn" aria-label="Chú mèo đeo kính đen">
+                        <img src="/assets/easter/cool-cat.webp" alt="" width="92" height="83" loading="lazy" decoding="async">
+                    </button>
+                </div>
                 <div class="footer-container">
                     <div class="footer-col brand-col">
                         <a href="/" class="logo" aria-label="FreeFilm Trang chủ">
@@ -213,9 +219,18 @@ class AppFooter extends HTMLElement {
                 </div>
                 <div class="footer-content">
                     <p>&copy; 2026 FreeFilm. All rights reserved.</p>
+                    <p class="footer-credit">
+                        <span>PhanDuc</span>
+                        <button type="button" class="footer-heart" aria-label="Trái tim"><span class="footer-heart-icon" aria-hidden="true"></span></button>
+                        <span>ThaoNgoc</span>
+                    </p>
                 </div>
             </footer>
         `;
+
+        const loadEggs = () => import('/js/easter-eggs.js').then((mod) => mod.initFooterEggs(this)).catch(() => { });
+        if ('requestIdleCallback' in window) window.requestIdleCallback(loadEggs, { timeout: 4000 });
+        else setTimeout(loadEggs, 2500);
 
         const logoImg = this.querySelector('.logo img');
         if (logoImg) {
