@@ -13,7 +13,8 @@ import {
     STORAGE_WATCHED_GENRES,
     cleanLabelText,
     stripDiacritics,
-    escapeHTML
+    escapeHTML,
+    EASTER_CAT_SRC
 } from './constants.js';
 import {
     renderMoviesGrid,
@@ -501,7 +502,7 @@ function renderSpaNotFound(message = 'Trang không tồn tại hoặc đường 
     if (sectionTitle) sectionTitle.textContent = '404 - Không tìm thấy trang';
     const movieGrid = document.getElementById('movieGrid');
     if (movieGrid) {
-        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="/assets/icons/search_off.svg" width="56" height="56" alt="" class="btn-icon"></div><div class="error-state-text">${escapeHTML(message)}</div><a href="/" class="error-state-btn">Về trang chủ</a></div>`;
+        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="${EASTER_CAT_SRC}" width="110" height="99" alt="" class="egg-cat-img"></div><div class="error-state-text">${escapeHTML(message)}</div><a href="/" class="error-state-btn">Về trang chủ</a></div>`;
     }
     const paginationEl = document.getElementById('pagination');
     if (paginationEl) paginationEl.innerHTML = '';

@@ -22,8 +22,12 @@ import {
     isImageProxyDown,
     isBlockedByImageProxy,
     getSafeAvatarUrl,
-    getActiveUser
+    getActiveUser,
+    EASTER_CAT_SRC
 } from './constants.js';
+
+const EMPTY_HISTORY_HTML = `<div class="empty-state"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img">Bạn chưa xem bộ phim nào gần đây.</div>`;
+const EMPTY_FAVORITES_HTML = `<div class="empty-state"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>`;
 
 initSmartHeader();
 initSearch();
@@ -157,7 +161,7 @@ function bindHistoryRemoveHandlers(historyGrid, user) {
                 try { sessionStorage.removeItem(STORAGE_CW_CACHE); } catch { }
                 if (card) card.remove();
                 if (!historyGrid.querySelector('.history-card')) {
-                    historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+                    historyGrid.innerHTML = EMPTY_HISTORY_HTML;
                     const btnClearHistory = document.getElementById('btnClearHistory');
                     if (btnClearHistory) btnClearHistory.classList.add('is-hidden');
                 }
@@ -190,7 +194,7 @@ function renderLocalProfile() {
 
     if (favoritesGrid) {
         if (localFavList.length === 0) {
-            favoritesGrid.innerHTML = '<div class="empty-state">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>';
+            favoritesGrid.innerHTML = EMPTY_FAVORITES_HTML;
         } else {
             favoritesGrid.innerHTML = localFavList.map(buildFavoriteCardHtml).join('');
             bindCardFallbacks(favoritesGrid);
@@ -200,7 +204,7 @@ function renderLocalProfile() {
     const localHist = readLocalHistoryList();
     if (historyGrid) {
         if (localHist.length === 0) {
-            historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+            historyGrid.innerHTML = EMPTY_HISTORY_HTML;
             if (btnClearHistory) btnClearHistory.classList.add('is-hidden');
         } else {
             historyGrid.innerHTML = localHist.map(item => buildHistoryCardHtml(item, hasFavorite(item.slug))).join('');
@@ -221,7 +225,7 @@ function renderLocalProfile() {
                         localStorage.removeItem(STORAGE_LOCAL_HISTORY_LIST);
                         localStorage.removeItem(STORAGE_LAST_WATCHED);
                     } catch { }
-                    historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+                    historyGrid.innerHTML = EMPTY_HISTORY_HTML;
                     btnClearHistory.classList.add('is-hidden');
                     showToast('Đã xóa lịch sử xem trên thiết bị.', 'success');
                 };
@@ -258,7 +262,7 @@ async function fetchProfileData() {
         const favSnapshot = await getDocs(favQuery);
         if (favSnapshot.empty) {
             if (favoritesGrid) {
-                favoritesGrid.innerHTML = '<div class="empty-state">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>';
+                favoritesGrid.innerHTML = EMPTY_FAVORITES_HTML;
             }
         } else {
             const favList = [];
@@ -288,7 +292,7 @@ async function fetchProfileData() {
         const snapshot = await getDocs(historyQuery);
         if (snapshot.empty) {
             if (historyGrid) {
-                historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+                historyGrid.innerHTML = EMPTY_HISTORY_HTML;
             }
             if (btnClearHistory) btnClearHistory.classList.add('is-hidden');
             if (noticeEl) noticeEl.classList.add('is-hidden');
@@ -345,7 +349,7 @@ async function fetchProfileData() {
                             sessionStorage.removeItem(STORAGE_CW_CACHE);
                         } catch { }
                         if (historyGrid) {
-                            historyGrid.innerHTML = '<div class="empty-state">Bạn chưa xem bộ phim nào gần đây.</div>';
+                            historyGrid.innerHTML = EMPTY_HISTORY_HTML;
                         }
                         if (noticeEl) noticeEl.classList.add('is-hidden');
                         btnClearHistory.classList.add('is-hidden');
