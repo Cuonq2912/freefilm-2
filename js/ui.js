@@ -1917,8 +1917,8 @@ document.addEventListener('pointerdown', (e) => {
     ripple.className = 'btn-ripple';
     ripple.setAttribute('aria-hidden', 'true');
     ripple.style.width = ripple.style.height = `${size}px`;
-    ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
-    ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+    ripple.style.left = `${e.clientX - rect.left - btn.clientLeft - size / 2}px`;
+    ripple.style.top = `${e.clientY - rect.top - btn.clientTop - size / 2}px`;
     let rippleWrap = btn.querySelector(':scope > .btn-ripple-wrap');
     if (!rippleWrap) {
         rippleWrap = document.createElement('span');

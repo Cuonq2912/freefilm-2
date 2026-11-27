@@ -4172,7 +4172,6 @@ summary:focus-visible,
 .nextup-btn-cancel,
 .error-state-btn {
     position: relative;
-    overflow: hidden;
 }
 
 .btn-hero-fav,
@@ -4566,17 +4565,18 @@ summary:focus-visible,
         position: relative;
     }
 
-    .hero-dot,
-    .btn-play,
-    .btn-login,
-    .page-btn,
-    .genre-pill,
-    .search-chip,
-    .control-btn,
-    .nextup-btn-now,
-    .nextup-btn-cancel,
-    .error-state-btn {
+    .hero-dot {
         overflow: visible;
+    }
+
+    .ep-btn {
+        position: relative;
+        overflow: clip;
+        overflow-clip-margin: 4px;
+    }
+
+    .movie-extra-summary {
+        position: relative;
     }
 
     .fav-badge::after,
@@ -4600,7 +4600,10 @@ summary:focus-visible,
     .error-state-btn::after,
     .history-remove-btn::after,
     .plyr-next-btn::after,
-    .user-profile-btn::after {
+    .user-profile-btn::after,
+    .btn-favorite::after,
+    .ep-btn::after,
+    .movie-extra-summary::after {
         content: '';
         position: absolute;
         top: 50%;
@@ -4608,6 +4611,11 @@ summary:focus-visible,
         width: max(100%, 44px);
         height: max(100%, 44px);
         transform: translate(-50%, -50%);
+    }
+
+    .hero-dot::after,
+    .hero-pause-btn::after {
+        width: calc(100% + 4px);
     }
 }
 
