@@ -925,7 +925,6 @@ export function renderHero(movies, containerId) {
     pauseBtn.type = 'button';
     pauseBtn.className = 'hero-pause-btn';
     const syncPauseBtn = () => {
-        pauseBtn.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
         pauseBtn.setAttribute('aria-label', userPaused ? 'Tiếp tục chuyển slide tự động' : 'Tạm dừng chuyển slide tự động');
         pauseBtn.innerHTML = userPaused
             ? '<img src="/assets/icons/play_arrow.svg" width="18" height="18" alt="" class="btn-icon">'
@@ -1098,6 +1097,7 @@ export function renderHero(movies, containerId) {
         heroObserver.observe(heroSection);
     }
 
+    heroGrid.setAttribute('role', 'region');
     heroGrid.setAttribute('tabindex', '0');
     heroGrid.setAttribute('aria-roledescription', 'carousel');
     heroGrid.setAttribute('aria-label', 'Phim nổi bật');
@@ -1824,6 +1824,23 @@ export function showConfirmDialog(title, message, confirmLabel = 'Xác nhận', 
             overlay.classList.add('show');
             btnCancel.focus();
         });
+    });
+}
+
+let statusAnnouncer = null;
+
+export function announceStatus(message) {
+    if (!statusAnnouncer) {
+        statusAnnouncer = document.createElement('div');
+        statusAnnouncer.className = 'sr-only';
+        statusAnnouncer.setAttribute('role', 'status');
+        statusAnnouncer.setAttribute('aria-live', 'polite');
+        statusAnnouncer.setAttribute('aria-atomic', 'true');
+        document.body.appendChild(statusAnnouncer);
+    }
+    statusAnnouncer.textContent = '';
+    requestAnimationFrame(() => {
+        statusAnnouncer.textContent = message;
     });
 }
 
