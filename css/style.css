@@ -3417,7 +3417,7 @@ app-footer {
     position: fixed;
     left: 50%;
     bottom: 24px;
-    z-index: 2000;
+    z-index: 10001;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3443,7 +3443,7 @@ app-footer {
 .egg-rain {
     position: fixed;
     inset: 0;
-    z-index: 2000;
+    z-index: 10001;
     overflow: hidden;
     pointer-events: none;
 }
@@ -3458,6 +3458,37 @@ app-footer {
 .egg-rain-heart {
     -webkit-mask: url(/assets/icons/favorite.svg) center / contain no-repeat;
     mask: url(/assets/icons/favorite.svg) center / contain no-repeat;
+}
+
+.egg-runner {
+    position: fixed;
+    left: 0;
+    bottom: 14px;
+    z-index: 10001;
+    pointer-events: none;
+    animation: egg-run 3.4s linear both, egg-hop 0.45s ease-in-out infinite;
+}
+
+.modal-cat {
+    flex: 0 0 auto;
+    margin: 0 8px 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.modal-cat img {
+    display: block;
+    width: 48px;
+    height: auto;
+    pointer-events: none;
+    transition: scale 0.25s var(--ease);
+}
+
+.modal-cat:hover img,
+.modal-cat:active img {
+    scale: 1.12;
 }
 
 .egg-sleepy {
@@ -3556,6 +3587,28 @@ app-footer {
     }
 }
 
+@keyframes egg-run {
+    from {
+        translate: -120px 0;
+    }
+
+    to {
+        translate: calc(100vw + 20px) 0;
+    }
+}
+
+@keyframes egg-hop {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
 @keyframes egg-sleep-in {
     from {
         opacity: 0;
@@ -3615,7 +3668,8 @@ app-footer {
         bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     }
 
-    .egg-sleepy {
+    .egg-sleepy,
+    .egg-runner {
         bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     }
 
@@ -3644,6 +3698,7 @@ app-footer {
     .plyr .plyr-cat,
     .egg-sleepy,
     .egg-z,
+    .egg-runner,
     .egg-popup {
         animation: none;
     }

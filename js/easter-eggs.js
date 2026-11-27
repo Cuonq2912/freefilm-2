@@ -26,6 +26,14 @@ const SPOIL_LINE = 'Spoil là mèo cắn nha 😼';
 const HEADING_LINES = ['Mèo đang nhìn bạn đó 👀', 'Bấm gì mà bấm lắm vậy 😼', 'Deal with it 😎', 'Meow~ 🐱', 'Đọc kỹ vậy, giỏi quá!'];
 const SEARCH_CAT_TERMS = ['meo', 'mèo', 'cat', 'con meo', 'con mèo'];
 const FAVORITE_SELECTOR = '.fav-badge, .btn-hero-fav, .btn-favorite';
+const RAIL_ARROW_CLICKS_NEEDED = 8;
+const HERO_PAUSE_CLICKS_NEEDED = 5;
+const LOGIN_CLICKS_NEEDED = 5;
+const TRAILER_CLICKS_NEEDED = 5;
+const MODAL_CAT_CLICKS_NEEDED = 5;
+const LEGAL_MIN_TEXT_LENGTH = 2000;
+const LEGAL_DWELL_MS = 1200;
+const MODAL_CAT_LINES = ['Chọn kỹ rồi hẵng lọc nha 😼', 'Lọc phim hay giùm mèo với!', 'Meow~ 🐱', 'Mèo thích phim hành động 😎'];
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -34,6 +42,7 @@ let rainActive = false;
 let popupTimer = 0;
 let napShown = 0;
 let globalEggsBound = false;
+let runActive = false;
 
 function makeStreak(needed, onDone) {
     let count = 0;
@@ -110,6 +119,28 @@ function makeRainHeart() {
     heart.style.width = heart.style.height = `${Math.round(size)}px`;
     heart.style.background = `hsl(${340 + Math.round(Math.random() * 20)} 90% 62%)`;
     return heart;
+}
+
+function runCat() {
+    if (runActive) return;
+    if (prefersReducedMotion.matches) {
+        showCatPopup('Cuộn gì mà cuộn lắm vậy 😼');
+        return;
+    }
+    runActive = true;
+    const cat = new Image();
+    cat.src = EASTER_CAT_SRC;
+    cat.alt = '';
+    cat.className = 'egg-runner';
+    cat.width = 96;
+    cat.height = 86;
+    cat.setAttribute('aria-hidden', 'true');
+    cat.addEventListener('animationend', (e) => {
+        if (e.animationName !== 'egg-run') return;
+        cat.remove();
+        runActive = false;
+    });
+    document.body.appendChild(cat);
 }
 
 function rainCats() {
@@ -206,6 +237,10 @@ function bindClickEggs() {
     const favStreak = makeStreak(FAV_SPAM_NEEDED, () => showCatPopup('Đừng spam tim nữa, mèo chóng mặt 😵'));
     const topStreak = makeStreak(BACK_TOP_CLICKS_NEEDED, rainCats);
     const avatarStreak = makeStreak(AVATAR_CLICKS_NEEDED, () => showCatPopup('Ảnh đẹp đó 😼'));
+    const railStreak = makeStreak(RAIL_ARROW_CLICKS_NEEDED, runCat);
+    const heroStreak = makeStreak(HERO_PAUSE_CLICKS_NEEDED, () => showCatPopup('Pause hoài, phim đâu mà xem 😼'));
+    const loginStreak = makeStreak(LOGIN_CLICKS_NEEDED, () => showCatPopup('Đăng nhập chỉ cần bấm một lần thôi 😼'));
+    const trailerStreak = makeStreak(TRAILER_CLICKS_NEEDED, () => showCatPopup('Xem trailer hoài, coi phim luôn đi 😼'));
 
     document.addEventListener('click', (e) => {
         if (!(e.target instanceof Element)) return;
@@ -230,7 +265,16 @@ function bindClickEggs() {
         if (e.target.closest(FAVORITE_SELECTOR)) favStreak();
         if (e.target.closest('.back-to-top')) topStreak();
         if (e.target.closest('#mainProfileAvatar')) avatarStreak();
-    });
+        if (e.target.closest('.rail-arrow')) railStreak();
+        if (e.target.closest('.hero-pause-btn')) heroStreak();
+        if (e.target.closest('.btn-login')) loginStreak();
+        if (e.target.closest('#btnTrailer')) trailerStreak();
+        const contact = e.target.closest('.contact-card');
+        if (contact) {
+            const isMail = (contact.getAttribute('href') || '').startsWith('mailto:');
+            showCatPopup(isMail ? 'Mèo đã chuyển thư giúp bạn 📬' : 'Nhớ theo dõi fanpage cho mèo vui nha 👍');
+        }
+    }, true);
 }
 
 function bindTypedEggs() {
@@ -353,6 +397,47 @@ function bindNightOwl() {
     setTimeout(() => showCatPopup('Khuya rồi, ngủ đi bạn ơi 🌙'), NIGHT_DELAY_MS);
 }
 
+function bindLegalEgg() {
+    const panel = document.querySelector('.legal-panel');
+    if (!panel || panel.textContent.length < LEGAL_MIN_TEXT_LENGTH || !('IntersectionObserver' in window)) return;
+    const sections = panel.querySelectorAll('.legal-section');
+    const last = sections[sections.length - 1];
+    if (!last) return;
+    let timer = 0;
+    const observer = new IntersectionObserver((entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting) && window.scrollY > 300;
+        clearTimeout(timer);
+        if (!visible) return;
+        timer = setTimeout(() => {
+            observer.disconnect();
+            showCatPopup('Đọc hết rồi hả? Giỏi quá, thưởng cá 🐟');
+        }, LEGAL_DWELL_MS);
+    }, { threshold: 0.15 });
+    observer.observe(last);
+}
+
+function bindModalCat() {
+    const header = document.querySelector('#filterModal .filter-modal-header');
+    if (!header || header.querySelector('.modal-cat')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'modal-cat';
+    btn.setAttribute('aria-label', 'Chú mèo trong bộ lọc');
+    const img = new Image();
+    img.src = EASTER_CAT_SRC;
+    img.alt = '';
+    img.width = 48;
+    img.height = 43;
+    img.decoding = 'async';
+    btn.appendChild(img);
+    const streak = makeStreak(MODAL_CAT_CLICKS_NEEDED, rainCats);
+    btn.addEventListener('click', () => {
+        showCatPopup(MODAL_CAT_LINES[Math.floor(Math.random() * MODAL_CAT_LINES.length)]);
+        streak();
+    });
+    header.querySelector('#closeFilterBtn')?.before(btn);
+}
+
 function bindGlobalEggs() {
     if (globalEggsBound) return;
     globalEggsBound = true;
@@ -363,6 +448,8 @@ function bindGlobalEggs() {
     bindAwayTitle();
     bindIdleCat();
     bindNightOwl();
+    bindLegalEgg();
+    bindModalCat();
 }
 
 export function celebrateFinale() {
