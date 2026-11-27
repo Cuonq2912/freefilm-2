@@ -1919,7 +1919,14 @@ document.addEventListener('pointerdown', (e) => {
     ripple.style.width = ripple.style.height = `${size}px`;
     ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
     ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
-    btn.appendChild(ripple);
+    let rippleWrap = btn.querySelector(':scope > .btn-ripple-wrap');
+    if (!rippleWrap) {
+        rippleWrap = document.createElement('span');
+        rippleWrap.className = 'btn-ripple-wrap';
+        rippleWrap.setAttribute('aria-hidden', 'true');
+        btn.appendChild(rippleWrap);
+    }
+    rippleWrap.appendChild(ripple);
     setTimeout(() => ripple.remove(), 650);
 }, { passive: true });
 
