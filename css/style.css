@@ -4180,6 +4180,14 @@ summary:focus-visible,
     position: relative;
 }
 
+.btn-ripple-wrap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
 .btn-ripple {
     position: absolute;
     border-radius: 50%;
@@ -4542,6 +4550,64 @@ summary:focus-visible,
 
     100% {
         scale: 1;
+    }
+}
+
+@media (pointer: coarse) {
+
+    .hero-dot,
+    .hero-pause-btn,
+    .quick-chip,
+    .section-more-link,
+    .search-toggle-btn,
+    .close-search,
+    .close-modal-btn,
+    .footer-col ul li a {
+        position: relative;
+    }
+
+    .hero-dot,
+    .btn-play,
+    .btn-login,
+    .page-btn,
+    .genre-pill,
+    .search-chip,
+    .control-btn,
+    .nextup-btn-now,
+    .nextup-btn-cancel,
+    .error-state-btn {
+        overflow: visible;
+    }
+
+    .fav-badge::after,
+    .hero-dot::after,
+    .hero-pause-btn::after,
+    .quick-chip::after,
+    .section-more-link::after,
+    .search-toggle-btn::after,
+    .close-search::after,
+    .close-modal-btn::after,
+    .footer-col ul li a::after,
+    .btn-play::after,
+    .btn-login::after,
+    .btn-hero-fav::after,
+    .page-btn::after,
+    .genre-pill::after,
+    .search-chip::after,
+    .control-btn::after,
+    .nextup-btn-now::after,
+    .nextup-btn-cancel::after,
+    .error-state-btn::after,
+    .history-remove-btn::after,
+    .plyr-next-btn::after,
+    .user-profile-btn::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: max(100%, 44px);
+        height: max(100%, 44px);
+        transform: translate(-50%, -50%);
     }
 }
 
