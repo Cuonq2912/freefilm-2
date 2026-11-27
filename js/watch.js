@@ -41,12 +41,11 @@ import {
     cacheLandscapeImage
 } from './ui.js';
 import { loadFirebase, trimCloudCollection } from './firebase-config.js';
-import { initWatchEggs, bindPlayerEggs, celebrateFinale } from './easter-eggs.js';
+import { bindPlayerEggs, celebrateFinale } from './easter-eggs.js';
 
 initSmartHeader();
 initBackToTop();
 initSearch();
-initWatchEggs();
 
 const ALLOWED_EXTERNAL_HOSTS = [
     'youtube.com',

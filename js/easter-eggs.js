@@ -11,7 +11,21 @@ const POPUP_MS = 3200;
 const BUBBLE_MS = 1600;
 const PAUSE_NAP_MS = 45000;
 const NAP_MAX_PER_PAGE = 2;
-const TITLE_CLICKS_NEEDED = 3;
+const HEADING_CLICKS_NEEDED = 3;
+const AVATAR_CLICKS_NEEDED = 3;
+const FAV_SPAM_NEEDED = 6;
+const BACK_TOP_CLICKS_NEEDED = 5;
+const IDLE_MS = 90000;
+const SEARCH_DEBOUNCE_MS = 500;
+const KEY_BUFFER_MAX = 12;
+const NIGHT_HOURS_END = 4;
+const NIGHT_DELAY_MS = 4000;
+const NIGHT_STORAGE_KEY = 'ff_egg_night';
+const AWAY_TITLE = 'Mèo nhớ bạn quá 🐱 Quay lại nha!';
+const SPOIL_LINE = 'Spoil là mèo cắn nha 😼';
+const HEADING_LINES = ['Mèo đang nhìn bạn đó 👀', 'Bấm gì mà bấm lắm vậy 😼', 'Deal with it 😎', 'Meow~ 🐱', 'Đọc kỹ vậy, giỏi quá!'];
+const SEARCH_CAT_TERMS = ['meo', 'mèo', 'cat', 'con meo', 'con mèo'];
+const FAVORITE_SELECTOR = '.fav-badge, .btn-hero-fav, .btn-favorite';
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -19,7 +33,7 @@ let konamiBound = false;
 let rainActive = false;
 let popupTimer = 0;
 let napShown = 0;
-let watchEggsBound = false;
+let globalEggsBound = false;
 
 function makeStreak(needed, onDone) {
     let count = 0;
@@ -57,35 +71,63 @@ function showCatPopup(message) {
     popupTimer = setTimeout(() => popup.remove(), POPUP_MS);
 }
 
-function rainCats() {
+function startRain(createItem) {
     if (rainActive) return;
-    if (prefersReducedMotion.matches) {
-        showCatPopup('Deal with it 😎');
-        return;
-    }
     rainActive = true;
     const layer = document.createElement('div');
     layer.className = 'egg-rain';
     layer.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < RAIN_COUNT; i += 1) {
-        const cat = new Image();
-        const size = 40 + Math.random() * 40;
-        cat.src = EASTER_CAT_SRC;
-        cat.alt = '';
-        cat.className = 'egg-rain-cat';
-        cat.width = Math.round(size);
-        cat.height = Math.round(size * 0.9);
-        cat.style.left = `${Math.random() * 94}%`;
-        cat.style.animationDuration = `${(2.6 + Math.random() * 2.2).toFixed(2)}s`;
-        cat.style.animationDelay = `${(Math.random() * 1.4).toFixed(2)}s`;
-        cat.style.setProperty('--egg-spin', `${Math.round((Math.random() - 0.5) * 80)}deg`);
-        layer.appendChild(cat);
+        const item = createItem();
+        item.style.left = `${Math.random() * 94}%`;
+        item.style.animationDuration = `${(2.6 + Math.random() * 2.2).toFixed(2)}s`;
+        item.style.animationDelay = `${(Math.random() * 1.4).toFixed(2)}s`;
+        item.style.setProperty('--egg-spin', `${Math.round((Math.random() - 0.5) * 80)}deg`);
+        layer.appendChild(item);
     }
     document.body.appendChild(layer);
     setTimeout(() => {
         layer.remove();
         rainActive = false;
     }, RAIN_TOTAL_MS);
+}
+
+function makeRainCat() {
+    const cat = new Image();
+    const size = 40 + Math.random() * 40;
+    cat.src = EASTER_CAT_SRC;
+    cat.alt = '';
+    cat.className = 'egg-rain-cat';
+    cat.width = Math.round(size);
+    cat.height = Math.round(size * 0.9);
+    return cat;
+}
+
+function makeRainHeart() {
+    const heart = document.createElement('span');
+    const size = 16 + Math.random() * 16;
+    heart.className = 'egg-rain-heart';
+    heart.style.width = heart.style.height = `${Math.round(size)}px`;
+    heart.style.background = `hsl(${340 + Math.round(Math.random() * 20)} 90% 62%)`;
+    return heart;
+}
+
+function rainCats() {
+    if (rainActive) return;
+    if (prefersReducedMotion.matches) {
+        showCatPopup('Deal with it 😎');
+        return;
+    }
+    startRain(makeRainCat);
+}
+
+function rainHearts() {
+    if (rainActive) return;
+    if (prefersReducedMotion.matches) {
+        showCatPopup('PhanDuc ♥ ThaoNgoc');
+        return;
+    }
+    startRain(makeRainHeart);
 }
 
 function bindKonami() {
@@ -147,15 +189,180 @@ export function initFooterEggs(footer) {
     });
 
     bindKonami();
+    bindGlobalEggs();
 }
 
-export function initWatchEggs() {
-    if (watchEggsBound) return;
-    watchEggsBound = true;
-    const titleStreak = makeStreak(TITLE_CLICKS_NEEDED, () => showCatPopup('Spoil là mèo cắn nha 😼'));
+const KEYWORD_ACTIONS = {
+    meo: () => showCatPopup('Meow~ 🐱'),
+    thaongoc: rainHearts,
+    phanduc: rainHearts,
+    iloveyou: rainHearts
+};
+
+function bindClickEggs() {
+    let headingEl = null;
+    let headingCount = 0;
+    let headingTimer = 0;
+    const favStreak = makeStreak(FAV_SPAM_NEEDED, () => showCatPopup('Đừng spam tim nữa, mèo chóng mặt 😵'));
+    const topStreak = makeStreak(BACK_TOP_CLICKS_NEEDED, rainCats);
+    const avatarStreak = makeStreak(AVATAR_CLICKS_NEEDED, () => showCatPopup('Ảnh đẹp đó 😼'));
+
     document.addEventListener('click', (e) => {
-        if (e.target instanceof Element && e.target.closest('#movieTitle')) titleStreak();
+        if (!(e.target instanceof Element)) return;
+        const heading = e.target.closest('h1:not(.sr-only), h2');
+        if (heading) {
+            if (heading !== headingEl) {
+                headingEl = heading;
+                headingCount = 0;
+            }
+            headingCount += 1;
+            clearTimeout(headingTimer);
+            if (headingCount >= HEADING_CLICKS_NEEDED) {
+                headingCount = 0;
+                const line = heading.id === 'movieTitle'
+                    ? SPOIL_LINE
+                    : HEADING_LINES[Math.floor(Math.random() * HEADING_LINES.length)];
+                showCatPopup(line);
+            } else {
+                headingTimer = setTimeout(() => { headingCount = 0; }, CLICK_WINDOW_MS);
+            }
+        }
+        if (e.target.closest(FAVORITE_SELECTOR)) favStreak();
+        if (e.target.closest('.back-to-top')) topStreak();
+        if (e.target.closest('#mainProfileAvatar')) avatarStreak();
     });
+}
+
+function bindTypedEggs() {
+    if (location.pathname.startsWith('/phim/')) return;
+    let buffer = '';
+    document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+        if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+        buffer = (buffer + e.key.toLowerCase()).slice(-KEY_BUFFER_MAX);
+        for (const word of Object.keys(KEYWORD_ACTIONS)) {
+            if (buffer.endsWith(word)) {
+                buffer = '';
+                KEYWORD_ACTIONS[word]();
+                return;
+            }
+        }
+    });
+}
+
+function bindSearchEgg() {
+    const input = document.getElementById('searchInput');
+    if (!input) return;
+    let timer = 0;
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            if (SEARCH_CAT_TERMS.includes(input.value.trim().toLowerCase())) showCatPopup('Tìm mèo hả? Có tao đây 😎');
+        }, SEARCH_DEBOUNCE_MS);
+    });
+}
+
+function bindAwayTitle() {
+    let hiddenByEgg = false;
+    let savedTitle = '';
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            savedTitle = document.title;
+            document.title = AWAY_TITLE;
+            hiddenByEgg = true;
+        } else if (hiddenByEgg) {
+            hiddenByEgg = false;
+            if (document.title === AWAY_TITLE) document.title = savedTitle;
+        }
+    });
+}
+
+function bindIdleCat() {
+    let timer = 0;
+    let cat = null;
+
+    const isWatching = () => {
+        const video = document.querySelector('video');
+        return Boolean(video) && !video.paused && !video.ended;
+    };
+
+    const arm = () => {
+        clearTimeout(timer);
+        timer = setTimeout(show, IDLE_MS);
+    };
+
+    const hide = () => {
+        cat?.remove();
+        cat = null;
+    };
+
+    function show() {
+        if (cat) return;
+        if (isWatching()) {
+            arm();
+            return;
+        }
+        cat = document.createElement('button');
+        cat.type = 'button';
+        cat.className = 'egg-sleepy';
+        cat.setAttribute('aria-label', 'Chú mèo đang ngủ, bấm để đánh thức');
+        const img = new Image();
+        img.src = EASTER_CAT_SRC;
+        img.alt = '';
+        img.width = 72;
+        img.height = 65;
+        img.decoding = 'async';
+        cat.appendChild(img);
+        for (let i = 0; i < 3; i += 1) {
+            const z = document.createElement('span');
+            z.className = 'egg-z';
+            z.setAttribute('aria-hidden', 'true');
+            z.textContent = 'z';
+            z.style.animationDelay = `${i * 0.7}s`;
+            cat.appendChild(z);
+        }
+        cat.addEventListener('click', () => {
+            hide();
+            showCatPopup('Meow! Đánh thức mèo là mèo dỗi đó 😾');
+            arm();
+        });
+        document.body.appendChild(cat);
+    }
+
+    const wake = (e) => {
+        if (cat && e.target instanceof Node && cat.contains(e.target)) return;
+        hide();
+        arm();
+    };
+
+    ['keydown', 'scroll', 'pointerdown', 'touchstart'].forEach((name) => {
+        document.addEventListener(name, wake, { passive: true, capture: true });
+    });
+    arm();
+}
+
+function bindNightOwl() {
+    const hour = new Date().getHours();
+    if (hour >= NIGHT_HOURS_END) return;
+    try {
+        if (sessionStorage.getItem(NIGHT_STORAGE_KEY)) return;
+        sessionStorage.setItem(NIGHT_STORAGE_KEY, '1');
+    } catch {
+        return;
+    }
+    setTimeout(() => showCatPopup('Khuya rồi, ngủ đi bạn ơi 🌙'), NIGHT_DELAY_MS);
+}
+
+function bindGlobalEggs() {
+    if (globalEggsBound) return;
+    globalEggsBound = true;
+    console.log('%c🐱 FreeFilm %c— PhanDuc ♥ ThaoNgoc', 'font-weight:800;font-size:14px', 'font-size:12px');
+    bindClickEggs();
+    bindTypedEggs();
+    bindSearchEgg();
+    bindAwayTitle();
+    bindIdleCat();
+    bindNightOwl();
 }
 
 export function celebrateFinale() {

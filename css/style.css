@@ -3448,10 +3448,48 @@ app-footer {
     pointer-events: none;
 }
 
-.egg-rain-cat {
+.egg-rain-cat,
+.egg-rain-heart {
     position: absolute;
     top: -90px;
     animation: egg-fall linear both;
+}
+
+.egg-rain-heart {
+    -webkit-mask: url(/assets/icons/favorite.svg) center / contain no-repeat;
+    mask: url(/assets/icons/favorite.svg) center / contain no-repeat;
+}
+
+.egg-sleepy {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    z-index: 1500;
+    width: 72px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    animation: egg-sleep-in 0.6s var(--ease) both;
+}
+
+.egg-sleepy img {
+    display: block;
+    width: 72px;
+    height: auto;
+    pointer-events: none;
+}
+
+.egg-z {
+    position: absolute;
+    left: 58px;
+    top: 4px;
+    color: var(--text-color);
+    font-size: 14px;
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    animation: egg-z-float 2.1s ease-in-out infinite;
 }
 
 @keyframes heart-beat {
@@ -3518,6 +3556,34 @@ app-footer {
     }
 }
 
+@keyframes egg-sleep-in {
+    from {
+        opacity: 0;
+        transform: translateY(80px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes egg-z-float {
+    0% {
+        opacity: 0;
+        transform: translate(0, 6px) scale(0.7);
+    }
+
+    30% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(14px, -22px) scale(1.2);
+    }
+}
+
 @keyframes egg-pop {
     from {
         opacity: 0;
@@ -3549,6 +3615,10 @@ app-footer {
         bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     }
 
+    .egg-sleepy {
+        bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+
     .plyr .plyr-cat {
         left: 8px;
         bottom: 60px;
@@ -3572,8 +3642,14 @@ app-footer {
     .footer-heart-icon,
     .footer-cat-btn.is-bounce img,
     .plyr .plyr-cat,
+    .egg-sleepy,
+    .egg-z,
     .egg-popup {
         animation: none;
+    }
+
+    .egg-z {
+        opacity: 1;
     }
 }
 
