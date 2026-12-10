@@ -103,14 +103,20 @@ const VALID_SORT_TYPES = new Set(['desc', 'asc']);
 const VALID_SORT_LANGS = new Set(['vietsub', 'thuyet-minh', 'long-tieng']);
 
 const rateLimitStore = new Map();
+const MAX_RATE_LIMIT_ENTRIES = 5000;
 let lastRateLimitPrune = 0;
 
 function checkRateLimit(request, bucket, maxRequests, windowMs) {
     const now = Date.now();
-    if (now - lastRateLimitPrune > 60000 && rateLimitStore.size > 500) {
+    if ((now - lastRateLimitPrune > 60000 && rateLimitStore.size > 500) || rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
         lastRateLimitPrune = now;
         for (const [k, v] of rateLimitStore.entries()) {
             if (now >= v.resetAt) rateLimitStore.delete(k);
+        }
+        while (rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
+            const oldestKey = rateLimitStore.keys().next().value;
+            if (oldestKey === undefined) break;
+            rateLimitStore.delete(oldestKey);
         }
     }
     const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
@@ -213,7 +219,11 @@ function resolveMovieImage(rawUrl, imgDomain = 'https://phimimg.com') {
     if (!trimmed) return '';
     const safeDomain = sanitizeCdnDomain(imgDomain);
     try {
-        if (/^https?:\/\//i.test(trimmed)) return new URL(trimmed).href;
+        if (/^https?:\/\//i.test(trimmed)) {
+            const parsed = new URL(trimmed);
+            if (parsed.protocol === 'http:') parsed.protocol = 'https:';
+            return parsed.protocol === 'https:' ? parsed.href : '';
+        }
         if (trimmed.startsWith('//')) return new URL('https:' + trimmed).href;
         if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\//.test(trimmed)) return new URL('https://' + trimmed).href;
         let path = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
@@ -1007,6 +1017,8 @@ function withAdsHeaders(res) {
     });
 }
 
+const ALLOWED_ADS_PATHS = new Set(['/ads/pc', '/ads/mobile', '/ads/pop']);
+
 async function routeRequest(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
@@ -1018,13 +1030,22 @@ async function routeRequest(request, env, ctx) {
             assetPath = `/ads${assetPath.startsWith('/') ? '' : '/'}${assetPath}`;
         }
         if (assetPath === '/ads' || assetPath === '/ads/') {
-            return new Response('Ads Subdomain Ready', {
+            return withSecurityHeaders(new Response('Ads Subdomain Ready', {
                 status: 200,
                 headers: {
                     'Content-Type': 'text/plain; charset=utf-8',
                     'X-Robots-Tag': 'noindex, nofollow'
                 }
-            });
+            }));
+        }
+        if (!ALLOWED_ADS_PATHS.has(assetPath)) {
+            return withSecurityHeaders(new Response('Not Found', {
+                status: 404,
+                headers: {
+                    'X-Robots-Tag': 'noindex, nofollow',
+                    'Cache-Control': 'no-store'
+                }
+            }));
         }
         const assetUrl = new URL(request.url);
         assetUrl.pathname = assetPath;
@@ -1035,16 +1056,26 @@ async function routeRequest(request, env, ctx) {
 
     if (pathname.startsWith('/ads/')) {
         if (url.hostname === 'freefilm.pp.ua' || url.hostname === 'www.freefilm.pp.ua') {
-            return new Response('Not Found', {
+            return withSecurityHeaders(new Response('Not Found', {
                 status: 404,
                 headers: {
                     'X-Robots-Tag': 'noindex, nofollow',
                     'Cache-Control': 'no-store'
                 }
-            });
+            }));
+        }
+        const assetPath = pathname.replace(/\.html$/i, '');
+        if (!ALLOWED_ADS_PATHS.has(assetPath)) {
+            return withSecurityHeaders(new Response('Not Found', {
+                status: 404,
+                headers: {
+                    'X-Robots-Tag': 'noindex, nofollow',
+                    'Cache-Control': 'no-store'
+                }
+            }));
         }
         const assetUrl = new URL(request.url);
-        assetUrl.pathname = pathname.replace(/\.html$/i, '');
+        assetUrl.pathname = assetPath;
         const res = await env.ASSETS.fetch(new Request(assetUrl.toString(), { method: request.method, headers: request.headers }));
         return withAdsHeaders(res);
     }
@@ -1095,16 +1126,22 @@ async function routeRequest(request, env, ctx) {
 
     if (pathname === '/' || pathname === '/index.html') {
         if (params.get('category')) {
-            return redirect301(`${url.origin}/danh-sach/${encodeURIComponent(params.get('category').trim())}${pageSuffix}`);
+            const cat = params.get('category').trim();
+            if (!TYPES_MAP.has(cat)) return renderNotFoundPage(request, env, 'Danh mục phim không tồn tại.');
+            return redirect301(`${url.origin}/danh-sach/${encodeURIComponent(cat)}${pageSuffix}`);
         }
         if (params.get('genre')) {
-            return redirect301(`${url.origin}/the-loai/${encodeURIComponent(params.get('genre').trim())}${pageSuffix}`);
+            const genre = params.get('genre').trim();
+            if (!GENRES_MAP.has(genre)) return renderNotFoundPage(request, env, 'Thể loại phim không tồn tại.');
+            return redirect301(`${url.origin}/the-loai/${encodeURIComponent(genre)}${pageSuffix}`);
         }
         if (params.get('country')) {
-            return redirect301(`${url.origin}/quoc-gia/${encodeURIComponent(params.get('country').trim())}${pageSuffix}`);
+            const country = params.get('country').trim();
+            if (!COUNTRIES_MAP.has(country)) return renderNotFoundPage(request, env, 'Quốc gia không tồn tại.');
+            return redirect301(`${url.origin}/quoc-gia/${encodeURIComponent(country)}${pageSuffix}`);
         }
         if (params.get('search')) {
-            const q = encodeURIComponent(params.get('search').trim());
+            const q = encodeURIComponent(params.get('search').trim().slice(0, 100));
             const pStr = validPage > 1 ? `&page=${validPage}` : '';
             return redirect301(`${url.origin}/tim-kiem?search=${q}${pStr}`);
         }

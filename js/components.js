@@ -6,11 +6,6 @@
             window.history.replaceState(null, document.title, cleanUrl.toString());
         }
     } catch { }
-    try {
-        if (sessionStorage.getItem('introPlayed')) {
-            document.documentElement.classList.add('no-intro');
-        }
-    } catch { }
 })();
 
 function escapeComponentHTML(str) {
@@ -88,13 +83,13 @@ class AppHeader extends HTMLElement {
                                 <img src="/assets/icons/login.svg" width="16" height="16" alt="" class="btn-icon">
                                 <span>Đăng nhập</span>
                             </button>
-                            <div id="userProfileBtn" class="${profileClass}" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" aria-controls="userDropdown" aria-label="Menu tài khoản">
+                            <button type="button" id="userProfileBtn" class="${profileClass}" aria-haspopup="menu" aria-expanded="false" aria-controls="userDropdown" aria-label="Menu tài khoản">
                                 <img id="userAvatar" src="${avatarSrc}" alt="" class="user-avatar" width="32" height="32">
                                 <span id="userName" class="user-name">${safeUserNameText}</span>
-                                <div id="userDropdown" class="user-dropdown" role="menu">
-                                    <a href="/profile" role="menuitem"><img src="/assets/icons/person.svg" width="18" height="18" alt="" class="btn-icon"> Hồ sơ của tôi</a>
-                                    <button type="button" id="btnLogout" class="user-dropdown-btn" role="menuitem"><img src="/assets/icons/logout.svg" width="18" height="18" alt="" class="btn-icon"> Đăng xuất</button>
-                                </div>
+                            </button>
+                            <div id="userDropdown" class="user-dropdown" role="menu">
+                                <a href="/profile" role="menuitem"><img src="/assets/icons/person.svg" width="18" height="18" alt="" class="btn-icon"> Hồ sơ của tôi</a>
+                                <button type="button" id="btnLogout" class="user-dropdown-btn" role="menuitem"><img src="/assets/icons/logout.svg" width="18" height="18" alt="" class="btn-icon"> Đăng xuất</button>
                             </div>
                         </div>
                     </div>
@@ -164,6 +159,9 @@ class AppHeader extends HTMLElement {
         const mobileFilterBtn = this.querySelector('#mobileFilterBtn');
         if (mobileFilterBtn) mobileFilterBtn.addEventListener('click', openFilter);
 
+        if (this._onResize) {
+            window.removeEventListener('resize', this._onResize);
+        }
         const syncHeaderHeight = () => {
             const headerEl = this.querySelector('.glass-header');
             if (headerEl) {
@@ -171,8 +169,16 @@ class AppHeader extends HTMLElement {
                 if (h > 0) document.documentElement.style.setProperty('--header-h', `${h}px`);
             }
         };
+        this._onResize = syncHeaderHeight;
         requestAnimationFrame(syncHeaderHeight);
         window.addEventListener('resize', syncHeaderHeight, { passive: true });
+    }
+
+    disconnectedCallback() {
+        if (this._onResize) {
+            window.removeEventListener('resize', this._onResize);
+            this._onResize = null;
+        }
     }
 }
 customElements.define('app-header', AppHeader);

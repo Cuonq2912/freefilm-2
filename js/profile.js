@@ -14,6 +14,7 @@ import {
     STORAGE_LAST_WATCHED,
     STORAGE_HISTORY_PREFIX,
     STORAGE_LOCAL_HISTORY_LIST,
+    STORAGE_WATCHED_EPS_PREFIX,
     STORAGE_CW_CACHE,
     MAX_HISTORY_ITEMS,
     MAX_FAVORITE_ITEMS,
@@ -76,6 +77,7 @@ function readLocalHistoryList() {
 function removeLocalHistoryItem(movieSlug) {
     try {
         localStorage.removeItem(`${STORAGE_HISTORY_PREFIX}${movieSlug}`);
+        localStorage.removeItem(`${STORAGE_WATCHED_EPS_PREFIX}${movieSlug}`);
         const raw = localStorage.getItem(STORAGE_LOCAL_HISTORY_LIST);
         if (raw) {
             const list = JSON.parse(raw);
@@ -90,6 +92,22 @@ function removeLocalHistoryItem(movieSlug) {
             }
         }
     } catch { }
+}
+
+function clearAllLocalHistoryKeys() {
+    try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (key.startsWith(STORAGE_HISTORY_PREFIX) || key.startsWith(STORAGE_WATCHED_EPS_PREFIX))) {
+                keys.push(key);
+            }
+        }
+        keys.forEach(k => localStorage.removeItem(k));
+        localStorage.removeItem(STORAGE_LOCAL_HISTORY_LIST);
+        localStorage.removeItem(STORAGE_LAST_WATCHED);
+    } catch { }
+    try { sessionStorage.removeItem(STORAGE_CW_CACHE); } catch { }
 }
 
 function buildFavoriteCardHtml(item) {
@@ -130,9 +148,9 @@ function buildHistoryCardHtml(item, isFav) {
                 <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem tiếp ${safeName}">
                     <div class="thumb-wrapper">
                         ${buildThumbImgHtml(item, safeName)}
-                        <span class="movie-ep-badge">${escapeHTML(item.epName || 'Đang xem')}</span>
                     </div>
                 </a>
+                <span class="movie-ep-badge" aria-hidden="true">${escapeHTML(item.epName || 'Đang xem')}</span>
                 <button type="button" class="fav-badge${isFav ? ' is-fav' : ''}" aria-label="${isFav ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}" aria-pressed="${isFav ? 'true' : 'false'}" data-slug="${safeSlug}" data-name="${safeName}" data-thumb="${escapeHTML(item.thumb || '')}">${heartIcon}</button>
                 <button type="button" class="history-remove-btn" data-remove-history="${safeSlug}" aria-label="Xóa ${safeName} khỏi lịch sử">×</button>
             </div>
@@ -150,7 +168,7 @@ function bindHistoryRemoveHandlers(historyGrid, user) {
             e.preventDefault();
             e.stopPropagation();
             const movieSlug = btn.dataset.removeHistory;
-            if (!movieSlug) return;
+            if (!movieSlug || !/^[a-zA-Z0-9_-]{1,200}$/.test(movieSlug)) return;
             const card = btn.closest('.history-card');
             try {
                 if (user) {
@@ -220,11 +238,7 @@ function renderLocalProfile() {
                         'Hủy'
                     );
                     if (!ok) return;
-                    localHist.forEach(item => removeLocalHistoryItem(item.slug));
-                    try {
-                        localStorage.removeItem(STORAGE_LOCAL_HISTORY_LIST);
-                        localStorage.removeItem(STORAGE_LAST_WATCHED);
-                    } catch { }
+                    clearAllLocalHistoryKeys();
                     historyGrid.innerHTML = EMPTY_HISTORY_HTML;
                     btnClearHistory.classList.add('is-hidden');
                     showToast('Đã xóa lịch sử xem trên thiết bị.', 'success');
@@ -343,11 +357,7 @@ async function fetchProfileData() {
                             });
                             await Promise.all(deletePromises);
                         }
-                        try {
-                            localStorage.removeItem(STORAGE_LAST_WATCHED);
-                            localStorage.removeItem(STORAGE_LOCAL_HISTORY_LIST);
-                            sessionStorage.removeItem(STORAGE_CW_CACHE);
-                        } catch { }
+                        clearAllLocalHistoryKeys();
                         if (historyGrid) {
                             historyGrid.innerHTML = EMPTY_HISTORY_HTML;
                         }
@@ -376,5 +386,17 @@ document.addEventListener('DOMContentLoaded', () => {
     renderLocalProfile();
     window.addEventListener('auth-changed', () => {
         fetchProfileData();
+    });
+    window.addEventListener('favorite-changed', (e) => {
+        const slug = e.detail?.slug;
+        const isFav = e.detail?.isFav;
+        if (!slug || isFav) return;
+        const favoritesGrid = document.getElementById('favoritesGrid');
+        if (!favoritesGrid) return;
+        const card = favoritesGrid.querySelector(`.movie-card[data-card-slug="${CSS.escape(slug)}"]`);
+        if (card) card.remove();
+        if (!favoritesGrid.querySelector('.movie-card')) {
+            favoritesGrid.innerHTML = EMPTY_FAVORITES_HTML;
+        }
     });
 });

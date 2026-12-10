@@ -723,6 +723,11 @@ function initFilterModal() {
             if (focusables.length === 0) return;
             const first = focusables[0];
             const last = focusables[focusables.length - 1];
+            if (!modal.contains(document.activeElement)) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+                return;
+            }
             if (e.shiftKey && document.activeElement === first) {
                 e.preventDefault();
                 last.focus();

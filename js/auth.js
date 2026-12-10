@@ -6,6 +6,8 @@ import {
     STORAGE_LOCAL_HISTORY_LIST,
     STORAGE_FAVS_CACHE_PREFIX,
     STORAGE_HISTORY_SYNCED_PREFIX,
+    STORAGE_CW_CACHE,
+    STORAGE_WATCHED_EPS_PREFIX,
     MAX_HISTORY_ITEMS,
     MAX_FAVORITE_ITEMS,
     isSafeHttpsUrl,
@@ -40,19 +42,46 @@ function getLoginErrorMessage(error) {
 function pruneLocalProgressKeys(maxKeep = MAX_HISTORY_ITEMS) {
     try {
         const entries = [];
+        const watchedKeys = [];
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (!key || !key.startsWith(STORAGE_HISTORY_PREFIX)) continue;
-            let updatedAt = 0;
-            try {
-                const parsed = JSON.parse(localStorage.getItem(key) || '{}');
-                updatedAt = Number(parsed.updatedAt) || 0;
-            } catch { }
-            entries.push({ key, updatedAt });
+            if (!key) continue;
+            if (key.startsWith(STORAGE_HISTORY_PREFIX)) {
+                let updatedAt = 0;
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+                    updatedAt = Number(parsed.updatedAt) || 0;
+                } catch { }
+                entries.push({ key, slug: key.slice(STORAGE_HISTORY_PREFIX.length), updatedAt });
+            } else if (key.startsWith(STORAGE_WATCHED_EPS_PREFIX)) {
+                watchedKeys.push(key);
+            }
         }
-        if (entries.length <= maxKeep) return;
         entries.sort((a, b) => b.updatedAt - a.updatedAt);
-        entries.slice(maxKeep).forEach(entry => localStorage.removeItem(entry.key));
+        const keptSlugs = new Set(entries.slice(0, maxKeep).map(e => e.slug));
+        if (entries.length > maxKeep) {
+            entries.slice(maxKeep).forEach(entry => localStorage.removeItem(entry.key));
+        }
+        try {
+            const rawList = localStorage.getItem(STORAGE_LOCAL_HISTORY_LIST);
+            const list = rawList ? JSON.parse(rawList) : [];
+            if (Array.isArray(list)) {
+                list.slice(0, maxKeep).forEach(item => {
+                    if (item?.slug) keptSlugs.add(item.slug);
+                });
+            }
+        } catch { }
+        if (watchedKeys.length > maxKeep) {
+            let remaining = watchedKeys.length;
+            for (const wKey of watchedKeys) {
+                if (remaining <= maxKeep) break;
+                const wSlug = wKey.slice(STORAGE_WATCHED_EPS_PREFIX.length);
+                if (!keptSlugs.has(wSlug)) {
+                    localStorage.removeItem(wKey);
+                    remaining--;
+                }
+            }
+        }
     } catch { }
 }
 
@@ -65,6 +94,15 @@ function clearCloudSessionCaches() {
             if (key && (key.startsWith(STORAGE_FAVS_CACHE_PREFIX) || key.startsWith(STORAGE_HISTORY_SYNCED_PREFIX))) keys.push(key);
         }
         keys.forEach(k => localStorage.removeItem(k));
+    } catch { }
+    try {
+        sessionStorage.removeItem(STORAGE_CW_CACHE);
+        const sKeys = [];
+        for (let i = 0; i < sessionStorage.length; i++) {
+            const key = sessionStorage.key(i);
+            if (key && key.startsWith('ff_favs_synced_')) sKeys.push(key);
+        }
+        sKeys.forEach(k => sessionStorage.removeItem(k));
     } catch { }
 }
 
@@ -192,7 +230,12 @@ async function ensureAuthInitialized() {
                         localStorage.removeItem('freefilm_user');
                     } catch { }
                     if (btnLogin) btnLogin.classList.remove('is-hidden');
-                    if (userProfileBtn) userProfileBtn.classList.add('is-hidden');
+                    if (userProfileBtn) {
+                        userProfileBtn.classList.add('is-hidden');
+                        userProfileBtn.setAttribute('aria-expanded', 'false');
+                    }
+                    const dropdownEl = document.getElementById('userDropdown');
+                    if (dropdownEl) dropdownEl.classList.remove('open');
                     window.dispatchEvent(new CustomEvent('auth-changed', { detail: { user: null } }));
                 }
             });
@@ -290,7 +333,7 @@ function initAuth() {
             userProfileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
         document.addEventListener('click', (e) => {
-            if (!userProfileBtn.contains(e.target)) {
+            if (!userProfileBtn.contains(e.target) && !userDropdown.contains(e.target)) {
                 closeDropdown();
             }
         });

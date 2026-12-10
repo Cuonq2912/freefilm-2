@@ -149,12 +149,19 @@ if (document.readyState === 'complete') {
     window.addEventListener('load', initScrollReveal, { once: true });
 }
 
+const favPopTimers = new WeakMap();
+
 function playFavFeedback(btn, isFav) {
     if (prefersReducedMotion.matches || !btn.isConnected) return;
+    const prevTimer = favPopTimers.get(btn);
+    if (prevTimer) clearTimeout(prevTimer);
     btn.classList.remove('fav-pop');
     void btn.offsetWidth;
     btn.classList.add('fav-pop');
-    setTimeout(() => btn.classList.remove('fav-pop'), 700);
+    favPopTimers.set(btn, setTimeout(() => {
+        btn.classList.remove('fav-pop');
+        favPopTimers.delete(btn);
+    }, 700));
     if (!isFav) return;
     const icon = btn.querySelector('.btn-icon');
     const burst = document.createElement('span');
@@ -173,7 +180,7 @@ function playFavFeedback(btn, isFav) {
 
 function syncAllFavoriteButtons() {
     document.querySelectorAll('.fav-badge[data-slug]').forEach(btn => {
-        const isFav = hasFavorite(btn.dataset.slug) || Boolean(btn.closest('#favoritesGrid'));
+        const isFav = hasFavorite(btn.dataset.slug);
         btn.classList.toggle('is-fav', isFav);
         btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
         btn.setAttribute('aria-label', isFav ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích');
@@ -209,7 +216,7 @@ async function trimCloudFavorites(uid, keepSlug) {
 }
 
 export async function toggleFavoriteMovie(slug, name, rawThumb) {
-    if (!slug) return false;
+    if (!slug || !/^[a-zA-Z0-9_-]{1,200}$/.test(slug)) return false;
     if (pendingFavoriteToggles.has(slug)) return hasFavorite(slug);
     pendingFavoriteToggles.add(slug);
     try {
@@ -220,7 +227,7 @@ export async function toggleFavoriteMovie(slug, name, rawThumb) {
 }
 
 async function performFavoriteToggle(slug, name, rawThumb) {
-    const cleanName = String(name || '').slice(0, 500);
+    const cleanName = String(name || slug).slice(0, 500);
     const thumb = isSafeHttpsUrl(rawThumb) ? String(rawThumb).slice(0, 1000) : '';
     const currentlyFav = hasFavorite(slug);
     const user = getActiveUser();
@@ -232,6 +239,7 @@ async function performFavoriteToggle(slug, name, rawThumb) {
             writeLocalFavoritesMap(localMap);
             removeFavorite(slug);
             syncFavoriteButtonsForSlug(slug, false, true);
+            window.dispatchEvent(new CustomEvent('favorite-changed', { detail: { slug, isFav: false } }));
             showToast('Đã bỏ khỏi danh sách yêu thích', 'info');
             return false;
         }
@@ -248,6 +256,7 @@ async function performFavoriteToggle(slug, name, rawThumb) {
         addFavorite(slug);
         syncFavoriteButtonsForSlug(slug, true, true);
         overflowSlugs.forEach(key => syncFavoriteButtonsForSlug(key, false));
+        window.dispatchEvent(new CustomEvent('favorite-changed', { detail: { slug, isFav: true } }));
         showToast(
             overflowSlugs.length > 0
                 ? `Chỉ lưu ${MAX_FAVORITE_ITEMS} phim yêu thích mới nhất, phim cũ nhất đã được gỡ.`
@@ -265,6 +274,7 @@ async function performFavoriteToggle(slug, name, rawThumb) {
             removeFavorite(slug);
             writeCachedCloudFavorites(user.uid);
             syncFavoriteButtonsForSlug(slug, false, true);
+            window.dispatchEvent(new CustomEvent('favorite-changed', { detail: { slug, isFav: false } }));
             showToast('Đã bỏ khỏi danh sách yêu thích', 'info');
             return false;
         }
@@ -272,6 +282,7 @@ async function performFavoriteToggle(slug, name, rawThumb) {
         addFavorite(slug);
         writeCachedCloudFavorites(user.uid);
         syncFavoriteButtonsForSlug(slug, true, true);
+        window.dispatchEvent(new CustomEvent('favorite-changed', { detail: { slug, isFav: true } }));
         showToast('Đã thêm vào danh sách yêu thích!', 'success');
         if (userFavorites.size > MAX_FAVORITE_ITEMS) {
             trimCloudFavorites(user.uid, slug);
@@ -304,15 +315,20 @@ export function bindFallbackImages(container) {
     });
 }
 
+let bgProbeSeq = 0;
+
 export function setBackgroundWithFallback(el, urls, onLoaded = null) {
     if (!el) return;
+    const token = String(++bgProbeSeq);
+    el.dataset.bgToken = token;
     const candidates = [...new Set((urls || []).filter(u => isSafeHttpsUrl(u)))];
     let index = 0;
     const tryNext = () => {
-        if (index >= candidates.length) return;
+        if (el.dataset.bgToken !== token || index >= candidates.length) return;
         const url = candidates[index++];
         const probe = new Image();
         probe.onload = () => {
+            if (el.dataset.bgToken !== token) return;
             el.style.backgroundImage = `url('${safeCssUrl(url)}')`;
             if (onLoaded) onLoaded(url);
         };
@@ -569,11 +585,11 @@ function createMovieCardElement(movie, options = {}) {
             <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem phim ${safeName}">
                 <div class="thumb-wrapper">
                     <img data-src="${safeThumb}"${srcsetAttr}${origAttr} data-fallback="1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3C/svg%3E" class="movie-thumb lazy-load" width="200" height="300" alt="${safeName}" decoding="async">
-                    <span class="movie-score-pill${hasScore ? '' : ' is-empty'}"><img src="/assets/icons/star.svg" width="12" height="12" alt="" class="score-icon">${displayScore}</span>
-                    ${showType ? `<span class="movie-type-badge">${escapeHTML(typeText)}</span>` : ''}
-                    ${primaryBadge ? `<span class="movie-ep-badge" title="${escapeHTML(fullBadge)}">${escapeHTML(primaryBadge)}</span>` : ''}
                 </div>
             </a>
+            <span class="movie-score-pill${hasScore ? '' : ' is-empty'}" aria-hidden="true"><img src="/assets/icons/star.svg" width="12" height="12" alt="" class="score-icon">${displayScore}</span>
+            ${showType ? `<span class="movie-type-badge" aria-hidden="true">${escapeHTML(typeText)}</span>` : ''}
+            ${primaryBadge ? `<span class="movie-ep-badge" aria-hidden="true" title="${escapeHTML(fullBadge)}">${escapeHTML(primaryBadge)}</span>` : ''}
             <button type="button" class="${favClass}" aria-label="${escapeHTML(favAriaLabel)}" aria-pressed="${isFav ? 'true' : 'false'}" data-slug="${safeSlugAttr}" data-name="${safeName}" data-thumb="${safeThumb}">${heartIcon}</button>
         </div>
         <a href="/phim/${encodedSlug}" class="movie-card-body">
@@ -617,7 +633,7 @@ export function renderMoviesGrid(movies, containerId) {
     });
     movieGrid.appendChild(frag);
     bindFallbackImages(movieGrid);
-    initLazyLoad();
+    initLazyLoad(movieGrid);
 }
 
 export function renderMovieRail(movies, containerId, options = {}) {
@@ -709,12 +725,15 @@ export function renderMovieRail(movies, containerId, options = {}) {
 
     makeDraggable(track);
     bindFallbackImages(track);
-    initLazyLoad();
+    initLazyLoad(track);
 }
 
 let heroInterval = null;
 let heroObserver = null;
 let heroVisibilityHandler = null;
+let heroTransitionTimeout = null;
+let heroDotCleanup = null;
+let heroWarmCleanup = null;
 let heroRenderToken = 0;
 
 export function destroyHero() {
@@ -722,6 +741,18 @@ export function destroyHero() {
     if (heroInterval) {
         clearInterval(heroInterval);
         heroInterval = null;
+    }
+    if (heroTransitionTimeout) {
+        clearTimeout(heroTransitionTimeout);
+        heroTransitionTimeout = null;
+    }
+    if (heroDotCleanup) {
+        heroDotCleanup();
+        heroDotCleanup = null;
+    }
+    if (heroWarmCleanup) {
+        heroWarmCleanup();
+        heroWarmCleanup = null;
     }
     if (heroObserver) {
         heroObserver.disconnect();
@@ -742,32 +773,55 @@ export function destroyHero() {
     }
 }
 
-function deferHeroDotImages(container, leadImage) {
+function deferHeroDotImages(container, leadImage, activeToken) {
+    let fallbackTimer = 0;
+    let idleId = 0;
+    let idleIsRic = false;
     const loadImages = () => {
+        if (activeToken !== heroRenderToken || !container.isConnected) return;
         container.querySelectorAll('img[data-dot-src]').forEach(img => {
             img.src = img.dataset.dotSrc;
             delete img.dataset.dotSrc;
         });
     };
     const whenIdle = () => {
+        if (activeToken !== heroRenderToken) return;
         if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(loadImages, { timeout: 2500 });
+            idleIsRic = true;
+            idleId = window.requestIdleCallback(loadImages, { timeout: 2500 });
         } else {
-            setTimeout(loadImages, 1500);
+            idleIsRic = false;
+            idleId = setTimeout(loadImages, 1500);
         }
     };
+    const cancel = () => {
+        clearTimeout(fallbackTimer);
+        if (idleId) {
+            if (idleIsRic && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
+            else clearTimeout(idleId);
+            idleId = 0;
+        }
+        if (leadImage) {
+            leadImage.removeEventListener('load', done);
+            leadImage.removeEventListener('error', done);
+        }
+    };
+    const done = () => {
+        clearTimeout(fallbackTimer);
+        if (leadImage) {
+            leadImage.removeEventListener('load', done);
+            leadImage.removeEventListener('error', done);
+        }
+        whenIdle();
+    };
+    heroDotCleanup = cancel;
     if (!leadImage || leadImage.complete) {
         whenIdle();
         return;
     }
-    const done = () => {
-        leadImage.removeEventListener('load', done);
-        leadImage.removeEventListener('error', done);
-        whenIdle();
-    };
     leadImage.addEventListener('load', done);
     leadImage.addEventListener('error', done);
-    setTimeout(done, 5000);
+    fallbackTimer = setTimeout(done, 5000);
 }
 
 function preloadHeroBackdrop(url) {
@@ -858,7 +912,7 @@ export function renderHero(movies, containerId) {
 
         card.innerHTML = `
             <div class="hero-bg-container">
-                <img class="hero-bg-image" src="${safeBackdrop}"${origBackdropAttr} data-fallback="1" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
+                <img class="hero-bg-image" src="${safeBackdrop}"${origBackdropAttr} data-fallback="1" width="1280" height="720" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
                 <div class="hero-overlay"></div>
             </div>
             <div class="hero-content">
@@ -920,7 +974,6 @@ export function renderHero(movies, containerId) {
     let hoverPaused = false;
     let focusPaused = false;
     let currentIndex = 0;
-    let transitionTimeout = null;
 
     const pauseBtn = document.createElement('button');
     pauseBtn.type = 'button';
@@ -942,7 +995,7 @@ export function renderHero(movies, containerId) {
 
     heroGrid.appendChild(sliderContainer);
     heroGrid.appendChild(controlsWrap);
-    deferHeroDotImages(controlsWrap, sliderContainer.querySelector('.hero-slide .hero-bg-image'));
+    deferHeroDotImages(controlsWrap, sliderContainer.querySelector('.hero-slide .hero-bg-image'), activeToken);
 
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
@@ -1003,8 +1056,9 @@ export function renderHero(movies, containerId) {
         currentIndex = index;
         resetInterval();
 
-        if (transitionTimeout) clearTimeout(transitionTimeout);
-        transitionTimeout = setTimeout(() => {
+        if (heroTransitionTimeout) clearTimeout(heroTransitionTimeout);
+        heroTransitionTimeout = setTimeout(() => {
+            heroTransitionTimeout = null;
             slides.forEach(s => s.classList.remove('prev-slide'));
         }, 700);
     }
@@ -1123,9 +1177,13 @@ export function renderHero(movies, containerId) {
         });
     };
     if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(warmHeroImages, { timeout: 2500 });
+        const warmId = window.requestIdleCallback(warmHeroImages, { timeout: 2500 });
+        heroWarmCleanup = () => {
+            if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(warmId);
+        };
     } else {
-        setTimeout(warmHeroImages, 1200);
+        const warmId = setTimeout(warmHeroImages, 1200);
+        heroWarmCleanup = () => clearTimeout(warmId);
     }
     heroGrid.onkeydown = (e) => {
         if (e.key === 'ArrowRight') {
@@ -1708,7 +1766,7 @@ export function initSearch(onEnterCallback) {
 }
 
 let lazyObserver = null;
-function initLazyLoad() {
+function initLazyLoad(root = document) {
     if (!lazyObserver) {
         lazyObserver = new IntersectionObserver((entries, observer) => {
             entries.forEach(entry => {
@@ -1736,7 +1794,7 @@ function initLazyLoad() {
             threshold: 0.05
         });
     }
-    document.querySelectorAll('img.lazy-load:not(.loaded)').forEach(img => {
+    (root || document).querySelectorAll('img.lazy-load:not(.loaded)').forEach(img => {
         lazyObserver.observe(img);
     });
 }
@@ -1809,7 +1867,7 @@ export function showConfirmDialog(title, message, confirmLabel = 'Xác nhận', 
                 if (e.shiftKey && idx <= 0) {
                     e.preventDefault();
                     btnOk.focus();
-                } else if (!e.shiftKey && idx === focusables.length - 1) {
+                } else if (!e.shiftKey && (idx === -1 || idx === focusables.length - 1)) {
                     e.preventDefault();
                     btnCancel.focus();
                 }

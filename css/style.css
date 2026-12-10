@@ -526,6 +526,7 @@ body {
 }
 
 .user-auth-section {
+    position: relative;
     display: flex;
     align-items: center;
 }
@@ -544,6 +545,10 @@ body {
     flex-direction: row-reverse;
     padding: 4px 8px;
     border-radius: var(--radius-pill);
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
 }
 
 .user-avatar {
@@ -1547,6 +1552,12 @@ body {
         box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.48), 0 20px 38px rgba(0, 0, 0, 0.72);
     }
 
+    .movie-card:hover .movie-score-pill,
+    .movie-card:hover .movie-type-badge,
+    .movie-card:hover .movie-ep-badge {
+        transform: translateY(-4px);
+    }
+
     .movie-card:hover .movie-thumb {
         transform: scale(1.05);
         filter: brightness(0.68);
@@ -1592,6 +1603,8 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 3px;
+    pointer-events: none;
+    transition: transform 0.35s var(--ease);
 }
 
 .movie-score-pill.is-empty {
@@ -1615,6 +1628,8 @@ body {
     font-weight: 700;
     color: var(--text-color);
     white-space: nowrap;
+    pointer-events: none;
+    transition: transform 0.35s var(--ease);
 }
 
 .movie-ep-badge {
@@ -1637,6 +1652,8 @@ body {
     border-radius: var(--radius-pill);
     font-size: 12px;
     font-weight: 700;
+    pointer-events: none;
+    transition: transform 0.35s var(--ease);
 }
 
 .fav-badge {
@@ -2942,7 +2959,18 @@ body {
     user-select: none;
 }
 
+.movie-image-btn {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: block;
+}
+
 .movie-image-item {
+    display: block;
     flex: 0 0 auto;
     width: 280px;
     height: auto;
@@ -2954,6 +2982,8 @@ body {
     transition: transform 0.3s var(--ease), border-color 0.3s ease;
 }
 
+.movie-image-btn:hover .movie-image-item,
+.movie-image-btn:focus-visible .movie-image-item,
 .movie-image-item:hover {
     transform: translateY(-3px);
     border-color: rgba(255, 255, 255, 0.48);
@@ -3335,7 +3365,7 @@ app-footer {
 .footer-cat-btn img {
     display: block;
     width: 92px;
-    height: auto;
+    height: 83px;
     translate: 0 12px;
     transition: translate 0.3s var(--ease);
     pointer-events: none;
@@ -3471,6 +3501,10 @@ app-footer {
 
 .modal-cat {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
     margin: 0 8px 0 auto;
     padding: 0;
     border: 0;

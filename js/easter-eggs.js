@@ -25,7 +25,7 @@ const AWAY_TITLE = 'Mèo nhớ bạn quá 🐱 Quay lại nha!';
 const SPOIL_LINE = 'Spoil là mèo cắn nha 😼';
 const HEADING_LINES = ['Mèo đang nhìn bạn đó 👀', 'Bấm gì mà bấm lắm vậy 😼', 'Deal with it 😎', 'Meow~ 🐱', 'Đọc kỹ vậy, giỏi quá!'];
 const SEARCH_CAT_TERMS = ['meo', 'mèo', 'cat', 'con meo', 'con mèo'];
-const FAVORITE_SELECTOR = '.fav-badge, .btn-hero-fav, .btn-favorite';
+const FAVORITE_SELECTOR = '.fav-badge, .btn-hero-fav, #btnFavorite';
 const RAIL_ARROW_CLICKS_NEEDED = 8;
 const HERO_PAUSE_CLICKS_NEEDED = 5;
 const LOGIN_CLICKS_NEEDED = 5;
@@ -74,10 +74,17 @@ function showCatPopup(message) {
     const text = document.createElement('span');
     text.textContent = message;
     popup.append(img, text);
-    popup.addEventListener('click', () => popup.remove());
+    popup.addEventListener('click', () => {
+        clearTimeout(popupTimer);
+        popupTimer = 0;
+        popup.remove();
+    });
     const host = document.fullscreenElement instanceof HTMLElement ? document.fullscreenElement : document.body;
     host.appendChild(popup);
-    popupTimer = setTimeout(() => popup.remove(), POPUP_MS);
+    popupTimer = setTimeout(() => {
+        popupTimer = 0;
+        popup.remove();
+    }, POPUP_MS);
 }
 
 function startRain(createItem) {
@@ -135,11 +142,21 @@ function runCat() {
     cat.width = 96;
     cat.height = 86;
     cat.setAttribute('aria-hidden', 'true');
-    cat.addEventListener('animationend', (e) => {
-        if (e.animationName !== 'egg-run') return;
+    let fallbackTimer = 0;
+    const finish = () => {
+        clearTimeout(fallbackTimer);
         cat.remove();
         runActive = false;
+    };
+    cat.addEventListener('animationend', (e) => {
+        if (e.animationName !== 'egg-run') return;
+        finish();
     });
+    cat.addEventListener('animationcancel', (e) => {
+        if (e.animationName !== 'egg-run') return;
+        finish();
+    });
+    fallbackTimer = setTimeout(finish, 4200);
     document.body.appendChild(cat);
 }
 
@@ -186,11 +203,20 @@ function floatHeart(heart) {
     floater.className = 'heart-float';
     floater.setAttribute('aria-hidden', 'true');
     floater.style.setProperty('--heart-drift', `${Math.round((Math.random() - 0.5) * 36)}px`);
-    floater.addEventListener('animationend', () => floater.remove(), { once: true });
+    let fallbackTimer = 0;
+    const removeFloater = () => {
+        clearTimeout(fallbackTimer);
+        floater.remove();
+    };
+    floater.addEventListener('animationend', removeFloater, { once: true });
+    floater.addEventListener('animationcancel', removeFloater, { once: true });
+    fallbackTimer = setTimeout(removeFloater, 1300);
     heart.appendChild(floater);
 }
 
 export function initFooterEggs(footer) {
+    if (!footer || footer.dataset.eggsBound === '1') return;
+    footer.dataset.eggsBound = '1';
     const heart = footer.querySelector('.footer-heart');
     const catBtn = footer.querySelector('.footer-cat-btn');
     const bubble = footer.querySelector('.footer-cat-bubble');
@@ -254,12 +280,16 @@ function bindClickEggs() {
             clearTimeout(headingTimer);
             if (headingCount >= HEADING_CLICKS_NEEDED) {
                 headingCount = 0;
+                headingEl = null;
                 const line = heading.id === 'movieTitle'
                     ? SPOIL_LINE
                     : HEADING_LINES[Math.floor(Math.random() * HEADING_LINES.length)];
                 showCatPopup(line);
             } else {
-                headingTimer = setTimeout(() => { headingCount = 0; }, CLICK_WINDOW_MS);
+                headingTimer = setTimeout(() => {
+                    headingCount = 0;
+                    headingEl = null;
+                }, CLICK_WINDOW_MS);
             }
         }
         if (e.target.closest(FAVORITE_SELECTOR)) favStreak();
@@ -311,12 +341,12 @@ function bindAwayTitle() {
     let savedTitle = '';
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-            savedTitle = document.title;
+            if (document.title !== AWAY_TITLE) savedTitle = document.title;
             document.title = AWAY_TITLE;
             hiddenByEgg = true;
         } else if (hiddenByEgg) {
             hiddenByEgg = false;
-            if (document.title === AWAY_TITLE) document.title = savedTitle;
+            if (document.title === AWAY_TITLE && savedTitle) document.title = savedTitle;
         }
     });
 }
@@ -462,13 +492,14 @@ export function bindPlayerEggs(plyr) {
 
     const hideNap = () => {
         clearTimeout(timer);
+        timer = 0;
         napCat?.remove();
         napCat = null;
     };
 
     const showNap = () => {
         const host = plyr.elements && plyr.elements.container;
-        if (!host || napCat || napShown >= NAP_MAX_PER_PAGE) return;
+        if (!host || !host.isConnected || napCat || napShown >= NAP_MAX_PER_PAGE) return;
         if (!plyr.paused || plyr.ended || !(plyr.currentTime > 0)) return;
         napShown += 1;
         napCat = document.createElement('button');
@@ -499,4 +530,5 @@ export function bindPlayerEggs(plyr) {
     });
     plyr.on('play', hideNap);
     plyr.on('ended', hideNap);
+    plyr.on('destroy', hideNap);
 }

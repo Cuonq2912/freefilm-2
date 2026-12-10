@@ -220,7 +220,11 @@ export function resolveThumbUrl(thumbUrl, imgDomain = 'https://phimimg.com') {
     if (/^https?:\/\//i.test(trimmed)) {
         try {
             const parsed = new URL(trimmed);
-            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            if (parsed.protocol === 'https:') {
+                return parsed.href;
+            }
+            if (parsed.protocol === 'http:') {
+                parsed.protocol = 'https:';
                 return parsed.href;
             }
         } catch {
@@ -263,7 +267,11 @@ let imageProxyFailures = 0;
 export function isImageProxyDown() {
     try {
         const since = Number(localStorage.getItem(IMAGE_PROXY_DOWN_KEY));
-        return since > 0 && Date.now() - since < IMAGE_PROXY_DOWN_TTL_MS;
+        if (!(since > 0)) return false;
+        if (Date.now() - since < IMAGE_PROXY_DOWN_TTL_MS) return true;
+        localStorage.removeItem(IMAGE_PROXY_DOWN_KEY);
+        imageProxyFailures = 0;
+        return false;
     } catch {
         return false;
     }
@@ -304,9 +312,12 @@ export function buildPosterSrcset(rawThumbUrl, imgDomain) {
 }
 
 export function buildTmdbLandscape(filePath, width = 480) {
-    if (!filePath || typeof filePath !== 'string') return null;
+    if (!filePath || typeof filePath !== 'string' || filePath.startsWith('//')) return null;
     const rawSrc = filePath.startsWith('/') ? `https://image.tmdb.org/t/p/w780${filePath}` : filePath;
     if (!isSafeHttpsUrl(rawSrc)) return null;
+    if (isImageProxyDown()) {
+        return { url: rawSrc, raw: rawSrc };
+    }
     const height = Math.round(width * 9 / 16);
     return {
         url: `https://wsrv.nl/?url=${encodeURIComponent(rawSrc)}&w=${width}&h=${height}&fit=cover&output=webp&q=75`,

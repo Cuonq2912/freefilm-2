@@ -34,6 +34,7 @@
             var targetOrigin = window.location.hostname === 'ads.freefilm.pp.ua' ? 'https://freefilm.pp.ua' : '*';
 
             function syncSocialBarState() {
+                if (document.hidden) return;
                 var active = false;
                 var maxNeededHeight = 140;
                 var ignored = { SCRIPT: 1, STYLE: 1, LINK: 1, META: 1, NOSCRIPT: 1, TEMPLATE: 1, TITLE: 1, HEAD: 1, BODY: 1 };
@@ -78,10 +79,13 @@
             }
 
             if ('MutationObserver' in window) {
+                var t1 = 0;
+                var t2 = 0;
                 var observer = new MutationObserver(function () {
-                    syncSocialBarState();
-                    setTimeout(syncSocialBarState, 150);
-                    setTimeout(syncSocialBarState, 600);
+                    clearTimeout(t1);
+                    clearTimeout(t2);
+                    t1 = setTimeout(syncSocialBarState, 150);
+                    t2 = setTimeout(syncSocialBarState, 600);
                 });
                 observer.observe(document.documentElement, {
                     childList: true,
@@ -91,7 +95,8 @@
                 });
             }
 
-            window.addEventListener('resize', syncSocialBarState);
+            window.addEventListener('resize', syncSocialBarState, { passive: true });
+            document.addEventListener('visibilitychange', syncSocialBarState);
             setInterval(syncSocialBarState, 1000);
         })();
     </script>
