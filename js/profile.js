@@ -27,8 +27,8 @@ import {
     EASTER_CAT_SRC
 } from './constants.js';
 
-const EMPTY_HISTORY_HTML = `<div class="empty-state"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img">Bạn chưa xem bộ phim nào gần đây.</div>`;
-const EMPTY_FAVORITES_HTML = `<div class="empty-state"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img">Bạn chưa lưu phim nào vào danh sách yêu thích.</div>`;
+const EMPTY_HISTORY_HTML = `<div class="empty-state"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img"><p>Bạn chưa xem bộ phim nào gần đây.</p><a href="/" class="btn-play empty-cta">Khám phá phim ngay</a></div>`;
+const EMPTY_FAVORITES_HTML = `<div class="empty-state"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img"><p>Bạn chưa lưu phim nào vào danh sách yêu thích.</p><a href="/" class="btn-play empty-cta">Khám phá phim ngay</a></div>`;
 
 initSmartHeader();
 initSearch();
