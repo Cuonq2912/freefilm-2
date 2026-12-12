@@ -97,7 +97,7 @@ class AppHeader extends HTMLElement {
             </header>
             <nav class="mobile-bottom-nav" aria-label="Điều hướng chính">
                 <a href="/" class="mobile-nav-tab${isHome ? ' active' : ''}" data-mobile-tab="home"${isHome ? ' aria-current="page"' : ''}>
-                    <img src="/assets/icons/local_fire_department.svg" width="22" height="22" alt="" class="btn-icon">
+                    <img src="/assets/icons/home.svg" width="22" height="22" alt="" class="btn-icon">
                     <span>Trang chủ</span>
                 </a>
                 <button type="button" class="mobile-nav-tab${isFilter ? ' active' : ''}" id="mobileFilterBtn" data-mobile-tab="filter">
