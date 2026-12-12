@@ -4,8 +4,8 @@
   "description": "Xem phim bộ, phim lẻ, hoạt hình online chất lượng cao miễn phí tại FreeFilm.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#060811",
-  "theme_color": "#060811",
+  "background_color": "#040406",
+  "theme_color": "#040406",
   "lang": "vi",
   "icons": [
     {
