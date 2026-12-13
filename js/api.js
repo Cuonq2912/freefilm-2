@@ -7,6 +7,7 @@ import {
     buildProxiedThumbUrl,
     buildPosterSrcset,
     buildBackdropUrl,
+    buildBackdropSrcset,
     API_CACHE_TTL,
     VALID_TYPES,
     VALID_GENRES,
@@ -56,6 +57,7 @@ function formatApiListPayload(json) {
         m.full_thumb = buildProxiedThumbUrl(posterRaw, imgDomain);
         m.thumb_srcset = buildPosterSrcset(posterRaw, imgDomain);
         m.backdrop_url = buildBackdropUrl(backdropRaw, imgDomain, 1280);
+        m.backdrop_srcset = buildBackdropSrcset(backdropRaw, imgDomain);
         m.img_domain = imgDomain;
         return m;
     });

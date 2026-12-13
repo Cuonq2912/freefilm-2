@@ -6,6 +6,129 @@
             window.history.replaceState(null, document.title, cleanUrl.toString());
         }
     } catch { }
+
+    const deferredCss = document.getElementById('deferredStylesheet');
+    if (deferredCss) {
+        const activateCss = () => {
+            if (deferredCss.media !== 'all') deferredCss.media = 'all';
+        };
+        if (deferredCss.sheet) activateCss();
+        deferredCss.addEventListener('load', activateCss, { once: true });
+        setTimeout(activateCss, 3000);
+    }
+
+    const LOW_FX_KEY = 'ff_low_fx';
+    const rootEl = document.documentElement;
+    const applyLowFxClasses = () => {
+        let stored = null;
+        try { stored = localStorage.getItem(LOW_FX_KEY); } catch { }
+        if (stored === '1') {
+            rootEl.classList.add('low-fx');
+            rootEl.classList.remove('auto-low-fx');
+        } else if (stored === '0') {
+            rootEl.classList.remove('low-fx', 'auto-low-fx');
+        } else {
+            const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+            const lowMem = Number(navigator.deviceMemory) > 0 && Number(navigator.deviceMemory) <= 2;
+            const lowCpu = Number(navigator.hardwareConcurrency) > 0 && Number(navigator.hardwareConcurrency) <= 2;
+            rootEl.classList.toggle('auto-low-fx', saveData || lowMem || lowCpu);
+        }
+    };
+    applyLowFxClasses();
+
+    const syncLowFxControls = () => {
+        const active = rootEl.classList.contains('low-fx');
+        const menuBtn = document.getElementById('btnToggleLowFxMenu');
+        if (menuBtn) {
+            const label = menuBtn.querySelector('span');
+            if (label) label.textContent = active ? 'Giảm hiệu ứng: Bật' : 'Giảm hiệu ứng: Tắt';
+            menuBtn.setAttribute('aria-checked', active ? 'true' : 'false');
+        }
+        const footerBtn = document.getElementById('btnToggleLowFxFooter');
+        if (footerBtn) {
+            footerBtn.setAttribute('aria-checked', active ? 'true' : 'false');
+            footerBtn.classList.toggle('is-active', active);
+            footerBtn.textContent = active ? 'Chế độ nhẹ: Đang bật' : 'Chế độ nhẹ (tắt kính & sao)';
+        }
+        const profileSwitch = document.getElementById('profileLowFxToggle');
+        if (profileSwitch) {
+            profileSwitch.setAttribute('aria-checked', active ? 'true' : 'false');
+        }
+    };
+
+    window.__ffLowFx = {
+        isEnabled: () => rootEl.classList.contains('low-fx'),
+        setEnabled: (enabled) => {
+            const next = Boolean(enabled);
+            try { localStorage.setItem(LOW_FX_KEY, next ? '1' : '0'); } catch { }
+            rootEl.classList.toggle('low-fx', next);
+            rootEl.classList.remove('auto-low-fx');
+            syncLowFxControls();
+            window.dispatchEvent(new CustomEvent('low-fx-changed', { detail: { enabled: next } }));
+        },
+        toggle: () => {
+            window.__ffLowFx.setEnabled(!window.__ffLowFx.isEnabled());
+        },
+        sync: syncLowFxControls
+    };
+
+    window.addEventListener('low-fx-changed', syncLowFxControls);
+
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        const registerSw = () => {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { });
+        };
+        window.addEventListener('load', () => {
+            if ('requestIdleCallback' in window) window.requestIdleCallback(registerSw, { timeout: 2500 });
+            else setTimeout(registerSw, 1000);
+        }, { once: true });
+    }
+
+    const reducedMotionMq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (rootEl.classList.contains('low-fx') || (reducedMotionMq && reducedMotionMq.matches)) return;
+        const link = e.target && e.target.closest ? e.target.closest('a[href^="/phim/"]') : null;
+        if (!link) return;
+        document.querySelectorAll('[data-vt-active]').forEach((el) => {
+            el.style.viewTransitionName = '';
+            delete el.dataset.vtActive;
+        });
+        const container = link.closest('.movie-card, .hero-slide, .cw-card, .search-result-item') || link;
+        const posterImg = container.querySelector('.movie-thumb, .hero-poster-img, .cw-card-img, .search-result-thumb');
+        if (posterImg) {
+            posterImg.style.viewTransitionName = 'movie-poster';
+            posterImg.dataset.vtActive = '1';
+            try {
+                const match = (link.getAttribute('href') || '').match(/^\/phim\/([^/?#]+)/);
+                if (match && match[1]) sessionStorage.setItem('ff_vt_slug', decodeURIComponent(match[1]));
+            } catch { }
+        }
+    });
+
+    window.addEventListener('pagereveal', (event) => {
+        let vtSlug = '';
+        try {
+            vtSlug = sessionStorage.getItem('ff_vt_slug') || '';
+            sessionStorage.removeItem('ff_vt_slug');
+        } catch { }
+        if (!event.viewTransition) return;
+        const path = window.location.pathname;
+        if (!path.startsWith('/phim/') && vtSlug && !rootEl.classList.contains('low-fx') && !(reducedMotionMq && reducedMotionMq.matches)) {
+            const safeSlug = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(vtSlug) : vtSlug;
+            const targetCard = document.querySelector(`[data-card-slug="${safeSlug}"] .movie-thumb, [data-history-slug="${safeSlug}"] .movie-thumb, .cw-card[data-slug="${safeSlug}"] .cw-card-img, a[href="/phim/${encodeURIComponent(vtSlug)}"] .movie-thumb`);
+            if (targetCard) {
+                targetCard.style.viewTransitionName = 'movie-poster';
+                targetCard.dataset.vtActive = '1';
+            }
+        }
+        Promise.resolve(event.viewTransition.finished).finally(() => {
+            document.querySelectorAll('[data-vt-active]').forEach((el) => {
+                el.style.viewTransitionName = '';
+                delete el.dataset.vtActive;
+            });
+        }).catch(() => { });
+    });
 })();
 
 function escapeComponentHTML(str) {
@@ -64,7 +187,7 @@ class AppHeader extends HTMLElement {
                             <button type="button" class="nav-item nav-filter-btn${isFilter ? ' active' : ''}" id="navFilterBtn" aria-haspopup="dialog">Bộ Lọc</button>
                         </nav>
                         <div class="search-box">
-                            <input type="text" id="searchInput" placeholder="Tìm phim, diễn viên..." autocomplete="off"
+                            <input type="text" id="searchInput" placeholder="Tìm phim, diễn viên... (Nhấn /)" autocomplete="off"
                                 role="combobox" aria-expanded="false" aria-autocomplete="list"
                                 aria-controls="liveSearchResults" aria-label="Tìm kiếm phim">
                             <div id="liveSearchResults" class="live-search-results" role="listbox"
@@ -89,6 +212,7 @@ class AppHeader extends HTMLElement {
                             </button>
                             <div id="userDropdown" class="user-dropdown" role="menu">
                                 <a href="/profile" role="menuitem"><img src="/assets/icons/person.svg" width="18" height="18" alt="" class="btn-icon"> Hồ sơ của tôi</a>
+                                <button type="button" id="btnToggleLowFxMenu" class="user-dropdown-btn" role="menuitemcheckbox" aria-checked="false"><img src="/assets/icons/tune.svg" width="18" height="18" alt="" class="btn-icon"> <span>Giảm hiệu ứng: Tắt</span></button>
                                 <button type="button" id="btnLogout" class="user-dropdown-btn" role="menuitem"><img src="/assets/icons/logout.svg" width="18" height="18" alt="" class="btn-icon"> Đăng xuất</button>
                             </div>
                         </div>
@@ -138,6 +262,13 @@ class AppHeader extends HTMLElement {
         const navFilterBtn = this.querySelector('#navFilterBtn');
         if (navFilterBtn) navFilterBtn.addEventListener('click', openFilter);
 
+        const lowFxMenuBtn = this.querySelector('#btnToggleLowFxMenu');
+        if (lowFxMenuBtn) {
+            lowFxMenuBtn.addEventListener('click', () => {
+                window.__ffLowFx?.toggle();
+            });
+        }
+
         const mobileSearchBtn = this.querySelector('#mobileSearchBtn');
         if (mobileSearchBtn) {
             mobileSearchBtn.addEventListener('click', () => {
@@ -158,6 +289,8 @@ class AppHeader extends HTMLElement {
 
         const mobileFilterBtn = this.querySelector('#mobileFilterBtn');
         if (mobileFilterBtn) mobileFilterBtn.addEventListener('click', openFilter);
+
+        window.__ffLowFx?.sync();
 
         if (this._onResize) {
             window.removeEventListener('resize', this._onResize);
@@ -221,6 +354,7 @@ class AppFooter extends HTMLElement {
                             <li><a href="/contact">Liên hệ &amp; DMCA</a></li>
                             <li><a href="/profile">Hồ sơ của tôi</a></li>
                         </ul>
+                        <button type="button" id="btnToggleLowFxFooter" class="footer-low-fx-btn" role="switch" aria-checked="false">Chế độ nhẹ (tắt kính &amp; sao)</button>
                     </div>
                 </div>
                 <div class="footer-content">
@@ -233,6 +367,14 @@ class AppFooter extends HTMLElement {
                 </div>
             </footer>
         `;
+
+        const lowFxFooterBtn = this.querySelector('#btnToggleLowFxFooter');
+        if (lowFxFooterBtn) {
+            lowFxFooterBtn.addEventListener('click', () => {
+                window.__ffLowFx?.toggle();
+            });
+        }
+        window.__ffLowFx?.sync();
 
         const loadEggs = () => import('/js/easter-eggs.js').then((mod) => mod.initFooterEggs(this)).catch(() => { });
         if ('requestIdleCallback' in window) window.requestIdleCallback(loadEggs, { timeout: 4000 });

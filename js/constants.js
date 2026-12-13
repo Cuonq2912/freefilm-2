@@ -113,7 +113,7 @@ export const VALID_SORTS = new Set(SORTS.map(s => s.slug));
 export const VALID_SORT_TYPES = new Set(SORT_TYPES.map(s => s.slug));
 export const VALID_LANGS = new Set(LANGS.map(l => l.slug));
 
-export const SEARCH_DEBOUNCE = 350;
+export const SEARCH_DEBOUNCE = 220;
 export const HERO_INTERVAL = 6000;
 export const EP_CHUNK_SIZE = 50;
 const WSRV_PARAMS = '&w=320&h=480&fit=cover&q=80';
@@ -134,6 +134,7 @@ export const STORAGE_PREFERRED_SERVER = 'ff_preferred_server';
 export const STORAGE_WATCHED_GENRES = 'ff_watched_genres';
 export const STORAGE_WATCHED_EPS_PREFIX = 'ff_watched_eps_';
 export const STORAGE_LANDSCAPE_CACHE = 'ff_landscape_cache';
+export const STORAGE_LOW_FX = 'ff_low_fx';
 
 let activeAuthUser = null;
 export function getActiveUser() {
@@ -316,13 +317,29 @@ export function buildTmdbLandscape(filePath, width = 480) {
     const rawSrc = filePath.startsWith('/') ? `https://image.tmdb.org/t/p/w780${filePath}` : filePath;
     if (!isSafeHttpsUrl(rawSrc)) return null;
     if (isImageProxyDown()) {
-        return { url: rawSrc, raw: rawSrc };
+        return { url: rawSrc, raw: rawSrc, srcset: '' };
     }
     const height = Math.round(width * 9 / 16);
+    const encoded = encodeURIComponent(rawSrc);
     return {
-        url: `https://wsrv.nl/?url=${encodeURIComponent(rawSrc)}&w=${width}&h=${height}&fit=cover&output=webp&q=75`,
-        raw: rawSrc
+        url: `https://wsrv.nl/?url=${encoded}&w=${width}&h=${height}&fit=cover&output=webp&q=75`,
+        raw: rawSrc,
+        srcset: [
+            `https://wsrv.nl/?url=${encoded}&w=320&h=180&fit=cover&output=webp&q=74 320w`,
+            `https://wsrv.nl/?url=${encoded}&w=480&h=270&fit=cover&output=webp&q=76 480w`,
+            `https://wsrv.nl/?url=${encoded}&w=640&h=360&fit=cover&output=webp&q=78 640w`
+        ].join(', ')
     };
+}
+
+export function buildLandscapeSrcset(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string' || rawUrl.startsWith('https://wsrv.nl/') || isImageProxyDown() || isBlockedByImageProxy(rawUrl) || !isSafeHttpsUrl(rawUrl)) return '';
+    const encoded = encodeURIComponent(rawUrl);
+    return [
+        `https://wsrv.nl/?url=${encoded}&w=320&h=180&fit=cover&output=webp&q=74 320w`,
+        `https://wsrv.nl/?url=${encoded}&w=480&h=270&fit=cover&output=webp&q=76 480w`,
+        `https://wsrv.nl/?url=${encoded}&w=640&h=360&fit=cover&output=webp&q=78 640w`
+    ].join(', ');
 }
 
 export function buildBackdropUrl(rawThumbUrl, imgDomain, width = 1280) {
@@ -331,4 +348,53 @@ export function buildBackdropUrl(rawThumbUrl, imgDomain, width = 1280) {
     if (resolvedUrl.startsWith('https://wsrv.nl/') || isImageProxyDown() || isBlockedByImageProxy(resolvedUrl)) return resolvedUrl;
     const height = Math.round(width * 9 / 16);
     return `https://wsrv.nl/?url=${encodeURIComponent(resolvedUrl)}&w=${width}&h=${height}&fit=cover&output=webp&q=80`;
+}
+
+export function buildBackdropSrcset(rawThumbUrl, imgDomain) {
+    const resolvedUrl = resolveThumbUrl(rawThumbUrl, imgDomain);
+    if (!resolvedUrl || resolvedUrl.startsWith('https://wsrv.nl/') || isImageProxyDown() || isBlockedByImageProxy(resolvedUrl)) return '';
+    const encoded = encodeURIComponent(resolvedUrl);
+    return [
+        `https://wsrv.nl/?url=${encoded}&w=640&h=360&fit=cover&output=webp&q=75 640w`,
+        `https://wsrv.nl/?url=${encoded}&w=960&h=540&fit=cover&output=webp&q=78 960w`,
+        `https://wsrv.nl/?url=${encoded}&w=1280&h=720&fit=cover&output=webp&q=80 1280w`
+    ].join(', ');
+}
+
+export function getProgressDetails(item) {
+    if (!item || typeof item !== 'object') {
+        return { percent: 0, time: 0, duration: 0, label: '' };
+    }
+    let time = Number(item.time) || 0;
+    let duration = Number(item.duration) || 0;
+    const slug = item.slug || item.id;
+    if (slug && (!time || !duration)) {
+        try {
+            const raw = localStorage.getItem(`${STORAGE_HISTORY_PREFIX}${slug}`);
+            if (raw) {
+                const p = JSON.parse(raw);
+                if (!time && Number(p.t) > 0) time = Number(p.t);
+                if (!duration && Number(p.d) > 0) duration = Number(p.d);
+            }
+        } catch { }
+    }
+    let percent = 0;
+    let label = '';
+    if (time > 0 && duration > 0) {
+        percent = Math.min(98, Math.max(4, Math.round((time / duration) * 100)));
+        const remainingSec = Math.max(0, duration - time);
+        if (remainingSec >= 60) {
+            label = `Còn ${Math.max(1, Math.round(remainingSec / 60))} phút · ${percent}%`;
+        } else if (remainingSec > 0) {
+            label = `Sắp xong · ${percent}%`;
+        } else {
+            label = `${percent}%`;
+        }
+    } else if (time > 15) {
+        percent = 18;
+        if (time >= 60) {
+            label = `Đã xem ${Math.round(time / 60)} phút`;
+        }
+    }
+    return { percent, time, duration, label };
 }

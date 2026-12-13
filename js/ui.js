@@ -15,6 +15,12 @@ import {
     reportImageProxyFailure,
     buildBackdropUrl,
     buildTmdbLandscape,
+    buildLandscapeSrcset,
+    getProgressDetails,
+    TYPES,
+    GENRES,
+    COUNTRIES,
+    stripDiacritics,
     sanitizeCdnDomain,
     safeCssUrl,
     escapeHTML,
@@ -608,11 +614,11 @@ export function renderErrorState(containerId, message, onRetry = null) {
         <div class="error-state" role="alert">
             <div class="error-state-icon"><img src="/assets/icons/error.svg" width="48" height="48" alt="" class="btn-icon"></div>
             <div class="error-state-text">${escapeHTML(message || 'Không thể tải dữ liệu phim lúc này.')}</div>
-            ${onRetry ? '<button type="button" class="error-state-btn" id="retryLoadBtn">Thử lại</button>' : ''}
+            ${onRetry ? '<button type="button" class="error-state-btn">Thử lại</button>' : ''}
         </div>
     `;
     if (onRetry) {
-        const retryBtn = container.querySelector('#retryLoadBtn');
+        const retryBtn = container.querySelector('.error-state-btn');
         if (retryBtn) retryBtn.addEventListener('click', onRetry);
     }
 }
@@ -622,7 +628,7 @@ export function renderMoviesGrid(movies, containerId) {
     if (!movieGrid) return;
     movieGrid.innerHTML = '';
     if (!movies || movies.length === 0) {
-        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img"></div><div class="error-state-text">Không tìm thấy phim phù hợp. Thử từ khóa hoặc bộ lọc khác nhé!</div></div>`;
+        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="${EASTER_CAT_SRC}" width="96" height="86" alt="" class="egg-cat-img"></div><div class="error-state-text">Không tìm thấy phim phù hợp. Thử từ khóa hoặc bộ lọc khác nhé!</div><a href="/" class="page-btn empty-cta">Về trang chủ</a></div>`;
         return;
     }
     const frag = document.createDocumentFragment();
@@ -641,7 +647,7 @@ export function renderMovieRail(movies, containerId, options = {}) {
     if (!railContainer) return;
     railContainer.innerHTML = '';
     if (!movies || movies.length === 0) {
-        railContainer.innerHTML = '<div class="rail-empty">Đang cập nhật phim...</div>';
+        railContainer.innerHTML = '<div class="rail-empty">Chưa có phim nào trong danh mục này.</div>';
         return;
     }
     const wrapper = document.createElement('div');
@@ -912,6 +918,12 @@ export function renderHero(movies, containerId) {
         const safeBackdrop = escapeHTML(movie.backdrop_url || movie.full_thumb || '/assets/logos/og-image.webp');
         const origPosterAttr = movie.raw_poster ? ` data-orig-src="${escapeHTML(movie.raw_poster)}"` : '';
         const origBackdropAttr = movie.raw_backdrop ? ` data-orig-src="${escapeHTML(movie.raw_backdrop)}"` : '';
+        const backdropSrcsetAttr = movie.backdrop_srcset
+            ? ` srcset="${escapeHTML(movie.backdrop_srcset)}" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 96vw, 1020px"`
+            : '';
+        const posterSrcsetAttr = movie.thumb_srcset
+            ? ` srcset="${escapeHTML(movie.thumb_srcset)}" sizes="(max-width: 767px) 96px, 180px"`
+            : '';
         const safeSlugAttr = escapeHTML(movie.slug);
         const encodedSlug = encodeURIComponent(movie.slug || '');
         const safeName = escapeHTML(movie.name);
@@ -926,12 +938,12 @@ export function renderHero(movies, containerId) {
 
         card.innerHTML = `
             <div class="hero-bg-container">
-                <img class="hero-bg-image" src="${safeBackdrop}"${origBackdropAttr} data-fallback="1" width="1280" height="720" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
+                <img class="hero-bg-image" src="${safeBackdrop}"${backdropSrcsetAttr}${origBackdropAttr} data-fallback="1" width="1280" height="720" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
                 <div class="hero-overlay"></div>
             </div>
             <div class="hero-content">
                 <a href="/phim/${encodedSlug}" class="hero-poster" aria-label="Xem phim ${safeName}">
-                    <img class="hero-poster-img" src="${safeThumb}"${origPosterAttr} data-fallback="1" decoding="async" width="180" height="270" alt="${safeName}" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
+                    <img class="hero-poster-img" src="${safeThumb}"${posterSrcsetAttr}${origPosterAttr} data-fallback="1" decoding="async" width="180" height="270" alt="${safeName}" ${isFirstSlide ? '' : 'loading="lazy"'}>
                 </a>
                 <div class="hero-details">
                     <div class="hero-tag-row">
@@ -1291,26 +1303,6 @@ function readLocalContinueList() {
     return items.slice(0, 10);
 }
 
-function getProgressPercent(item) {
-    let time = Number(item.time) || 0;
-    let duration = Number(item.duration) || 0;
-    const slug = item.slug || item.id;
-    if (slug && (!time || !duration)) {
-        try {
-            const raw = localStorage.getItem(`${STORAGE_HISTORY_PREFIX}${slug}`);
-            if (raw) {
-                const p = JSON.parse(raw);
-                if (!time && Number(p.t) > 0) time = Number(p.t);
-                if (!duration && Number(p.d) > 0) duration = Number(p.d);
-            }
-        } catch { }
-    }
-    if (time > 0 && duration > 0) {
-        return Math.min(98, Math.max(4, Math.round((time / duration) * 100)));
-    }
-    return time > 15 ? 18 : 0;
-}
-
 const CW_CACHE_TTL_MS = 2 * 60 * 1000;
 let cwInFlight = null;
 
@@ -1380,10 +1372,13 @@ export async function renderContinueWatching() {
     const cardsHtml = items.map(item => {
         const targetSlug = item.slug || item.id || '';
         if (!targetSlug) return '';
-        const pct = getProgressPercent(item);
+        const progress = getProgressDetails(item);
+        const pct = progress.percent;
         const cachedLandscape = readCachedLandscape(targetSlug);
         const posterThumb = isSafeHttpsUrl(item.thumb) ? item.thumb : '';
         const initialSrc = cachedLandscape?.url || cwPlaceholder;
+        const cwSrcset = cachedLandscape?.raw ? buildLandscapeSrcset(cachedLandscape.raw) : '';
+        const srcsetAttr = cwSrcset ? ` srcset="${escapeHTML(cwSrcset)}" sizes="(max-width: 767px) 220px, 280px"` : '';
         const origAttr = cachedLandscape?.raw ? ` data-orig-src="${escapeHTML(cachedLandscape.raw)}"` : '';
         const landscapeAttr = cachedLandscape?.url ? ' data-landscape="1"' : '';
         const safeName = escapeHTML(item.name || '');
@@ -1391,13 +1386,14 @@ export async function renderContinueWatching() {
         return `
             <a href="/phim/${encodeURIComponent(targetSlug)}" class="cw-card" data-slug="${escapeHTML(targetSlug)}" data-poster="${escapeHTML(posterThumb)}">
                 <div class="cw-card-media">
-                    <img src="${escapeHTML(initialSrc)}"${origAttr}${landscapeAttr} data-fallback="1" class="cw-card-img" width="480" height="270" alt="${safeName}" decoding="async">
+                    <img src="${escapeHTML(initialSrc)}"${srcsetAttr}${origAttr}${landscapeAttr} data-fallback="1" class="cw-card-img" width="480" height="270" alt="${safeName}" loading="lazy" decoding="async">
                     <div class="cw-card-overlay"></div>
                     <span class="cw-card-play"><img src="/assets/icons/play_arrow.svg" width="18" height="18" alt="" class="btn-icon"></span>
                     <span class="cw-card-ep">${safeEp}</span>
-                    ${pct > 0 ? `<div class="cw-progress-track" aria-hidden="true"><div class="cw-progress-fill" style="width:${pct}%"></div></div>` : ''}
+                    ${pct > 0 ? `<div class="cw-progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ xem ${pct}%"><div class="cw-progress-fill" style="width:${pct}%"></div></div>` : ''}
                 </div>
                 <div class="cw-card-title">${safeName}</div>
+                ${progress.label ? `<div class="cw-card-meta">${escapeHTML(progress.label)}</div>` : ''}
             </a>
         `;
     }).join('');
@@ -1423,8 +1419,18 @@ function applyContinueImage(img, result, posterThumb) {
     if (result?.url) {
         if (result.raw) img.dataset.origSrc = result.raw;
         img.dataset.landscape = '1';
+        const srcset = result.srcset || (result.raw ? buildLandscapeSrcset(result.raw) : '');
+        if (srcset) {
+            img.srcset = srcset;
+            img.sizes = '(max-width: 767px) 220px, 280px';
+        } else {
+            img.removeAttribute('srcset');
+            img.removeAttribute('sizes');
+        }
         img.src = result.url;
     } else {
+        img.removeAttribute('srcset');
+        img.removeAttribute('sizes');
         img.src = posterThumb || '/assets/logos/og-image.webp';
     }
 }
@@ -1553,6 +1559,10 @@ export function initBackToTop() {
     });
 }
 
+const SEARCH_CACHE_TTL_MS = 3 * 60 * 1000;
+const searchCache = new Map();
+let searchShortcutBound = false;
+
 function readRecentSearches() {
     try {
         const raw = localStorage.getItem(STORAGE_RECENT_SEARCHES);
@@ -1571,6 +1581,86 @@ function saveRecentSearch(query) {
         existing.unshift(clean);
         localStorage.setItem(STORAGE_RECENT_SEARCHES, JSON.stringify(existing.slice(0, 6)));
     } catch { }
+}
+
+function removeRecentSearch(query) {
+    const clean = String(query || '').trim().toLowerCase();
+    if (!clean) return;
+    try {
+        const remaining = readRecentSearches().filter(item => item.toLowerCase() !== clean);
+        localStorage.setItem(STORAGE_RECENT_SEARCHES, JSON.stringify(remaining));
+    } catch { }
+}
+
+function highlightSearchMatch(text, query) {
+    const raw = String(text || '');
+    const normQuery = stripDiacritics(query);
+    if (!raw || !normQuery) return escapeHTML(raw);
+    const chars = Array.from(raw);
+    let normFull = '';
+    const normToCharIdx = [];
+    for (let i = 0; i < chars.length; i++) {
+        const stripped = chars[i]
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/Đ/g, 'D')
+            .toLowerCase();
+        for (let j = 0; j < stripped.length; j++) {
+            normFull += stripped[j];
+            normToCharIdx.push(i);
+        }
+    }
+    if (normFull.indexOf(normQuery) === -1) return escapeHTML(raw);
+    const ranges = [];
+    let pos = 0;
+    while (pos <= normFull.length - normQuery.length) {
+        const found = normFull.indexOf(normQuery, pos);
+        if (found === -1) break;
+        const startChar = normToCharIdx[found];
+        const endChar = normToCharIdx[found + normQuery.length - 1] + 1;
+        if (ranges.length && startChar <= ranges[ranges.length - 1][1]) {
+            ranges[ranges.length - 1][1] = Math.max(ranges[ranges.length - 1][1], endChar);
+        } else {
+            ranges.push([startChar, endChar]);
+        }
+        pos = found + normQuery.length;
+    }
+    let out = '';
+    let cursor = 0;
+    for (const [start, end] of ranges) {
+        if (start > cursor) out += escapeHTML(chars.slice(cursor, start).join(''));
+        out += `<mark class="search-hl">${escapeHTML(chars.slice(start, end).join(''))}</mark>`;
+        cursor = end;
+    }
+    if (cursor < chars.length) out += escapeHTML(chars.slice(cursor).join(''));
+    return out;
+}
+
+function getQuickCategoryMatches(query) {
+    const normQuery = stripDiacritics(query);
+    if (normQuery.length < 2) return [];
+    const results = [];
+    const pushIfMatched = (list, kind, prefix) => {
+        for (const entry of list) {
+            if (results.length >= 4) return;
+            if (stripDiacritics(entry.name).includes(normQuery)) {
+                results.push({ label: entry.name, kind, href: `${prefix}/${entry.slug}` });
+            }
+        }
+    };
+    pushIfMatched(TYPES, 'Danh mục', '/danh-sach');
+    pushIfMatched(GENRES, 'Thể loại', '/the-loai');
+    pushIfMatched(COUNTRIES, 'Quốc gia', '/quoc-gia');
+    return results;
+}
+
+function renderSearchSkeletonHtml() {
+    let html = '';
+    for (let i = 0; i < 3; i++) {
+        html += '<div class="search-skel-item" aria-hidden="true"><div class="search-skel-thumb"></div><div class="search-skel-lines"><div class="search-skel-line"></div><div class="search-skel-line search-skel-line-sm"></div></div></div>';
+    }
+    return html;
 }
 
 export function initSearch(onEnterCallback) {
@@ -1646,6 +1736,16 @@ export function initSearch(onEnterCallback) {
         }
     };
 
+    const bindSuggestChips = () => {
+        if (!liveSearchResults) return;
+        liveSearchResults.querySelectorAll('.search-chip[data-suggest]').forEach(chip => {
+            chip.addEventListener('click', (e) => {
+                e.preventDefault();
+                submitSearch(chip.dataset.suggest);
+            });
+        });
+    };
+
     const renderSuggestionsDropdown = () => {
         if (!liveSearchResults) return;
         const recent = readRecentSearches();
@@ -1653,10 +1753,11 @@ export function initSearch(onEnterCallback) {
         let optIdx = 0;
 
         if (recent.length > 0) {
-            html += `<div class="search-section-label"><span>Tìm gần đây</span><button type="button" class="search-clear-recent" id="btnClearRecentSearch">Xóa</button></div>`;
+            html += `<div class="search-section-label"><span>Tìm gần đây</span><button type="button" class="search-clear-recent" id="btnClearRecentSearch">Xóa tất cả</button></div>`;
             html += '<div class="search-chips-row">';
             recent.forEach(q => {
-                html += `<button type="button" id="searchOpt${optIdx++}" role="option" aria-selected="false" class="search-chip" data-suggest="${escapeHTML(q)}">${escapeHTML(q)}</button>`;
+                const safeQ = escapeHTML(q);
+                html += `<span class="search-recent-chip-wrap"><button type="button" id="searchOpt${optIdx++}" role="option" aria-selected="false" class="search-chip" data-suggest="${safeQ}">${safeQ}</button><button type="button" class="search-chip-del" data-del-recent="${safeQ}" aria-label="Xóa ${safeQ} khỏi tìm kiếm gần đây">×</button></span>`;
             });
             html += '</div>';
         }
@@ -1679,19 +1780,103 @@ export function initSearch(onEnterCallback) {
                 renderSuggestionsDropdown();
             });
         }
-        liveSearchResults.querySelectorAll('.search-chip[data-suggest]').forEach(chip => {
-            chip.addEventListener('click', (e) => {
+        liveSearchResults.querySelectorAll('.search-chip-del[data-del-recent]').forEach(delBtn => {
+            delBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                submitSearch(chip.dataset.suggest);
+                e.stopPropagation();
+                removeRecentSearch(delBtn.dataset.delRecent);
+                renderSuggestionsDropdown();
             });
         });
+        bindSuggestChips();
+    };
+
+    const renderLiveSearchPayload = (query, items, imgDomain) => {
+        if (!liveSearchResults) return;
+        const quickMatches = getQuickCategoryMatches(query);
+        let optIdx = 0;
+        let quickHtml = '';
+        if (quickMatches.length > 0) {
+            quickHtml = '<div class="search-quick-matches">';
+            quickMatches.forEach(m => {
+                quickHtml += `<a id="searchOpt${optIdx++}" role="option" aria-selected="false" href="${m.href}" class="search-quick-chip"><span class="search-quick-kind">${escapeHTML(m.kind)}</span><span>${highlightSearchMatch(m.label, query)}</span></a>`;
+            });
+            quickHtml += '</div>';
+        }
+
+        if (items.length === 0) {
+            let emptyHtml = `${quickHtml}<div class="search-empty-box"><div class="search-status-msg">Không tìm thấy phim phù hợp cho "${escapeHTML(query)}".</div><div class="search-section-label"><span>Thử tìm xu hướng</span></div><div class="search-chips-row">`;
+            TRENDING_SEARCHES.forEach(q => {
+                emptyHtml += `<button type="button" id="searchOpt${optIdx++}" role="option" aria-selected="false" class="search-chip" data-suggest="${escapeHTML(q)}">${escapeHTML(q)}</button>`;
+            });
+            emptyHtml += '</div></div>';
+            liveSearchResults.innerHTML = emptyHtml;
+            bindSuggestChips();
+            setActiveOption(-1);
+            showDropdown();
+            return;
+        }
+
+        const resultsHtml = items.slice(0, 6).map(m => {
+            const rawImg = m.poster_url || m.thumb_url || '';
+            const origUrl = resolveThumbUrl(rawImg, imgDomain);
+            const thumb = buildProxiedThumbUrl(rawImg, imgDomain, '&w=100&h=150&fit=cover&q=75');
+            const origAttr = origUrl ? ` data-orig-src="${escapeHTML(origUrl)}"` : '';
+            const year = m.year || 'Đang cập nhật';
+            const type = getMovieTypeLabel(m);
+            const rawOrigin = String(m.origin_name || '').trim();
+            const showOrigin = rawOrigin && rawOrigin.toLowerCase() !== String(m.name || '').trim().toLowerCase();
+            const epBadge = m.episode_current ? `<span class="search-result-badge">${escapeHTML(m.episode_current)}</span>` : '';
+            const qualBadge = m.quality ? `<span class="search-result-badge">${escapeHTML(m.quality)}</span>` : '';
+            return `
+                <a id="searchOpt${optIdx++}" role="option" aria-selected="false" href="/phim/${encodeURIComponent(m.slug || '')}" class="search-result-item">
+                    <img src="${escapeHTML(thumb || '/assets/logos/og-image.webp')}"${origAttr} data-fallback="1" class="search-result-thumb" width="48" height="72" alt="" loading="lazy" decoding="async">
+                    <div class="search-result-info">
+                        <div class="search-result-title">${highlightSearchMatch(m.name, query)}</div>
+                        ${showOrigin ? `<div class="search-result-sub">${highlightSearchMatch(rawOrigin, query)}</div>` : ''}
+                        <div class="search-result-meta"><span>${escapeHTML(String(year))} · ${escapeHTML(type)}</span>${epBadge}${qualBadge}</div>
+                    </div>
+                </a>
+            `;
+        }).join('');
+        const allHtml = `<a id="searchOpt${optIdx}" role="option" aria-selected="false" href="/tim-kiem?search=${encodeURIComponent(query)}" class="search-result-all" data-submit-all="1">Xem tất cả kết quả cho "${escapeHTML(query)}"</a>`;
+        liveSearchResults.innerHTML = `${quickHtml}${resultsHtml}${allHtml}`;
+        const allLink = liveSearchResults.querySelector('[data-submit-all]');
+        if (allLink) {
+            allLink.addEventListener('click', (e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                submitSearch(query);
+            });
+        }
+        bindFallbackImages(liveSearchResults);
+        setActiveOption(-1);
+        showDropdown();
     };
 
     const runLiveSearch = async (query) => {
+        const cacheKey = stripDiacritics(query);
+        const cached = searchCache.get(cacheKey);
+        if (cached && (Date.now() - cached.ts < SEARCH_CACHE_TTL_MS)) {
+            renderLiveSearchPayload(query, cached.items, cached.imgDomain);
+            return;
+        }
+        if (cached) searchCache.delete(cacheKey);
+
         const controller = new AbortController();
         searchController = controller;
         if (liveSearchResults) {
-            liveSearchResults.innerHTML = '<div class="search-status-msg">Đang tìm kiếm...</div>';
+            const quickMatches = getQuickCategoryMatches(query);
+            let quickHtml = '';
+            if (quickMatches.length > 0) {
+                let optIdx = 0;
+                quickHtml = '<div class="search-quick-matches">';
+                quickMatches.forEach(m => {
+                    quickHtml += `<a id="searchOpt${optIdx++}" role="option" aria-selected="false" href="${m.href}" class="search-quick-chip"><span class="search-quick-kind">${escapeHTML(m.kind)}</span><span>${highlightSearchMatch(m.label, query)}</span></a>`;
+                });
+                quickHtml += '</div>';
+            }
+            liveSearchResults.innerHTML = `${quickHtml}${renderSearchSkeletonHtml()}`;
             showDropdown();
         }
         try {
@@ -1701,44 +1886,13 @@ export function initSearch(onEnterCallback) {
             );
             if (controller.signal.aborted || !liveSearchResults) return;
             const items = res.data?.items || res.items || [];
-            if (items.length === 0) {
-                liveSearchResults.innerHTML = '<div class="search-status-msg">Không tìm thấy phim phù hợp.</div>';
-                setActiveOption(-1);
-                showDropdown();
-                return;
-            }
             const imgDomain = sanitizeCdnDomain(res.data?.APP_DOMAIN_CDN_IMAGE);
-            let optIdx = 0;
-            let html = items.slice(0, 6).map(m => {
-                const rawImg = m.poster_url || m.thumb_url || '';
-                const origUrl = resolveThumbUrl(rawImg, imgDomain);
-                const thumb = buildProxiedThumbUrl(rawImg, imgDomain, '&w=100&h=150&fit=cover&q=75');
-                const origAttr = origUrl ? ` data-orig-src="${escapeHTML(origUrl)}"` : '';
-                const year = m.year || 'Đang cập nhật';
-                const type = getMovieTypeLabel(m);
-                return `
-                    <a id="searchOpt${optIdx++}" role="option" aria-selected="false" href="/phim/${encodeURIComponent(m.slug || '')}" class="search-result-item">
-                        <img src="${escapeHTML(thumb || '/assets/logos/og-image.webp')}"${origAttr} data-fallback="1" class="search-result-thumb" width="48" height="72" alt="" loading="lazy" decoding="async">
-                        <div class="search-result-info">
-                            <div class="search-result-title">${escapeHTML(m.name)}</div>
-                            <div class="search-result-meta">${escapeHTML(String(year))} · ${escapeHTML(type)}</div>
-                        </div>
-                    </a>
-                `;
-            }).join('');
-            html += `<a id="searchOpt${optIdx}" role="option" aria-selected="false" href="/tim-kiem?search=${encodeURIComponent(query)}" class="search-result-all" data-submit-all="1">Xem tất cả kết quả cho "${escapeHTML(query)}"</a>`;
-            liveSearchResults.innerHTML = html;
-            const allLink = liveSearchResults.querySelector('[data-submit-all]');
-            if (allLink) {
-                allLink.addEventListener('click', (e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    e.preventDefault();
-                    submitSearch(query);
-                });
+            if (searchCache.size >= 30) {
+                const oldestKey = searchCache.keys().next().value;
+                if (oldestKey !== undefined) searchCache.delete(oldestKey);
             }
-            bindFallbackImages(liveSearchResults);
-            setActiveOption(-1);
-            showDropdown();
+            searchCache.set(cacheKey, { items, imgDomain, ts: Date.now() });
+            renderLiveSearchPayload(query, items, imgDomain);
         } catch (err) {
             if (err?.name === 'AbortError' || !liveSearchResults) return;
             liveSearchResults.innerHTML = '<div class="search-status-msg search-error-msg">Lỗi kết nối tìm kiếm. <button type="button" class="search-retry-inline">Thử lại</button></div>';
@@ -1749,6 +1903,27 @@ export function initSearch(onEnterCallback) {
             if (searchController === controller) searchController = null;
         }
     };
+
+    if (!searchShortcutBound) {
+        searchShortcutBound = true;
+        document.addEventListener('keydown', (e) => {
+            const activeInput = document.getElementById('searchInput');
+            if (!activeInput) return;
+            const target = e.target;
+            const tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+            const isSlash = e.key === '/' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
+            const isModK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !e.altKey;
+            if (!isSlash && !isModK) return;
+            e.preventDefault();
+            const header = document.querySelector('.glass-header');
+            if (header) header.classList.remove('hide');
+            const pill = document.getElementById('navPill');
+            if (pill) pill.classList.add('searching');
+            activeInput.focus();
+            if (activeInput.value) activeInput.select();
+        });
+    }
 
     searchToggleBtn.addEventListener('click', () => {
         navPill.classList.add('searching');
@@ -1977,10 +2152,21 @@ export function renderSkeletonGrid(containerId, count = 12) {
             <div class="movie-card skeleton-card" aria-hidden="true">
                 <div class="thumb-wrapper skeleton-thumb"></div>
                 <div class="skeleton-title"></div>
+                <div class="skeleton-sub"></div>
             </div>
         `;
     }
     container.innerHTML = html;
+}
+
+export function renderRailSkeleton(containerId, count = 6) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    let cards = '';
+    for (let i = 0; i < count; i++) {
+        cards += '<div class="rail-skel-card" aria-hidden="true"><div class="rail-skel-poster"></div><div class="skel-line"></div><div class="skel-line-sm"></div></div>';
+    }
+    container.innerHTML = `<div class="rail-skeleton-row" aria-hidden="true">${cards}</div>`;
 }
 
 window.addEventListener('auth-changed', async (e) => {
@@ -2103,3 +2289,7 @@ export function sanitizeHTML(html) {
     appendCleanChildren(parsedDoc.body, cleanRoot);
     return cleanRoot.innerHTML;
 }
+
+window.addEventListener('low-fx-changed', (e) => {
+    showToast(e.detail?.enabled ? 'Đã bật chế độ nhẹ (tắt kính mờ & sao)' : 'Đã tắt chế độ nhẹ', 'info', 2600);
+});

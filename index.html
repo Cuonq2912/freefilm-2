@@ -28,7 +28,10 @@
     <link rel="preconnect" href="https://phimimg.com">
     <link rel="preload" href="/assets/font/Nunito-Variable-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/font/Nunito-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/critical.css">
+    <link rel="preload" href="/css/style.css" as="style">
+    <link rel="stylesheet" href="/css/style.css" media="print" id="deferredStylesheet">
+    <noscript><link rel="stylesheet" href="/css/style.css"></noscript>
     <link rel="modulepreload" href="/js/app.js">
     <link rel="modulepreload" href="/js/ui.js">
     <link rel="modulepreload" href="/js/api.js">
@@ -87,30 +90,38 @@
             <div class="hero-grid" id="heroGrid"></div>
         </section>
         <section id="continueWatchingBlock" class="cw-section is-hidden" aria-label="Tiếp tục xem"></section>
-        <nav class="quick-chips-bar" aria-label="Danh mục nhanh">
-            <a href="/" class="quick-chip active" data-mode="new" data-slug="" aria-current="page">Tất cả</a>
-            <a href="/danh-sach/phim-bo" class="quick-chip" data-mode="category" data-slug="phim-bo">Phim Bộ</a>
-            <a href="/danh-sach/phim-le" class="quick-chip" data-mode="category" data-slug="phim-le">Phim Lẻ</a>
-            <a href="/danh-sach/hoat-hinh" class="quick-chip" data-mode="category" data-slug="hoat-hinh">Hoạt Hình</a>
-            <a href="/danh-sach/tv-shows" class="quick-chip" data-mode="category" data-slug="tv-shows">TV Shows</a>
-            <a href="/danh-sach/phim-chieu-rap" class="quick-chip" data-mode="category" data-slug="phim-chieu-rap">Chiếu Rạp</a>
-            <a href="/danh-sach/phim-thuyet-minh" class="quick-chip" data-mode="category" data-slug="phim-thuyet-minh">Thuyết Minh</a>
-            <a href="/danh-sach/phim-long-tieng" class="quick-chip" data-mode="category" data-slug="phim-long-tieng">Lồng Tiếng</a>
-            <a href="/quoc-gia/viet-nam" class="quick-chip" data-mode="country" data-slug="viet-nam">Việt Nam</a>
-            <a href="/quoc-gia/han-quoc" class="quick-chip" data-mode="country" data-slug="han-quoc">Hàn Quốc</a>
-            <a href="/quoc-gia/trung-quoc" class="quick-chip" data-mode="country" data-slug="trung-quoc">Trung Quốc</a>
-            <a href="/quoc-gia/nhat-ban" class="quick-chip" data-mode="country" data-slug="nhat-ban">Nhật Bản</a>
-            <a href="/quoc-gia/au-my" class="quick-chip" data-mode="country" data-slug="au-my">Âu Mỹ</a>
-            <a href="/quoc-gia/thai-lan" class="quick-chip" data-mode="country" data-slug="thai-lan">Thái Lan</a>
-            <a href="/the-loai/hanh-dong" class="quick-chip" data-mode="genre" data-slug="hanh-dong">Hành Động</a>
-            <a href="/the-loai/tinh-cam" class="quick-chip" data-mode="genre" data-slug="tinh-cam">Tình Cảm</a>
-            <a href="/the-loai/hai-huoc" class="quick-chip" data-mode="genre" data-slug="hai-huoc">Hài Hước</a>
-            <a href="/the-loai/kinh-di" class="quick-chip" data-mode="genre" data-slug="kinh-di">Kinh Dị</a>
-            <a href="/the-loai/co-trang" class="quick-chip" data-mode="genre" data-slug="co-trang">Cổ Trang</a>
-            <a href="/the-loai/vien-tuong" class="quick-chip" data-mode="genre" data-slug="vien-tuong">Viễn Tưởng</a>
-            <a href="/the-loai/tam-ly" class="quick-chip" data-mode="genre" data-slug="tam-ly">Tâm Lý</a>
-            <a href="/the-loai/hinh-su" class="quick-chip" data-mode="genre" data-slug="hinh-su">Hình Sự</a>
-        </nav>
+        <div class="quick-chips-wrap" id="quickChipsWrap">
+            <button type="button" id="chipsArrowPrev" class="chips-arrow prev" aria-label="Cuộn danh mục sang trái" disabled>
+                <img src="/assets/icons/keyboard_arrow_left.svg" width="18" height="18" alt="" class="btn-icon">
+            </button>
+            <nav class="quick-chips-bar" id="quickChipsBar" aria-label="Danh mục nhanh">
+                <a href="/" class="quick-chip active" data-mode="new" data-slug="" aria-current="page">Tất cả</a>
+                <a href="/danh-sach/phim-bo" class="quick-chip" data-mode="category" data-slug="phim-bo">Phim Bộ</a>
+                <a href="/danh-sach/phim-le" class="quick-chip" data-mode="category" data-slug="phim-le">Phim Lẻ</a>
+                <a href="/danh-sach/hoat-hinh" class="quick-chip" data-mode="category" data-slug="hoat-hinh">Hoạt Hình</a>
+                <a href="/danh-sach/tv-shows" class="quick-chip" data-mode="category" data-slug="tv-shows">TV Shows</a>
+                <a href="/danh-sach/phim-chieu-rap" class="quick-chip" data-mode="category" data-slug="phim-chieu-rap">Chiếu Rạp</a>
+                <a href="/danh-sach/phim-thuyet-minh" class="quick-chip" data-mode="category" data-slug="phim-thuyet-minh">Thuyết Minh</a>
+                <a href="/danh-sach/phim-long-tieng" class="quick-chip" data-mode="category" data-slug="phim-long-tieng">Lồng Tiếng</a>
+                <a href="/quoc-gia/viet-nam" class="quick-chip" data-mode="country" data-slug="viet-nam">Việt Nam</a>
+                <a href="/quoc-gia/han-quoc" class="quick-chip" data-mode="country" data-slug="han-quoc">Hàn Quốc</a>
+                <a href="/quoc-gia/trung-quoc" class="quick-chip" data-mode="country" data-slug="trung-quoc">Trung Quốc</a>
+                <a href="/quoc-gia/nhat-ban" class="quick-chip" data-mode="country" data-slug="nhat-ban">Nhật Bản</a>
+                <a href="/quoc-gia/au-my" class="quick-chip" data-mode="country" data-slug="au-my">Âu Mỹ</a>
+                <a href="/quoc-gia/thai-lan" class="quick-chip" data-mode="country" data-slug="thai-lan">Thái Lan</a>
+                <a href="/the-loai/hanh-dong" class="quick-chip" data-mode="genre" data-slug="hanh-dong">Hành Động</a>
+                <a href="/the-loai/tinh-cam" class="quick-chip" data-mode="genre" data-slug="tinh-cam">Tình Cảm</a>
+                <a href="/the-loai/hai-huoc" class="quick-chip" data-mode="genre" data-slug="hai-huoc">Hài Hước</a>
+                <a href="/the-loai/kinh-di" class="quick-chip" data-mode="genre" data-slug="kinh-di">Kinh Dị</a>
+                <a href="/the-loai/co-trang" class="quick-chip" data-mode="genre" data-slug="co-trang">Cổ Trang</a>
+                <a href="/the-loai/vien-tuong" class="quick-chip" data-mode="genre" data-slug="vien-tuong">Viễn Tưởng</a>
+                <a href="/the-loai/tam-ly" class="quick-chip" data-mode="genre" data-slug="tam-ly">Tâm Lý</a>
+                <a href="/the-loai/hinh-su" class="quick-chip" data-mode="genre" data-slug="hinh-su">Hình Sự</a>
+            </nav>
+            <button type="button" id="chipsArrowNext" class="chips-arrow next" aria-label="Cuộn danh mục sang phải" disabled>
+                <img src="/assets/icons/keyboard_arrow_right.svg" width="18" height="18" alt="" class="btn-icon">
+            </button>
+        </div>
         <div id="homeRailsContainer" class="home-rails-container">
             <section class="home-rail-section" data-rail-id="personalized">
                 <div class="section-header flex-between">

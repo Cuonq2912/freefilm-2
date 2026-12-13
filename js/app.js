@@ -28,6 +28,7 @@ import {
     initBackToTop,
     initSearch,
     renderSkeletonGrid,
+    renderRailSkeleton,
     announceStatus,
     showToast,
     makeDraggable
@@ -331,7 +332,7 @@ async function loadSingleRail(railId) {
     const cfg = HOME_RAILS_CONFIG[railId]();
     const mount = document.getElementById(cfg.mountId);
     if (!mount) return;
-    mount.innerHTML = '<div class="rail-skeleton-row" aria-hidden="true"><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div></div>';
+    renderRailSkeleton(cfg.mountId, 6);
     try {
         const { items } = await fetchMoviesFromApi(cfg.mode, cfg.query, 1, cfg.filters, { limit: 12 });
         renderMovieRail(items.slice(0, 12), cfg.mountId, { showType: cfg.showType });
@@ -403,6 +404,42 @@ function showHomeExtras() {
     }
 }
 
+function initQuickChipsOverflow() {
+    const wrap = document.getElementById('quickChipsWrap');
+    const bar = document.getElementById('quickChipsBar');
+    const prevBtn = document.getElementById('chipsArrowPrev');
+    const nextBtn = document.getElementById('chipsArrowNext');
+    if (!wrap || !bar || bar.dataset.overflowBound === '1') return;
+    bar.dataset.overflowBound = '1';
+
+    const syncOverflow = () => {
+        const canLeft = bar.scrollLeft > 4;
+        const canRight = bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4;
+        wrap.classList.toggle('can-scroll-left', canLeft);
+        wrap.classList.toggle('can-scroll-right', canRight);
+        if (prevBtn) prevBtn.disabled = !canLeft;
+        if (nextBtn) nextBtn.disabled = !canRight;
+    };
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const scrollStep = (dir) => {
+        const step = Math.max(220, Math.round(bar.clientWidth * 0.65));
+        bar.scrollBy({
+            left: dir * step,
+            behavior: reducedMotion.matches ? 'auto' : 'smooth'
+        });
+    };
+
+    if (prevBtn) prevBtn.addEventListener('click', () => scrollStep(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => scrollStep(1));
+    bar.addEventListener('scroll', syncOverflow, { passive: true });
+    window.addEventListener('resize', syncOverflow, { passive: true });
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(syncOverflow).observe(bar);
+    }
+    requestAnimationFrame(syncOverflow);
+}
+
 function syncActiveNavigation(mode, query) {
     document.querySelectorAll('.nav-item, .quick-chip').forEach(el => {
         el.classList.remove('active');
@@ -418,6 +455,17 @@ function syncActiveNavigation(mode, query) {
         document.querySelectorAll(`.nav-item[data-mode="${mode}"][data-slug="${safeSlug}"], .quick-chip[data-mode="${mode}"][data-slug="${safeSlug}"]`).forEach(el => {
             el.classList.add('active');
             el.setAttribute('aria-current', 'page');
+        });
+    }
+
+    const bar = document.getElementById('quickChipsBar');
+    const activeChip = bar?.querySelector('.quick-chip.active');
+    if (bar && activeChip && bar.scrollWidth > bar.clientWidth) {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const targetLeft = activeChip.offsetLeft - (bar.clientWidth - activeChip.offsetWidth) / 2;
+        bar.scrollTo({
+            left: Math.max(0, targetLeft),
+            behavior: reducedMotion ? 'auto' : 'smooth'
         });
     }
 }
@@ -1138,6 +1186,7 @@ function initAppDom() {
     renderContinueWatching();
     makeDraggable(document.querySelector('.interest-section .movie-images-track'));
     makeDraggable(document.querySelector('.quick-chips-bar'));
+    initQuickChipsOverflow();
     initFilterModal();
     bindNavigationLinks();
     window.addEventListener('popstate', handleInitialLoad);

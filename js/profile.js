@@ -8,7 +8,9 @@ import {
     showToast,
     showConfirmDialog,
     readLocalFavoritesMap,
-    bindFallbackImages
+    bindFallbackImages,
+    renderErrorState,
+    renderSkeletonGrid
 } from './ui.js';
 import {
     STORAGE_LAST_WATCHED,
@@ -22,6 +24,8 @@ import {
     isSafeHttpsUrl,
     isImageProxyDown,
     isBlockedByImageProxy,
+    buildPosterSrcset,
+    getProgressDetails,
     getSafeAvatarUrl,
     getActiveUser,
     EASTER_CAT_SRC
@@ -51,7 +55,9 @@ function buildThumbImgHtml(item, safeName) {
     const useOriginal = Boolean(origUrl) && (isImageProxyDown() || isBlockedByImageProxy(origUrl));
     const src = escapeHTML(useOriginal ? origUrl : (thumb || '/assets/logos/og-image.webp'));
     const origAttr = origUrl ? ` data-orig-src="${escapeHTML(origUrl)}"` : '';
-    return `<img src="${src}"${origAttr} data-fallback="1" class="movie-thumb loaded" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">`;
+    const srcset = (!useOriginal && origUrl) ? buildPosterSrcset(origUrl) : '';
+    const srcsetAttr = srcset ? ` srcset="${escapeHTML(srcset)}" sizes="(max-width: 767px) 46vw, (max-width: 1180px) 23vw, 220px"` : '';
+    return `<img src="${src}"${srcsetAttr}${origAttr} data-fallback="1" class="movie-thumb loaded" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">`;
 }
 
 function bindCardFallbacks(container) {
@@ -139,6 +145,7 @@ function buildHistoryCardHtml(item, isFav) {
     const safeName = escapeHTML(item.name || '');
     const safeSlug = escapeHTML(slug);
     const encodedSlug = encodeURIComponent(slug);
+    const progress = getProgressDetails(item);
     const heartIcon = isFav
         ? '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="" class="btn-icon">'
         : '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="" class="btn-icon">';
@@ -148,6 +155,7 @@ function buildHistoryCardHtml(item, isFav) {
                 <a href="/phim/${encodedSlug}" class="movie-card-link" aria-label="Xem tiếp ${safeName}">
                     <div class="thumb-wrapper">
                         ${buildThumbImgHtml(item, safeName)}
+                        ${progress.percent > 0 ? `<div class="history-progress-track" role="progressbar" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ xem ${progress.percent}%"><div class="history-progress-fill" style="width:${progress.percent}%"></div></div>` : ''}
                     </div>
                 </a>
                 <span class="movie-ep-badge" aria-hidden="true">${escapeHTML(item.epName || 'Đang xem')}</span>
@@ -156,6 +164,7 @@ function buildHistoryCardHtml(item, isFav) {
             </div>
             <a href="/phim/${encodedSlug}" class="movie-card-body">
                 <h3 class="movie-title">${safeName}</h3>
+                ${progress.label ? `<div class="history-progress-meta">${escapeHTML(progress.label)}</div>` : ''}
             </a>
         </article>
     `;
@@ -260,6 +269,9 @@ async function fetchProfileData() {
         return;
     }
 
+    renderSkeletonGrid('favoritesGrid', 6);
+    renderSkeletonGrid('historyGrid', 6);
+
     const { db, collection, getDocs, doc, deleteDoc, query, orderBy, limit } = await loadFirebase();
 
     const mainAvatar = document.getElementById('mainProfileAvatar');
@@ -296,7 +308,7 @@ async function fetchProfileData() {
     } catch (error) {
         console.error('Lỗi tải phim yêu thích:', error);
         if (favoritesGrid) {
-            favoritesGrid.innerHTML = '<div class="empty-state">Lỗi khi tải danh sách yêu thích.</div>';
+            renderErrorState('favoritesGrid', 'Không thể tải danh sách yêu thích lúc này.', fetchProfileData);
         }
     }
 
@@ -377,13 +389,25 @@ async function fetchProfileData() {
     } catch (error) {
         console.error('Lỗi tải lịch sử:', error);
         if (historyGrid) {
-            historyGrid.innerHTML = '<div class="empty-state">Lỗi khi tải lịch sử xem.</div>';
+            renderErrorState('historyGrid', 'Không thể tải lịch sử xem lúc này.', fetchProfileData);
         }
     }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     renderLocalProfile();
+    const lowFxToggle = document.getElementById('profileLowFxToggle');
+    if (lowFxToggle) {
+        const syncLowFxSwitch = () => {
+            const enabled = Boolean(window.__ffLowFx?.isEnabled());
+            lowFxToggle.setAttribute('aria-checked', enabled ? 'true' : 'false');
+        };
+        syncLowFxSwitch();
+        lowFxToggle.addEventListener('click', () => {
+            window.__ffLowFx?.toggle();
+        });
+        window.addEventListener('low-fx-changed', syncLowFxSwitch);
+    }
     window.addEventListener('auth-changed', () => {
         fetchProfileData();
     });

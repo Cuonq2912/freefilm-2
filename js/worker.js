@@ -1,4 +1,4 @@
-import { getHeroBackdropUrl } from './hero-select.js';
+import { getHeroBackdropMeta } from './hero-select.js';
 
 const SITE_ORIGIN = 'https://freefilm.pp.ua';
 const API_BASE = 'https://phimapi.com';
@@ -738,7 +738,13 @@ async function handleMovieRoute(request, env, rawSlug, ctx) {
         .on('img#movieDetailThumb', {
             element(el) {
                 if (resolvedPoster) {
-                    el.setAttribute('src', isPhimImgUrl(resolvedPoster) ? resolvedPoster : `https://wsrv.nl/?url=${encodeURIComponent(resolvedPoster)}&w=320&h=480&fit=cover&output=webp&q=80`);
+                    const useDirect = isPhimImgUrl(resolvedPoster);
+                    const encodedPoster = encodeURIComponent(resolvedPoster);
+                    el.setAttribute('src', useDirect ? resolvedPoster : `https://wsrv.nl/?url=${encodedPoster}&w=320&h=480&fit=cover&output=webp&q=80`);
+                    if (!useDirect) {
+                        el.setAttribute('srcset', `https://wsrv.nl/?url=${encodedPoster}&w=200&h=300&fit=cover&output=webp&q=78 200w, https://wsrv.nl/?url=${encodedPoster}&w=400&h=600&fit=cover&output=webp&q=80 400w, https://wsrv.nl/?url=${encodedPoster}&w=600&h=900&fit=cover&output=webp&q=82 600w`);
+                        el.setAttribute('sizes', '(max-width: 768px) 180px, 250px');
+                    }
                     el.setAttribute('data-orig-src', resolvedPoster);
                 }
                 el.setAttribute('alt', movie.name);
@@ -834,7 +840,7 @@ async function handleIndexRoute(request, env, options, ctx) {
         fetchEdgeCachedList(ssrApiPath)
     ]);
     const ssrListJson = ssrListData ? serializeJsonLd(ssrListData) : '';
-    const heroBackdropUrl = preloadHero && ssrListData ? getHeroBackdropUrl(ssrListData.payload) : '';
+    const heroMeta = preloadHero && ssrListData ? getHeroBackdropMeta(ssrListData.payload) : { url: '', srcset: '' };
 
     const breadcrumbItems = [
         {
@@ -910,8 +916,9 @@ async function handleIndexRoute(request, env, options, ctx) {
                 if (ssrListJson) {
                     el.append(`<script id="ssr-list-data" type="application/json">${ssrListJson}</script>`, { html: true });
                 }
-                if (heroBackdropUrl) {
-                    el.append(`<link rel="preload" as="image" href="${escapeXml(heroBackdropUrl)}" fetchpriority="high">`, { html: true });
+                if (heroMeta.url) {
+                    const srcsetAttr = heroMeta.srcset ? ` imagesrcset="${escapeXml(heroMeta.srcset)}" imagesizes="(max-width: 768px) 100vw, (max-width: 1200px) 92vw, 1280px"` : '';
+                    el.append(`<link rel="preload" as="image" href="${escapeXml(heroMeta.url)}"${srcsetAttr} fetchpriority="high">`, { html: true });
                 }
             }
         })

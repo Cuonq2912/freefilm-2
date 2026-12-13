@@ -96,6 +96,9 @@ const btnStartWatch = document.getElementById('btnStartWatch');
 const btnStartWatchLabel = document.getElementById('btnStartWatchLabel');
 const btnCollapsePlayer = document.getElementById('btnCollapsePlayer');
 const playerStage = document.getElementById('playerStage');
+const playerShortcutHud = document.getElementById('playerShortcutHud');
+const btnShortcutsHelp = document.getElementById('btnShortcutsHelp');
+const playerShortcutsSheet = document.getElementById('playerShortcutsSheet');
 const epSearchInput = document.getElementById('epSearchInput');
 
 if (btnFav) {
@@ -244,6 +247,25 @@ function updateStartWatchCta() {
     }
 }
 
+let playerHudTimer = null;
+
+function showPlayerHud(text) {
+    if (!playerShortcutHud) return;
+    playerShortcutHud.textContent = text;
+    playerShortcutHud.classList.add('is-visible');
+    if (playerHudTimer) clearTimeout(playerHudTimer);
+    playerHudTimer = setTimeout(() => {
+        playerShortcutHud.classList.remove('is-visible');
+        playerHudTimer = null;
+    }, 900);
+}
+
+function setShortcutsSheetOpen(open) {
+    const next = Boolean(open);
+    if (playerShortcutsSheet) playerShortcutsSheet.classList.toggle('is-hidden', !next);
+    if (btnShortcutsHelp) btnShortcutsHelp.setAttribute('aria-expanded', next ? 'true' : 'false');
+}
+
 function openPlayerStageAndPlay(epIndex) {
     if (!currentEpList[epIndex]) return;
     isPlayerOpen = true;
@@ -252,10 +274,17 @@ function openPlayerStageAndPlay(epIndex) {
         playerStage.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     playVideo(epIndex, { autoplay: true });
+    requestAnimationFrame(() => {
+        const plyrEl = document.querySelector('.plyr');
+        if (plyrEl && typeof plyrEl.focus === 'function') {
+            plyrEl.focus({ preventScroll: true });
+        }
+    });
 }
 
 function collapsePlayerStage() {
     isPlayerOpen = false;
+    setShortcutsSheetOpen(false);
     playRequestToken++;
     if (player) {
         try { player.pause(); } catch { }
@@ -507,17 +536,101 @@ if (btnReportBroken) {
         }
     });
 }
+if (btnShortcutsHelp && playerShortcutsSheet) {
+    btnShortcutsHelp.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setShortcutsSheetOpen(playerShortcutsSheet.classList.contains('is-hidden'));
+    });
+    document.addEventListener('click', (e) => {
+        if (playerShortcutsSheet.classList.contains('is-hidden')) return;
+        if (!playerShortcutsSheet.contains(e.target) && !btnShortcutsHelp.contains(e.target)) {
+            setShortcutsSheetOpen(false);
+        }
+    });
+}
 
 document.addEventListener('keydown', (e) => {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
-    if (!isPlayerOpen) return;
-    if (e.shiftKey && e.key.toLowerCase() === 'n' && currentEpIndex < currentEpList.length - 1) {
+    if (!isPlayerOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.key === 'Escape') {
+        if (playerShortcutsSheet && !playerShortcutsSheet.classList.contains('is-hidden')) {
+            e.preventDefault();
+            setShortcutsSheetOpen(false);
+        }
+        return;
+    }
+    if (e.key === '?') {
+        if (playerShortcutsSheet) {
+            e.preventDefault();
+            setShortcutsSheetOpen(playerShortcutsSheet.classList.contains('is-hidden'));
+        }
+        return;
+    }
+
+    const lowerKey = e.key.toLowerCase();
+    if (e.shiftKey && lowerKey === 'n' && currentEpIndex < currentEpList.length - 1) {
         e.preventDefault();
         openPlayerStageAndPlay(currentEpIndex + 1);
-    } else if (e.shiftKey && e.key.toLowerCase() === 'p' && currentEpIndex > 0) {
+        showPlayerHud('Tập tiếp theo');
+        return;
+    }
+    if (e.shiftKey && lowerKey === 'p' && currentEpIndex > 0) {
         e.preventDefault();
         openPlayerStageAndPlay(currentEpIndex - 1);
+        showPlayerHud('Tập trước');
+        return;
+    }
+
+    if (!player) return;
+    const isSpace = e.code === 'Space' || e.key === ' ';
+    if (isSpace && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') && !e.target?.closest?.('.plyr')) {
+        return;
+    }
+
+    if (isSpace || lowerKey === 'k') {
+        e.preventDefault();
+        const willPlay = Boolean(player.paused);
+        player.togglePlay();
+        showPlayerHud(willPlay ? 'Phát' : 'Tạm dừng');
+    } else if (e.key === 'ArrowLeft' || lowerKey === 'j') {
+        e.preventDefault();
+        player.rewind(10);
+        showPlayerHud('-10s');
+    } else if (e.key === 'ArrowRight' || lowerKey === 'l') {
+        e.preventDefault();
+        player.forward(10);
+        showPlayerHud('+10s');
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const nextVol = Math.min(1, Math.round(((Number(player.volume) || 0) + 0.1) * 10) / 10);
+        player.volume = nextVol;
+        if (player.muted && nextVol > 0) player.muted = false;
+        showPlayerHud(`Âm lượng ${Math.round(nextVol * 100)}%`);
+    } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const nextVol = Math.max(0, Math.round(((Number(player.volume) || 0) - 0.1) * 10) / 10);
+        player.volume = nextVol;
+        showPlayerHud(`Âm lượng ${Math.round(nextVol * 100)}%`);
+    } else if (lowerKey === 'm') {
+        e.preventDefault();
+        const nextMuted = !player.muted;
+        player.muted = nextMuted;
+        showPlayerHud(nextMuted ? 'Tắt tiếng' : `Âm lượng ${Math.round((Number(player.volume) || 0) * 100)}%`);
+    } else if (lowerKey === 'f') {
+        e.preventDefault();
+        const willFullscreen = !player.fullscreen?.active;
+        player.fullscreen?.toggle?.();
+        showPlayerHud(willFullscreen ? 'Toàn màn hình' : 'Thu nhỏ');
+    } else if (!e.shiftKey && e.key >= '0' && e.key <= '9') {
+        const dur = Number(player.duration) || 0;
+        if (dur > 0) {
+            e.preventDefault();
+            const pct = Number(e.key) * 10;
+            player.currentTime = (dur * pct) / 100;
+            showPlayerHud(`Nhảy tới ${pct}%`);
+        }
     }
 });
 
@@ -783,7 +896,7 @@ function createPlyrInstance(videoElement, qualityOptions = [0]) {
         controls: playerControls,
         settings: hasQualityChoices ? ['quality', 'speed'] : ['speed'],
         seekTime: 10,
-        keyboard: { focused: true, global: true },
+        keyboard: { focused: false, global: false },
         fullscreen: { iosNative: true },
         i18n: {
             speed: 'Tốc độ',
@@ -1510,7 +1623,11 @@ async function fetchRelatedMovies(target) {
         renderMoviesGrid(related, 'relatedMoviesGrid');
     } catch (e) {
         console.error('Lỗi tải phim gợi ý:', e);
-        if (relGrid) relGrid.innerHTML = '<p class="muted-note">Tạm thời không tải được gợi ý.</p>';
+        if (relGrid) {
+            relGrid.innerHTML = '<div class="error-state" role="alert"><div class="error-state-text">Tạm thời không tải được phim gợi ý.</div><button type="button" class="error-state-btn">Thử lại</button></div>';
+            const retryBtn = relGrid.querySelector('.error-state-btn');
+            if (retryBtn) retryBtn.addEventListener('click', () => fetchRelatedMovies(target));
+        }
     }
 }
 
@@ -1572,10 +1689,18 @@ async function fetchDetail() {
             const rawPoster = movie.poster_url || movie.thumb_url || '';
             const origPosterUrl = resolveThumbUrl(rawPoster, imgDomain);
             const detailThumb = buildProxiedThumbUrl(rawPoster, imgDomain);
+            const detailSrcset = buildPosterSrcset(rawPoster, imgDomain);
             const detailThumbEl = document.getElementById('movieDetailThumb');
             if (detailThumbEl) {
                 if (origPosterUrl) detailThumbEl.dataset.origSrc = origPosterUrl;
                 detailThumbEl.src = detailThumb || origPosterUrl || '/assets/logos/og-image.webp';
+                if (detailSrcset) {
+                    detailThumbEl.srcset = detailSrcset;
+                    detailThumbEl.sizes = '(max-width: 768px) 180px, 250px';
+                } else {
+                    detailThumbEl.removeAttribute('srcset');
+                    detailThumbEl.removeAttribute('sizes');
+                }
                 detailThumbEl.alt = movie.name;
                 bindFallbackImages(detailThumbEl.parentElement);
             }
