@@ -738,7 +738,6 @@ let heroInterval = null;
 let heroObserver = null;
 let heroVisibilityHandler = null;
 let heroTransitionTimeout = null;
-let heroDotCleanup = null;
 let heroWarmCleanup = null;
 let heroRenderToken = 0;
 
@@ -751,10 +750,6 @@ export function destroyHero() {
     if (heroTransitionTimeout) {
         clearTimeout(heroTransitionTimeout);
         heroTransitionTimeout = null;
-    }
-    if (heroDotCleanup) {
-        heroDotCleanup();
-        heroDotCleanup = null;
     }
     if (heroWarmCleanup) {
         heroWarmCleanup();
@@ -777,57 +772,6 @@ export function destroyHero() {
         heroGrid.onfocusout = null;
         heroGrid.innerHTML = '';
     }
-}
-
-function deferHeroDotImages(container, leadImage, activeToken) {
-    let fallbackTimer = 0;
-    let idleId = 0;
-    let idleIsRic = false;
-    const loadImages = () => {
-        if (activeToken !== heroRenderToken || !container.isConnected) return;
-        container.querySelectorAll('img[data-dot-src]').forEach(img => {
-            img.src = img.dataset.dotSrc;
-            delete img.dataset.dotSrc;
-        });
-    };
-    const whenIdle = () => {
-        if (activeToken !== heroRenderToken) return;
-        if ('requestIdleCallback' in window) {
-            idleIsRic = true;
-            idleId = window.requestIdleCallback(loadImages, { timeout: 2500 });
-        } else {
-            idleIsRic = false;
-            idleId = setTimeout(loadImages, 1500);
-        }
-    };
-    const cancel = () => {
-        clearTimeout(fallbackTimer);
-        if (idleId) {
-            if (idleIsRic && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
-            else clearTimeout(idleId);
-            idleId = 0;
-        }
-        if (leadImage) {
-            leadImage.removeEventListener('load', done);
-            leadImage.removeEventListener('error', done);
-        }
-    };
-    const done = () => {
-        clearTimeout(fallbackTimer);
-        if (leadImage) {
-            leadImage.removeEventListener('load', done);
-            leadImage.removeEventListener('error', done);
-        }
-        whenIdle();
-    };
-    heroDotCleanup = cancel;
-    if (!leadImage || leadImage.complete) {
-        whenIdle();
-        return;
-    }
-    leadImage.addEventListener('load', done);
-    leadImage.addEventListener('error', done);
-    fallbackTimer = setTimeout(done, 5000);
 }
 
 function preloadHeroBackdrop(url) {
@@ -876,18 +820,6 @@ export function renderHero(movies, containerId) {
     sliderContainer.className = 'hero-slider';
     const controlsWrap = document.createElement('div');
     controlsWrap.className = 'hero-dots';
-    const spotlightRail = document.createElement('aside');
-    spotlightRail.className = 'hero-spotlight-rail';
-    spotlightRail.setAttribute('aria-label', 'Danh sách phim nổi bật');
-    const railHeader = document.createElement('div');
-    railHeader.className = 'hero-rail-header';
-    const railHeading = document.createElement('span');
-    railHeading.className = 'hero-rail-heading';
-    railHeading.textContent = 'Đang chiếu nổi bật';
-    railHeader.appendChild(railHeading);
-    spotlightRail.appendChild(railHeader);
-    const railItemsWrap = document.createElement('div');
-    railItemsWrap.className = 'hero-rail-list';
 
     top5.forEach((movie, index) => {
         const rawScore = parseFloat(movie.tmdb?.vote_average || 0);
@@ -916,13 +848,9 @@ export function renderHero(movies, containerId) {
         card.className = `hero-slide ${index === 0 ? 'active' : ''}`;
         const safeThumb = escapeHTML(movie.full_thumb || '/assets/logos/og-image.webp');
         const safeBackdrop = escapeHTML(movie.backdrop_url || movie.full_thumb || '/assets/logos/og-image.webp');
-        const origPosterAttr = movie.raw_poster ? ` data-orig-src="${escapeHTML(movie.raw_poster)}"` : '';
         const origBackdropAttr = movie.raw_backdrop ? ` data-orig-src="${escapeHTML(movie.raw_backdrop)}"` : '';
         const backdropSrcsetAttr = movie.backdrop_srcset
-            ? ` srcset="${escapeHTML(movie.backdrop_srcset)}" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 96vw, 1020px"`
-            : '';
-        const posterSrcsetAttr = movie.thumb_srcset
-            ? ` srcset="${escapeHTML(movie.thumb_srcset)}" sizes="(max-width: 767px) 96px, 180px"`
+            ? ` srcset="${escapeHTML(movie.backdrop_srcset)}" sizes="100vw"`
             : '';
         const safeSlugAttr = escapeHTML(movie.slug);
         const encodedSlug = encodeURIComponent(movie.slug || '');
@@ -930,35 +858,37 @@ export function renderHero(movies, containerId) {
         const safeOrigin = escapeHTML(movie.origin_name || '');
         const isFirstSlide = index === 0;
 
-        const metaItems = [];
-        if (yearStr) metaItems.push(escapeHTML(String(yearStr)));
-        if (countryStr) metaItems.push(escapeHTML(countryStr));
-        if (timeStr) metaItems.push(escapeHTML(timeStr));
-        if (qualityStr) metaItems.push(escapeHTML(qualityStr));
+        const eyebrowParts = ['Nổi bật'];
+        if (categoryStr) eyebrowParts.push(escapeHTML(categoryStr));
+        if (epCurrent) eyebrowParts.push(escapeHTML(epCurrent));
+
+        const metaParts = [];
+        if (displayScore) {
+            metaParts.push(`<span class="hero-score"><img src="/assets/icons/star.svg" width="14" height="14" alt="" class="score-icon"> ${displayScore}</span>`);
+        }
+        if (yearStr) metaParts.push(`<span class="hero-meta-item">${escapeHTML(String(yearStr))}</span>`);
+        if (countryStr) metaParts.push(`<span class="hero-meta-item">${escapeHTML(countryStr)}</span>`);
+        if (timeStr) metaParts.push(`<span class="hero-meta-item">${escapeHTML(timeStr)}</span>`);
+        if (qualityStr) metaParts.push(`<span class="hero-meta-item">${escapeHTML(qualityStr)}</span>`);
+        const metaHtml = metaParts.join('<span class="hero-meta-sep" aria-hidden="true"></span>');
 
         card.innerHTML = `
             <div class="hero-bg-container">
                 <img class="hero-bg-image" src="${safeBackdrop}"${backdropSrcsetAttr}${origBackdropAttr} data-fallback="1" width="1280" height="720" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
                 <div class="hero-overlay"></div>
             </div>
+            <div class="hero-stars" aria-hidden="true"></div>
             <div class="hero-content">
-                <a href="/phim/${encodedSlug}" class="hero-poster" aria-label="Xem phim ${safeName}">
-                    <img class="hero-poster-img" src="${safeThumb}"${posterSrcsetAttr}${origPosterAttr} data-fallback="1" decoding="async" width="180" height="270" alt="${safeName}" ${isFirstSlide ? '' : 'loading="lazy"'}>
-                </a>
                 <div class="hero-details">
-                    <div class="hero-tag-row">
-                        <span class="hero-badge-hot"><img src="/assets/icons/local_fire_department.svg" width="14" height="14" alt="" class="btn-icon"> Nổi Bật</span>
-                        ${categoryStr ? `<span class="hero-badge-cat">${escapeHTML(categoryStr)}</span>` : ''}
-                        ${epCurrent ? `<span class="hero-badge-ep">${escapeHTML(epCurrent)}</span>` : ''}
+                    <div class="hero-eyebrow">
+                        <img src="/assets/icons/local_fire_department.svg" width="15" height="15" alt="" class="score-icon">
+                        <span>${eyebrowParts.join(' · ')}</span>
                     </div>
                     <h2 class="hero-title">
                         <a href="/phim/${encodedSlug}">${safeName}</a>
                     </h2>
                     ${safeOrigin ? `<p class="hero-origin-title" title="${safeOrigin}">${safeOrigin}</p>` : ''}
-                    <div class="hero-meta">
-                        ${displayScore ? `<span class="hero-score"><img src="/assets/icons/star.svg" width="14" height="14" alt="" class="score-icon"> ${displayScore}</span>` : ''}
-                        ${metaItems.length ? `<span class="hero-meta-line">${metaItems.join(' · ')}</span>` : ''}
-                    </div>
+                    ${metaHtml ? `<div class="hero-meta">${metaHtml}</div>` : ''}
                     ${cleanDesc ? `<p class="hero-desc">${escapeHTML(cleanDesc)}</p>` : ''}
                     <div class="hero-actions">
                         <a href="/phim/${encodedSlug}" class="btn-play hero-play-btn">
@@ -975,16 +905,7 @@ export function renderHero(movies, containerId) {
         const dot = document.createElement('button');
         dot.type = 'button';
         dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
-        const dotImg = document.createElement('img');
-        dotImg.dataset.dotSrc = movie.full_thumb || '/assets/logos/og-image.webp';
-        dotImg.fetchPriority = 'low';
-        if (movie.raw_poster) dotImg.dataset.origSrc = movie.raw_poster;
-        dotImg.dataset.fallback = '1';
-        dotImg.alt = '';
-        dotImg.width = 34;
-        dotImg.height = 34;
-        dotImg.decoding = 'async';
-        dot.appendChild(dotImg);
+        dot.innerHTML = '<span class="hero-dot-bar" aria-hidden="true"></span>';
         dot.title = movie.name || '';
         dot.setAttribute('aria-label', `Chuyển tới phim ${movie.name || ''}`);
         dot.setAttribute('aria-current', index === 0 ? 'true' : 'false');
@@ -993,37 +914,7 @@ export function renderHero(movies, containerId) {
             goToSlide(index);
         });
         controlsWrap.appendChild(dot);
-
-        const railItem = document.createElement('button');
-        railItem.type = 'button';
-        railItem.className = `hero-rail-item${index === 0 ? ' active' : ''}`;
-        railItem.setAttribute('aria-current', index === 0 ? 'true' : 'false');
-        const railMetaParts = [];
-        if (yearStr) railMetaParts.push(String(yearStr));
-        if (epCurrent) railMetaParts.push(/hoàn\s*tất/i.test(epCurrent) ? 'Hoàn tất' : epCurrent);
-        else if (qualityStr) railMetaParts.push(qualityStr);
-        const railThumbImg = document.createElement('img');
-        railThumbImg.className = 'hero-rail-thumb';
-        railThumbImg.dataset.dotSrc = movie.full_thumb || '/assets/logos/og-image.webp';
-        railThumbImg.fetchPriority = 'low';
-        if (movie.raw_poster) railThumbImg.dataset.origSrc = movie.raw_poster;
-        railThumbImg.dataset.fallback = '1';
-        railThumbImg.alt = '';
-        railThumbImg.width = 44;
-        railThumbImg.height = 62;
-        railThumbImg.decoding = 'async';
-        const railInfo = document.createElement('span');
-        railInfo.className = 'hero-rail-info';
-        railInfo.innerHTML = `<span class="hero-rail-title">${safeName}</span><span class="hero-rail-meta">${escapeHTML(railMetaParts.join(' · '))}${displayScore ? `<span class="hero-rail-score"><img src="/assets/icons/star.svg" width="11" height="11" alt="" class="score-icon">${displayScore}</span>` : ''}</span>`;
-        railItem.append(railThumbImg, railInfo);
-        railItem.addEventListener('click', (e) => {
-            e.stopPropagation();
-            goToSlide(index);
-        });
-        railItemsWrap.appendChild(railItem);
     });
-
-    spotlightRail.appendChild(railItemsWrap);
 
     const reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     let userPaused = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
@@ -1034,19 +925,13 @@ export function renderHero(movies, containerId) {
     const pauseBtn = document.createElement('button');
     pauseBtn.type = 'button';
     pauseBtn.className = 'hero-pause-btn';
-    const railPauseBtn = document.createElement('button');
-    railPauseBtn.type = 'button';
-    railPauseBtn.className = 'hero-pause-btn hero-rail-pause';
-    const pauseButtons = [pauseBtn, railPauseBtn];
     const syncPauseBtn = () => {
         const label = userPaused ? 'Tiếp tục chuyển slide tự động' : 'Tạm dừng chuyển slide tự động';
         const iconHtml = userPaused
-            ? '<img src="/assets/icons/play_arrow.svg" width="18" height="18" alt="" class="btn-icon">'
-            : '<img src="/assets/icons/pause.svg" width="18" height="18" alt="" class="btn-icon">';
-        pauseButtons.forEach(btn => {
-            btn.setAttribute('aria-label', label);
-            btn.innerHTML = iconHtml;
-        });
+            ? '<img src="/assets/icons/play_arrow.svg" width="16" height="16" alt="" class="btn-icon">'
+            : '<img src="/assets/icons/pause.svg" width="16" height="16" alt="" class="btn-icon">';
+        pauseBtn.setAttribute('aria-label', label);
+        pauseBtn.innerHTML = iconHtml;
     };
     syncPauseBtn();
     const toggleUserPause = (e) => {
@@ -1056,9 +941,7 @@ export function renderHero(movies, containerId) {
         resetInterval();
     };
     pauseBtn.addEventListener('click', toggleUserPause);
-    railPauseBtn.addEventListener('click', toggleUserPause);
     controlsWrap.appendChild(pauseBtn);
-    railHeader.appendChild(railPauseBtn);
 
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
@@ -1085,13 +968,10 @@ export function renderHero(movies, containerId) {
     stageWrap.appendChild(prevBtn);
     stageWrap.appendChild(nextBtn);
     heroGrid.appendChild(stageWrap);
-    heroGrid.appendChild(spotlightRail);
-    deferHeroDotImages(heroGrid, sliderContainer.querySelector('.hero-slide .hero-bg-image'), activeToken);
     bindFallbackImages(heroGrid);
 
     const slides = sliderContainer.querySelectorAll('.hero-slide');
     const dots = controlsWrap.querySelectorAll('.hero-dot');
-    const railItems = railItemsWrap.querySelectorAll('.hero-rail-item');
 
     function goToSlide(index) {
         if (index === currentIndex || !slides[index]) return;
@@ -1120,14 +1000,6 @@ export function renderHero(movies, containerId) {
         if (dots[index]) {
             dots[index].classList.add('active');
             dots[index].setAttribute('aria-current', 'true');
-        }
-        if (railItems[prevIndex]) {
-            railItems[prevIndex].classList.remove('active');
-            railItems[prevIndex].setAttribute('aria-current', 'false');
-        }
-        if (railItems[index]) {
-            railItems[index].classList.add('active');
-            railItems[index].setAttribute('aria-current', 'true');
         }
 
         currentIndex = index;

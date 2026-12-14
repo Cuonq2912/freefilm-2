@@ -950,7 +950,7 @@ async function handleIndexRoute(request, env, options, ctx) {
                     el.append(`<script id="ssr-list-data" type="application/json">${ssrListJson}</script>`, { html: true });
                 }
                 if (heroMeta.url) {
-                    const srcsetAttr = heroMeta.srcset ? ` imagesrcset="${escapeXml(heroMeta.srcset)}" imagesizes="(max-width: 768px) 100vw, (max-width: 1200px) 92vw, 1280px"` : '';
+                    const srcsetAttr = heroMeta.srcset ? ` imagesrcset="${escapeXml(heroMeta.srcset)}" imagesizes="100vw"` : '';
                     el.append(`<link rel="preload" as="image" href="${escapeXml(heroMeta.url)}"${srcsetAttr} fetchpriority="high">`, { html: true });
                 }
             }
