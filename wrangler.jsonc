@@ -33,7 +33,9 @@
       "/contact",
       "/contact.html",
       "/disclaimer",
-      "/disclaimer.html"
+      "/disclaimer.html",
+      "/404",
+      "/404.html"
     ]
   },
   "compatibility_flags": [

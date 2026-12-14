@@ -14,6 +14,7 @@ const PRECACHE_URLS = [
     '/js/auth.js',
     '/js/firebase-config.js',
     '/js/hero-select.js',
+    '/js/not-found.js',
     '/js/watch.js',
     '/js/profile.js',
     '/assets/logos/logo.webp',
@@ -29,7 +30,7 @@ const PRECACHE_URLS = [
     '/assets/icons/login.svg'
 ];
 
-const NO_CACHE_PAGES = ['/profile', '/tim-kiem', '/loc-phim'];
+const NO_CACHE_PAGES = ['/profile', '/tim-kiem', '/loc-phim', '/404'];
 const MAX_PAGE_ENTRIES = 20;
 
 const OFFLINE_HTML = '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040406"><title>Mất kết nối - FreeFilm</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#040406;color:#fff;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center}.box{max-width:400px;background:#120e12;padding:32px 24px;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.7)}h1{margin:0 0 10px;font-size:22px;color:#fccbe0}p{margin:0 0 22px;color:#c2b3bc;font-size:14px;line-height:1.6}.btn{display:inline-block;text-decoration:none;background:#fccbe0;color:#040406;border-radius:9999px;padding:11px 24px;font-size:14px;font-weight:800}</style></head><body><main class="box"><h1>Không có kết nối mạng</h1><p>Không thể tải trang lúc này. Kiểm tra lại Wi-Fi hoặc dữ liệu di động rồi thử lại nhé.</p><a href="" class="btn">Tải lại trang</a></main></body></html>';

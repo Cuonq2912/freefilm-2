@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#040406">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="Không tìm thấy trang hoặc bộ phim bạn yêu cầu trên FreeFilm.">
+    <title>404 - Không tìm thấy trang | FreeFilm</title>
+    <link rel="icon" type="image/webp" href="/assets/logos/icon.webp">
+    <link rel="apple-touch-icon" href="/assets/logos/icon.webp">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="preload" href="/assets/font/Nunito-Variable-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/font/Nunito-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/css/critical.css">
+    <link rel="preload" href="/css/style.css" as="style">
+    <link rel="stylesheet" href="/css/style.css" media="print" id="deferredStylesheet">
+    <noscript><link rel="stylesheet" href="/css/style.css"></noscript>
+    <link rel="modulepreload" href="/js/not-found.js">
+    <link rel="modulepreload" href="/js/ui.js">
+    <link rel="modulepreload" href="/js/api.js">
+    <link rel="modulepreload" href="/js/constants.js">
+    <link rel="modulepreload" href="/js/auth.js">
+    <link rel="modulepreload" href="/js/easter-eggs.js">
+    <script src="/js/components.js" defer></script>
+</head>
+
+<body>
+    <app-header></app-header>
+
+    <main id="mainContent" class="notfound-container" data-status="404">
+        <section class="notfound-stage" id="nfStage" aria-labelledby="nfTitle">
+            <div id="nfSignalOverlay" class="nf-signal-overlay" aria-hidden="true">
+                <div class="nf-signal-bars"></div>
+                <span class="nf-signal-text">MẤT TÍN HIỆU · ĐANG DÒ SÓNG VỆ TINH...</span>
+            </div>
+            <button type="button" id="nfCodeBadge" class="nf-badge">404 · PHÒNG CHIẾU TRỐNG</button>
+            <div class="nf-hero-code" aria-label="Mã lỗi 404">
+                <button type="button" id="nfDigitLeft" class="nf-digit" aria-label="Số 4 bên trái">4</button>
+                <div class="nf-cat-wrap">
+                    <div id="nfCatBubble" class="nf-cat-bubble" role="status" aria-live="polite"></div>
+                    <button type="button" id="nfCatBtn" class="nf-cat-btn" aria-label="Chú mèo đeo kính đen, bấm để tương tác">
+                        <img src="/assets/easter/cool-cat.webp" width="132" height="119" alt="Mèo đeo kính đen FreeFilm" class="nf-cat-img" fetchpriority="high" decoding="async">
+                    </button>
+                </div>
+                <button type="button" id="nfDigitRight" class="nf-digit" aria-label="Số 4 bên phải">4</button>
+            </div>
+            <h1 id="nfTitle" class="nf-title">Cuộn phim này không tồn tại trong rạp!</h1>
+            <p id="nfMessage" class="nf-desc">Trang hoặc bộ phim bạn đang tìm có thể đã bị xóa, đổi tên hoặc đi lạc sang vũ trụ khác.</p>
+            <div id="nfPathRow" class="nf-path-row is-hidden">
+                <span class="nf-path-label">Đường dẫn:</span>
+                <code id="nfPathBadge" class="nf-path-pill"></code>
+            </div>
+            <form id="nfSearchForm" class="nf-search-form" role="search" action="/tim-kiem" method="get">
+                <input type="search" id="nfSearchInput" name="search" class="nf-search-input" placeholder="Tìm phim khác thay thế..." autocomplete="off" aria-label="Tìm phim khác">
+                <button type="submit" class="btn-play nf-search-submit">
+                    <img src="/assets/icons/search.svg" width="18" height="18" alt="" class="btn-icon">
+                    <span>Tìm phim</span>
+                </button>
+            </form>
+            <div class="nf-actions">
+                <a href="/" class="btn-play nf-btn-primary">
+                    <img src="/assets/icons/home.svg" width="18" height="18" alt="" class="btn-icon">
+                    <span>Về trang chủ</span>
+                </a>
+                <button type="button" id="btnRandomMovie" class="btn-play nf-btn-secondary">
+                    <img src="/assets/icons/local_fire_department.svg" width="18" height="18" alt="" class="btn-icon">
+                    <span>Phim ngẫu nhiên</span>
+                </button>
+                <button type="button" id="btnGoBack" class="btn-play nf-btn-ghost">
+                    <img src="/assets/icons/keyboard_arrow_left.svg" width="18" height="18" alt="" class="btn-icon">
+                    <span>Quay lại</span>
+                </button>
+            </div>
+            <nav class="nf-quick-links" aria-label="Khám phá nhanh">
+                <a href="/danh-sach/phim-moi" class="quick-chip">Phim Mới</a>
+                <a href="/danh-sach/phim-bo" class="quick-chip">Phim Bộ</a>
+                <a href="/danh-sach/phim-le" class="quick-chip">Phim Lẻ</a>
+                <a href="/danh-sach/hoat-hinh" class="quick-chip">Hoạt Hình</a>
+                <a href="/the-loai/hanh-dong" class="quick-chip">Hành Động</a>
+                <a href="/the-loai/tinh-cam" class="quick-chip">Tình Cảm</a>
+            </nav>
+            <div class="nf-egg-bar">
+                <button type="button" id="btnToggleMiniGame" class="nf-egg-trigger" aria-expanded="false" aria-controls="nfGamePanel">
+                    <span>Chán quá? Chơi bắt mèo săn vé</span>
+                </button>
+                <span id="nfPetCounter" class="nf-pet-counter is-hidden" aria-live="polite"></span>
+            </div>
+            <div id="nfGamePanel" class="nf-game-panel is-hidden" role="region" aria-label="Trò chơi bắt mèo 404">
+                <div class="nf-game-hud">
+                    <span id="nfGameScore">Điểm: 0</span>
+                    <span id="nfGameBest">Kỷ lục: 0</span>
+                    <span id="nfGameTime">15s</span>
+                    <button type="button" id="btnCloseMiniGame" class="nf-game-close" aria-label="Đóng trò chơi">
+                        <img src="/assets/icons/close.svg" width="16" height="16" alt="" class="btn-icon">
+                    </button>
+                </div>
+                <div class="nf-game-progress" aria-hidden="true">
+                    <div id="nfGameProgressFill" class="nf-game-progress-fill"></div>
+                </div>
+                <div id="nfGameArena" class="nf-game-arena">
+                    <div id="nfGameOverlay" class="nf-game-overlay">
+                        <p id="nfGameMessage" class="nf-game-message">Bấm thật nhanh vào chú mèo đeo kính trong 15 giây!</p>
+                        <button type="button" id="btnStartMiniGame" class="btn-play nf-btn-primary">Bắt đầu chơi</button>
+                    </div>
+                    <button type="button" id="nfGameTarget" class="nf-game-target is-hidden" aria-label="Bắt chú mèo">
+                        <img src="/assets/easter/cool-cat.webp" width="68" height="61" alt="" decoding="async">
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="nfSuggestSection" class="nf-suggest-section is-hidden" aria-label="Phim gợi ý thay thế">
+            <div class="section-header flex-between">
+                <h2><img src="/assets/icons/local_fire_department.svg" width="22" height="22" alt="" class="section-title-icon"> Có thể bạn muốn xem</h2>
+                <a href="/danh-sach/phim-moi" class="section-more-link">Xem tất cả <img src="/assets/icons/keyboard_arrow_right.svg" width="16" height="16" alt="" class="btn-icon"></a>
+            </div>
+            <div id="nfSuggestGrid" class="movies-grid"></div>
+        </section>
+    </main>
+
+    <app-footer></app-footer>
+
+    <script type="module" src="/js/auth.js"></script>
+    <script type="module" src="/js/not-found.js"></script>
+</body>
+
+</html>

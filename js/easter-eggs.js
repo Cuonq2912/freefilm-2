@@ -59,7 +59,7 @@ function makeStreak(needed, onDone) {
     };
 }
 
-function showCatPopup(message) {
+export function showCatPopup(message) {
     document.querySelector('.egg-popup')?.remove();
     clearTimeout(popupTimer);
     const popup = document.createElement('div');
@@ -128,7 +128,7 @@ function makeRainHeart() {
     return heart;
 }
 
-function runCat() {
+export function runCat() {
     if (runActive) return;
     if (prefersReducedMotion.matches) {
         showCatPopup('Cuộn gì mà cuộn lắm vậy 😼');
@@ -160,7 +160,7 @@ function runCat() {
     document.body.appendChild(cat);
 }
 
-function rainCats() {
+export function rainCats() {
     if (rainActive) return;
     if (prefersReducedMotion.matches) {
         showCatPopup('Deal with it 😎');
@@ -169,7 +169,7 @@ function rainCats() {
     startRain(makeRainCat);
 }
 
-function rainHearts() {
+export function rainHearts() {
     if (rainActive) return;
     if (prefersReducedMotion.matches) {
         showCatPopup('PhanDuc ♥ ThaoNgoc');
@@ -251,6 +251,8 @@ export function initFooterEggs(footer) {
 
 const KEYWORD_ACTIONS = {
     meo: () => showCatPopup('Meow~ 🐱'),
+    bongngo: () => showCatPopup('Bỏng ngô nóng hổi ra lò đây 🍿'),
+    cinema: () => showCatPopup('Đèn tắt rồi, im lặng xem phim nha 🎬'),
     thaongoc: rainHearts,
     phanduc: rainHearts,
     iloveyou: rainHearts

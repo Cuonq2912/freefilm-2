@@ -537,7 +537,16 @@ async function handleApiProxy(request, url, ctx) {
 
 async function renderErrorPage(request, env, statusCode, titleText, message, extraHeaders = {}) {
     try {
-        const assetRes = await env.ASSETS.fetch(new Request(new URL('/watch.html', request.url), { method: 'GET' }));
+        const assetRes = await env.ASSETS.fetch(new Request(new URL('/404.html', request.url), { method: 'GET' }));
+        const codeStr = String(statusCode || 404).padStart(3, '0');
+        const leftDigit = codeStr[0] || '4';
+        const rightDigit = codeStr[2] || '4';
+        const badgeLabel = statusCode === 404
+            ? '404 · PHÒNG CHIẾU TRỐNG'
+            : `${codeStr} · LỖI HỆ THỐNG`;
+        const descText = statusCode === 404
+            ? 'Hãy thử tìm kiếm tên phim khác, bấm nút Phim ngẫu nhiên hoặc chọc chú mèo đeo kính bên trên nhé.'
+            : message;
         let hasRobotsMeta = false;
         const rewritten = new HTMLRewriter()
             .on('title', {
@@ -552,8 +561,32 @@ async function renderErrorPage(request, env, statusCode, titleText, message, ext
             .on('meta[name="description"]', {
                 element(el) { el.setAttribute('content', message); }
             })
-            .on('h1#movieTitle', {
+            .on('main#mainContent', {
+                element(el) { el.setAttribute('data-status', String(statusCode || 404)); }
+            })
+            .on('#nfCodeBadge', {
+                element(el) { el.setInnerContent(badgeLabel); }
+            })
+            .on('.nf-hero-code', {
+                element(el) { el.setAttribute('aria-label', `Mã lỗi ${codeStr}`); }
+            })
+            .on('#nfDigitLeft', {
+                element(el) {
+                    el.setAttribute('aria-label', `Số ${leftDigit} bên trái`);
+                    el.setInnerContent(leftDigit);
+                }
+            })
+            .on('#nfDigitRight', {
+                element(el) {
+                    el.setAttribute('aria-label', `Số ${rightDigit} bên phải`);
+                    el.setInnerContent(rightDigit);
+                }
+            })
+            .on('#nfTitle', {
                 element(el) { el.setInnerContent(message); }
+            })
+            .on('#nfMessage', {
+                element(el) { el.setInnerContent(descText); }
             })
             .on('head', {
                 element(el) {
@@ -574,7 +607,7 @@ async function renderErrorPage(request, env, statusCode, titleText, message, ext
         });
     } catch {
         return withSecurityHeaders(new Response(
-            `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeXml(titleText)}</title></head><body style="background:#0b0b0f;color:#f5f5f7;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;"><div><h1>${escapeXml(titleText)}</h1><p>${escapeXml(message)}</p><p><a href="/" style="color:#fff;">Về trang chủ</a></p></div></body></html>`,
+            `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeXml(titleText)}</title></head><body style="background:#040406;color:#ffffff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;"><div><h1>${escapeXml(titleText)}</h1><p style="color:#c2b3bc;">${escapeXml(message)}</p><p><a href="/" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#fccbe0;color:#040406;font-weight:700;text-decoration:none;">Về trang chủ</a></p></div></body></html>`,
             {
                 status: statusCode,
                 headers: {
@@ -657,7 +690,7 @@ async function handleMovieRoute(request, env, rawSlug, ctx) {
                 }
             }
         });
-        if (apiRes.status === 404) {
+        if (apiRes.status === 404 || apiRes.status === 400) {
             upstreamNotFound = true;
         } else if (apiRes.ok) {
             const json = await apiRes.json();
@@ -1117,6 +1150,10 @@ async function routeRequest(request, env, ctx) {
         }
         const assetRes = await env.ASSETS.fetch(new Request(new URL('/profile.html', request.url), { method: 'GET' }));
         return withSecurityHeaders(assetRes, { 'Cache-Control': 'no-store' });
+    }
+
+    if (pathname === '/404' || pathname === '/404/' || pathname === '/404.html') {
+        return renderNotFoundPage(request, env);
     }
 
     if (pathname === '/watch.html' || pathname === '/watch') {

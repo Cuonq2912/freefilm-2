@@ -106,28 +106,27 @@ if (btnFav) {
     btnFav.dataset.slug = slug;
 }
 
-function showNotFoundCat() {
-    const titleEl = document.getElementById('movieTitle');
-    if (!titleEl || document.getElementById('notFoundCat')) return;
-    const img = new Image();
-    img.id = 'notFoundCat';
-    img.className = 'egg-cat-img';
-    img.src = EASTER_CAT_SRC;
-    img.alt = '';
-    img.width = 140;
-    img.height = 126;
-    titleEl.before(img);
+async function renderWatchNotFound(message = 'Phim không tồn tại hoặc đã bị xóa.') {
+    setRobotsMeta('noindex, nofollow');
+    document.title = '404 - Không tìm thấy phim | FreeFilm';
+    const backdropEl = document.getElementById('watchBackdrop');
+    if (backdropEl) backdropEl.classList.add('is-hidden');
+    const mainEl = document.getElementById('mainContent');
+    if (!mainEl) return;
+    try {
+        const { buildNotFoundStageHtml, initNotFoundPage } = await import('/js/not-found.js');
+        mainEl.className = 'notfound-container';
+        mainEl.dataset.status = '404';
+        mainEl.innerHTML = buildNotFoundStageHtml(message, 404);
+        initNotFoundPage({ embedded: true });
+    } catch {
+        mainEl.className = 'notfound-container';
+        mainEl.innerHTML = `<section class="notfound-stage"><img id="notFoundCat" class="nf-cat-img" src="${EASTER_CAT_SRC}" width="132" height="119" alt=""><h1 class="nf-title">${escapeHTML(message)}</h1><p class="nf-desc">Vui lòng quay lại trang chủ và chọn phim khác nhé!</p><div class="nf-actions"><a href="/" class="btn-play nf-btn-primary">Về trang chủ</a></div></section>`;
+    }
 }
 
 if (!slug) {
-    setRobotsMeta('noindex, nofollow');
-    showNotFoundCat();
-    const titleEl = document.getElementById('movieTitle');
-    const descEl = document.getElementById('movieDesc');
-    const serverSection = document.getElementById('serverSection');
-    if (titleEl) titleEl.textContent = 'Lỗi đường dẫn! Không tìm thấy phim.';
-    if (descEl) descEl.textContent = 'Vui lòng quay lại trang chủ và chọn phim khác nhé!';
-    if (serverSection) serverSection.style.display = 'none';
+    renderWatchNotFound('Lỗi đường dẫn! Không tìm thấy phim.');
 }
 
 const iframePlayer = document.getElementById('iframePlayer');
@@ -2010,19 +2009,14 @@ async function fetchDetail() {
                 }
             }, 200);
         } else {
-            setRobotsMeta('noindex, nofollow');
-            document.title = '404 - Không tìm thấy phim | FreeFilm';
-            showNotFoundCat();
-            const titleEl = document.getElementById('movieTitle');
-            const descEl = document.getElementById('movieDesc');
-            const serverSectionEl = document.getElementById('serverSection');
-            if (titleEl) titleEl.textContent = 'Phim không tồn tại hoặc đã bị xóa.';
-            if (descEl) descEl.textContent = 'Vui lòng quay lại trang chủ và chọn phim khác nhé!';
-            if (serverSectionEl) serverSectionEl.style.display = 'none';
-            if (btnStartWatch) btnStartWatch.classList.add('is-hidden');
+            await renderWatchNotFound('Phim không tồn tại hoặc đã bị xóa.');
         }
     } catch (error) {
         console.error(error);
+        if (error?.status === 404 || error?.status === 400) {
+            await renderWatchNotFound('Phim không tồn tại hoặc đã bị xóa.');
+            return;
+        }
         document.title = 'FreeFilm - Lỗi kết nối';
         const titleEl = document.getElementById('movieTitle');
         const descEl = document.getElementById('movieDesc');
@@ -2102,4 +2096,4 @@ window.addEventListener('auth-changed', () => {
     }
 });
 
-fetchDetail();
+if (slug) fetchDetail();

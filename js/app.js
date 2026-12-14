@@ -540,20 +540,29 @@ function renderActiveFilterChips() {
     }
 }
 
-function renderSpaNotFound(message = 'Trang không tồn tại hoặc đường dẫn không hợp lệ.') {
+async function renderSpaNotFound(message = 'Trang không tồn tại hoặc đường dẫn không hợp lệ.') {
     if (listAbortController) {
         listAbortController.abort();
         listAbortController = null;
     }
     hideHomeExtras();
+    document.getElementById('quickChipsWrap')?.classList.add('is-hidden');
+    document.querySelector('.movies-section .section-header')?.classList.add('is-hidden');
+    document.getElementById('activeFilterChips')?.classList.add('is-hidden');
     updateSeoMeta('notfound', '', 1, true);
     if (sectionTitle) sectionTitle.textContent = '404 - Không tìm thấy trang';
-    const movieGrid = document.getElementById('movieGrid');
-    if (movieGrid) {
-        movieGrid.innerHTML = `<div class="error-state"><div class="error-state-icon"><img src="${EASTER_CAT_SRC}" width="110" height="99" alt="" class="egg-cat-img"></div><div class="error-state-text">${escapeHTML(message)}</div><a href="/" class="error-state-btn">Về trang chủ</a></div>`;
-    }
     const paginationEl = document.getElementById('pagination');
     if (paginationEl) paginationEl.innerHTML = '';
+    const movieGrid = document.getElementById('movieGrid');
+    if (movieGrid) {
+        try {
+            const { buildNotFoundStageHtml, initNotFoundPage } = await import('/js/not-found.js');
+            movieGrid.innerHTML = `<div class="nf-spa-host">${buildNotFoundStageHtml(message, 404)}</div>`;
+            initNotFoundPage({ embedded: true, skipSuggest: false });
+        } catch {
+            movieGrid.innerHTML = `<div class="nf-spa-host"><div class="error-state"><div class="error-state-icon"><img src="${EASTER_CAT_SRC}" width="110" height="99" alt="" class="egg-cat-img"></div><div class="error-state-text">${escapeHTML(message)}</div><a href="/" class="error-state-btn">Về trang chủ</a></div></div>`;
+        }
+    }
     dismissInitialSkeleton();
 }
 
@@ -843,6 +852,8 @@ function initFilterModal() {
 
 function setMode(mode, query, title, isMultiFilter = false, page = 1) {
     const clampedPage = clampMinPage(page);
+    document.getElementById('quickChipsWrap')?.classList.remove('is-hidden');
+    document.querySelector('.movies-section .section-header')?.classList.remove('is-hidden');
     if (mode !== 'new' || clampedPage !== 1) {
         hideHomeExtras();
     }

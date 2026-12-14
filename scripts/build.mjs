@@ -5,8 +5,8 @@ import { minify as minifyHtml } from 'html-minifier-terser';
 
 const OUT_DIR = 'dist';
 
-const PAGES = ['index.html', 'watch.html', 'profile.html', 'contact.html', 'disclaimer.html'];
-const SCRIPTS = ['api', 'app', 'auth', 'components', 'constants', 'easter-eggs', 'firebase-config', 'hero-select', 'profile', 'ui', 'watch'];
+const PAGES = ['index.html', 'watch.html', 'profile.html', 'contact.html', 'disclaimer.html', '404.html'];
+const SCRIPTS = ['api', 'app', 'auth', 'components', 'constants', 'easter-eggs', 'firebase-config', 'hero-select', 'not-found', 'profile', 'ui', 'watch'];
 const STYLES = ['critical', 'style'];
 const COPY_FILES = ['manifest.webmanifest', 'robots.txt', '_headers', 'sw.js'];
 const COPY_DIRS = ['assets', 'ads'];
