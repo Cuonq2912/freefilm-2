@@ -104,9 +104,6 @@ await build({
     outfile: `${OUT_DIR}/sw.js`,
     minify: true,
     target: 'es2022',
-    define: {
-        __SW_CACHE_VERSION__: JSON.stringify(swVersion)
-    },
     logLevel: 'warning'
 });
 

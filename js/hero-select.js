@@ -27,7 +27,3 @@ export function getHeroBackdropMeta(listPayload) {
     const srcset = buildBackdropSrcset(backdropRaw, imgDomain);
     return { url, srcset };
 }
-
-export function getHeroBackdropUrl(listPayload) {
-    return getHeroBackdropMeta(listPayload).url;
-}

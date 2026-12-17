@@ -234,7 +234,7 @@ function resolveMovieImage(rawUrl, imgDomain = 'https://phimimg.com') {
     }
 }
 
-function buildMovieJsonLd(movie, slug, canonicalUrl, posterUrl, shortDesc) {
+function buildMovieJsonLd(movie, canonicalUrl, posterUrl, shortDesc) {
     const movieSchema = {
         '@context': 'https://schema.org',
         '@type': 'Movie',
@@ -784,7 +784,7 @@ async function handleMovieRoute(request, env, rawSlug, ctx) {
         ? (isPhimImgUrl(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
         : DEFAULT_OG_IMAGE;
 
-    const jsonLdString = serializeJsonLd(buildMovieJsonLd(movie, slug, canonicalUrl, resolvedPoster || ogImageUrl, shortDesc));
+    const jsonLdString = serializeJsonLd(buildMovieJsonLd(movie, canonicalUrl, resolvedPoster || ogImageUrl, shortDesc));
     const ssrMovieJson = rawMovieJson ? serializeJsonLd({ slug, payload: rawMovieJson }) : '';
 
     const rewritten = new HTMLRewriter()

@@ -182,12 +182,6 @@ function buildMovieSchemaPayload(movie, canonicalUrl, posterUrl, shortDesc, extr
 }
 
 async function fetchDetail() {
-    if (!slug) {
-        setRobotsMeta('noindex, nofollow');
-        const titleEl = document.getElementById('movieTitle');
-        if (titleEl) titleEl.textContent = 'Lỗi đường dẫn!';
-        return;
-    }
     const encodedSlug = encodeURIComponent(slug);
     const canonicalUrl = `${SITE_ORIGIN}/phim/${encodedSlug}`;
     try {
@@ -406,13 +400,12 @@ async function fetchDetail() {
                         const thumbFallback = resolveThumbUrl(movie.thumb_url, safeImgDomain);
                         const posterFallback = resolveThumbUrl(movie.poster_url, safeImgDomain);
                         if (thumbFallback) {
-                            const pUrl = resolveThumbUrl(movie.thumb_url, safeImgDomain);
                             const labelIdx = ++imgIndex;
                             const previewUrl = (proxyDown || isBlockedByImageProxy(thumbFallback))
                                 ? thumbFallback
                                 : `https://wsrv.nl/?url=${encodeURIComponent(thumbFallback)}&w=480&h=270&fit=cover&output=webp&q=80`;
                             cacheLandscapeImage(slug, previewUrl, thumbFallback);
-                            imagesHtml += `<button type="button" class="movie-image-btn" data-fullimg="${escapeHTML(encodeURI(thumbFallback))}" aria-label="Xem ảnh gốc cảnh phim ${labelIdx}"><img src="${escapeHTML(previewUrl || pUrl)}" data-orig-src="${escapeHTML(thumbFallback)}" data-fallback="1" class="movie-image-item" width="280" height="157" alt="Cảnh phim ${labelIdx}" loading="lazy" decoding="async"></button>`;
+                            imagesHtml += `<button type="button" class="movie-image-btn" data-fullimg="${escapeHTML(encodeURI(thumbFallback))}" aria-label="Xem ảnh gốc cảnh phim ${labelIdx}"><img src="${escapeHTML(previewUrl || thumbFallback)}" data-orig-src="${escapeHTML(thumbFallback)}" data-fallback="1" class="movie-image-item" width="280" height="157" alt="Cảnh phim ${labelIdx}" loading="lazy" decoding="async"></button>`;
                         }
                         if (posterFallback && posterFallback !== thumbFallback) {
                             const previewUrl = (proxyDown || isBlockedByImageProxy(posterFallback))

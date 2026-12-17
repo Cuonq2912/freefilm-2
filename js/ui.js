@@ -4,7 +4,6 @@ import {
     resolveThumbUrl,
     buildProxiedThumbUrl,
     STORAGE_LAST_WATCHED,
-    STORAGE_HISTORY_PREFIX,
     STORAGE_LOCAL_HISTORY_LIST,
     STORAGE_LOCAL_FAVS,
     STORAGE_FAVS_CACHE_PREFIX,
@@ -32,8 +31,6 @@ import {
 import { fetchApiJson } from './api.js';
 import { loadFirebase, trimCloudCollection } from './firebase-config.js';
 import { selectEditorialHeroMovies } from './hero-select.js';
-
-export { escapeHTML };
 
 const FAV_CACHE_TTL_MS = 30 * 60 * 1000;
 const TRENDING_SEARCHES = ['Hàn Quốc', 'Cổ Trang', 'Hành Động', 'Hoạt Hình', 'Việt Nam', 'Kinh Dị'];
@@ -102,7 +99,6 @@ export function syncFavoriteButtonsForSlug(slug, isFav, animate = false) {
             : '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="" class="btn-icon">';
     });
     document.querySelectorAll(`.btn-hero-fav[data-slug="${escapedSlug}"]`).forEach(btn => {
-        btn.dataset.isfav = isFav ? 'true' : 'false';
         btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
         btn.innerHTML = isFav
             ? '<img src="/assets/icons/heart_minus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Bỏ thích</span>'
@@ -110,7 +106,6 @@ export function syncFavoriteButtonsForSlug(slug, isFav, animate = false) {
     });
     const detailFavBtn = document.getElementById('btnFavorite');
     if (detailFavBtn && detailFavBtn.dataset.slug === slug) {
-        detailFavBtn.dataset.isFav = isFav ? 'true' : 'false';
         detailFavBtn.classList.toggle('is-fav', isFav);
         detailFavBtn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
         detailFavBtn.innerHTML = isFav
@@ -196,7 +191,6 @@ function syncAllFavoriteButtons() {
     });
     document.querySelectorAll('.btn-hero-fav[data-slug]').forEach(btn => {
         const isFav = hasFavorite(btn.dataset.slug);
-        btn.dataset.isfav = isFav ? 'true' : 'false';
         btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
         btn.innerHTML = isFav
             ? '<img src="/assets/icons/heart_minus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Bỏ thích</span>'
@@ -895,7 +889,7 @@ export function renderHero(movies, containerId) {
                             <img src="/assets/icons/play_arrow.svg" width="20" height="20" alt="" class="btn-icon">
                             <span>Xem ngay</span>
                         </a>
-                        <button type="button" class="btn-hero-fav" aria-pressed="${isFav ? 'true' : 'false'}" data-slug="${safeSlugAttr}" data-name="${safeName}" data-thumb="${safeThumb}" data-isfav="${isFav}">${favContent}</button>
+                        <button type="button" class="btn-hero-fav" aria-pressed="${isFav ? 'true' : 'false'}" data-slug="${safeSlugAttr}" data-name="${safeName}" data-thumb="${safeThumb}">${favContent}</button>
                     </div>
                 </div>
             </div>

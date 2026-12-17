@@ -75,7 +75,7 @@ export async function renderMovieNotFound(message = 'Phim không tồn tại ho�
         initNotFoundPage({ embedded: true });
     } catch {
         mainEl.className = 'notfound-container';
-        mainEl.innerHTML = `<section class="notfound-stage"><img id="notFoundCat" class="nf-cat-img" src="${EASTER_CAT_SRC}" width="132" height="119" alt=""><h1 class="nf-title">${escapeHTML(message)}</h1><p class="nf-desc">Vui lòng quay lại trang chủ và chọn phim khác nhé!</p><div class="nf-actions"><a href="/" class="btn-play nf-btn-primary">Về trang chủ</a></div></section>`;
+        mainEl.innerHTML = `<section class="notfound-stage"><img class="nf-cat-img" src="${EASTER_CAT_SRC}" width="132" height="119" alt=""><h1 class="nf-title">${escapeHTML(message)}</h1><p class="nf-desc">Vui lòng quay lại trang chủ và chọn phim khác nhé!</p><div class="nf-actions"><a href="/" class="btn-play nf-btn-primary">Về trang chủ</a></div></section>`;
     }
 }
 

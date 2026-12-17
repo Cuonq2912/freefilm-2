@@ -89,16 +89,16 @@ export const COUNTRIES = [
     { name: 'Ấn Độ', slug: 'an-do' }
 ];
 export const TYPES = [
-    { name: 'Phim Mới', slug: 'phim-moi', mode: 'category' },
-    { name: 'Phim Bộ', slug: 'phim-bo', mode: 'category' },
-    { name: 'Phim Lẻ', slug: 'phim-le', mode: 'category' },
-    { name: 'TV Shows', slug: 'tv-shows', mode: 'category' },
-    { name: 'Hoạt Hình', slug: 'hoat-hinh', mode: 'category' },
-    { name: 'Phim Vietsub', slug: 'phim-vietsub', mode: 'category' },
-    { name: 'Phim Thuyết Minh', slug: 'phim-thuyet-minh', mode: 'category' },
-    { name: 'Phim Lồng Tiếng', slug: 'phim-long-tieng', mode: 'category' },
-    { name: 'Subteam', slug: 'subteam', mode: 'category' },
-    { name: 'Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
+    { name: 'Phim Mới', slug: 'phim-moi' },
+    { name: 'Phim Bộ', slug: 'phim-bo' },
+    { name: 'Phim Lẻ', slug: 'phim-le' },
+    { name: 'TV Shows', slug: 'tv-shows' },
+    { name: 'Hoạt Hình', slug: 'hoat-hinh' },
+    { name: 'Phim Vietsub', slug: 'phim-vietsub' },
+    { name: 'Phim Thuyết Minh', slug: 'phim-thuyet-minh' },
+    { name: 'Phim Lồng Tiếng', slug: 'phim-long-tieng' },
+    { name: 'Subteam', slug: 'subteam' },
+    { name: 'Phim Chiếu Rạp', slug: 'phim-chieu-rap' }
 ];
 const CURRENT_YEAR = new Date().getFullYear();
 export const YEARS = Array.from({ length: CURRENT_YEAR - 1970 + 1 }, (_, i) => {
@@ -134,7 +134,6 @@ export const STORAGE_PREFERRED_SERVER = 'ff_preferred_server';
 export const STORAGE_WATCHED_GENRES = 'ff_watched_genres';
 export const STORAGE_WATCHED_EPS_PREFIX = 'ff_watched_eps_';
 export const STORAGE_LANDSCAPE_CACHE = 'ff_landscape_cache';
-export const STORAGE_LOW_FX = 'ff_low_fx';
 
 let activeAuthUser = null;
 export function getActiveUser() {
