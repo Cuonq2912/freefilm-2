@@ -1,7 +1,19 @@
 import { getHeroBackdropMeta } from './hero-select.js';
+import {
+    SITE_ORIGIN,
+    API_BASE,
+    TYPES,
+    GENRES,
+    COUNTRIES,
+    VALID_SORTS,
+    VALID_SORT_TYPES,
+    VALID_LANGS,
+    sanitizeCdnDomain,
+    resolveThumbUrl,
+    isBlockedByImageProxy,
+    buildMovieJsonLd
+} from './constants.js';
 
-const SITE_ORIGIN = 'https://freefilm.pp.ua';
-const API_BASE = 'https://phimapi.com';
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/assets/logos/og-image.webp`;
 
 const SECURITY_HEADERS = {
@@ -17,90 +29,9 @@ const SECURITY_HEADERS = {
 
 const ADS_CSP = "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; font-src 'self' data: https:; frame-src 'self' about: data: blob: https:; child-src 'self' about: data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; frame-ancestors https://freefilm.pp.ua https://*.freefilm.pp.ua;";
 
-const TYPES_MAP = new Map([
-    ['phim-moi', 'Phim Mới'],
-    ['phim-bo', 'Phim Bộ'],
-    ['phim-le', 'Phim Lẻ'],
-    ['tv-shows', 'TV Shows'],
-    ['hoat-hinh', 'Hoạt Hình'],
-    ['phim-vietsub', 'Phim Vietsub'],
-    ['phim-thuyet-minh', 'Phim Thuyết Minh'],
-    ['phim-long-tieng', 'Phim Lồng Tiếng'],
-    ['subteam', 'Subteam'],
-    ['phim-chieu-rap', 'Phim Chiếu Rạp']
-]);
-
-const GENRES_MAP = new Map([
-    ['bi-an', 'Bí Ẩn'],
-    ['chien-tranh', 'Chiến Tranh'],
-    ['chinh-kich', 'Chính Kịch'],
-    ['co-trang', 'Cổ Trang'],
-    ['gia-dinh', 'Gia Đình'],
-    ['hai-huoc', 'Hài Hước'],
-    ['hanh-dong', 'Hành Động'],
-    ['hinh-su', 'Hình Sự'],
-    ['hoc-duong', 'Học Đường'],
-    ['khoa-hoc', 'Khoa Học'],
-    ['kinh-di', 'Kinh Dị'],
-    ['kinh-dien', 'Kinh Điển'],
-    ['lich-su', 'Lịch Sử'],
-    ['mien-tay', 'Miền Tây'],
-    ['phim-18', 'Phim 18+'],
-    ['phim-ngan', 'Phim Ngắn'],
-    ['phieu-luu', 'Phiêu Lưu'],
-    ['than-thoai', 'Thần Thoại'],
-    ['the-thao', 'Thể Thao'],
-    ['tre-em', 'Trẻ Em'],
-    ['tai-lieu', 'Tài Liệu'],
-    ['tam-ly', 'Tâm Lý'],
-    ['tinh-cam', 'Tình Cảm'],
-    ['vien-tuong', 'Viễn Tưởng'],
-    ['vo-thuat', 'Võ Thuật'],
-    ['am-nhac', 'Âm Nhạc']
-]);
-
-const COUNTRIES_MAP = new Map([
-    ['anh', 'Anh'],
-    ['ba-lan', 'Ba Lan'],
-    ['brazil', 'Brazil'],
-    ['bo-dao-nha', 'Bồ Đào Nha'],
-    ['canada', 'Canada'],
-    ['chau-phi', 'Châu Phi'],
-    ['ha-lan', 'Hà Lan'],
-    ['han-quoc', 'Hàn Quốc'],
-    ['hong-kong', 'Hồng Kông'],
-    ['indonesia', 'Indonesia'],
-    ['malaysia', 'Malaysia'],
-    ['mexico', 'Mexico'],
-    ['na-uy', 'Na Uy'],
-    ['nam-phi', 'Nam Phi'],
-    ['nga', 'Nga'],
-    ['nhat-ban', 'Nhật Bản'],
-    ['philippines', 'Philippines'],
-    ['phap', 'Pháp'],
-    ['quoc-gia-khac', 'Quốc Gia Khác'],
-    ['thai-lan', 'Thái Lan'],
-    ['tho-nhi-ky', 'Thổ Nhĩ Kỳ'],
-    ['thuy-si', 'Thụy Sĩ'],
-    ['thuy-dien', 'Thụy Điển'],
-    ['trung-quoc', 'Trung Quốc'],
-    ['tay-ban-nha', 'Tây Ban Nha'],
-    ['uae', 'UAE'],
-    ['ukraina', 'Ukraina'],
-    ['viet-nam', 'Việt Nam'],
-    ['au-my', 'Âu Mỹ'],
-    ['uc', 'Úc'],
-    ['y', 'Ý'],
-    ['dan-mach', 'Đan Mạch'],
-    ['dai-loan', 'Đài Loan'],
-    ['duc', 'Đức'],
-    ['a-rap-xe-ut', 'Ả Rập Xê Út'],
-    ['an-do', 'Ấn Độ']
-]);
-
-const VALID_SORT_FIELDS = new Set(['modified.time', '_id', 'year']);
-const VALID_SORT_TYPES = new Set(['desc', 'asc']);
-const VALID_SORT_LANGS = new Set(['vietsub', 'thuyet-minh', 'long-tieng']);
+const TYPES_MAP = new Map(TYPES.map(t => [t.slug, t.name]));
+const GENRES_MAP = new Map(GENRES.map(g => [g.slug, g.name]));
+const COUNTRIES_MAP = new Map(COUNTRIES.map(c => [c.slug, c.name]));
 
 const rateLimitStore = new Map();
 const MAX_RATE_LIMIT_ENTRIES = 5000;
@@ -202,94 +133,6 @@ function escapeXml(str) {
         .replace(/'/g, '&apos;');
 }
 
-function sanitizeCdnDomain(domain, fallback = 'https://phimimg.com') {
-    if (!domain || typeof domain !== 'string') return fallback;
-    try {
-        const parsed = new URL(domain.trim());
-        if (parsed.protocol !== 'https:') return fallback;
-        return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '');
-    } catch {
-        return fallback;
-    }
-}
-
-function resolveMovieImage(rawUrl, imgDomain = 'https://phimimg.com') {
-    if (!rawUrl || typeof rawUrl !== 'string') return '';
-    const trimmed = rawUrl.trim();
-    if (!trimmed) return '';
-    const safeDomain = sanitizeCdnDomain(imgDomain);
-    try {
-        if (/^https?:\/\//i.test(trimmed)) {
-            const parsed = new URL(trimmed);
-            if (parsed.protocol === 'http:') parsed.protocol = 'https:';
-            return parsed.protocol === 'https:' ? parsed.href : '';
-        }
-        if (trimmed.startsWith('//')) return new URL('https:' + trimmed).href;
-        if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\//.test(trimmed)) return new URL('https://' + trimmed).href;
-        let path = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
-        if (!path.includes('/upload')) path = '/uploads/movies' + path;
-        return new URL(safeDomain + path).href;
-    } catch {
-        return '';
-    }
-}
-
-function buildMovieJsonLd(movie, canonicalUrl, posterUrl, shortDesc) {
-    const movieSchema = {
-        '@context': 'https://schema.org',
-        '@type': 'Movie',
-        'url': canonicalUrl,
-        'name': movie.name
-    };
-    if (movie.origin_name) movieSchema.alternateName = movie.origin_name;
-    if (posterUrl) movieSchema.image = posterUrl;
-    if (shortDesc) movieSchema.description = shortDesc;
-    if (movie.year && /^\d{4}$/.test(String(movie.year))) {
-        movieSchema.datePublished = String(movie.year);
-    }
-    if (Array.isArray(movie.category)) {
-        const genres = movie.category.map(c => c && c.name ? String(c.name).trim() : '').filter(Boolean);
-        if (genres.length > 0) movieSchema.genre = genres;
-    }
-    if (Array.isArray(movie.director)) {
-        const realDirectors = movie.director
-            .map(d => String(d || '').trim())
-            .filter(d => d && d.toLowerCase() !== 'đang cập nhật');
-        if (realDirectors.length > 0) {
-            movieSchema.director = realDirectors.map(name => ({ '@type': 'Person', name }));
-        }
-    }
-    if (Array.isArray(movie.actor)) {
-        const realActors = movie.actor
-            .map(a => String(a || '').trim())
-            .filter(a => a && a.toLowerCase() !== 'đang cập nhật');
-        if (realActors.length > 0) {
-            movieSchema.actor = realActors.slice(0, 20).map(name => ({ '@type': 'Person', name }));
-        }
-    }
-
-    const breadcrumbSchema = {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        'itemListElement': [
-            {
-                '@type': 'ListItem',
-                'position': 1,
-                'name': 'Trang chủ',
-                'item': `${SITE_ORIGIN}/`
-            },
-            {
-                '@type': 'ListItem',
-                'position': 2,
-                'name': movie.name,
-                'item': canonicalUrl
-            }
-        ]
-    };
-
-    return [movieSchema, breadcrumbSchema];
-}
-
 function buildValidatedApiUpstream(pathname, searchParams) {
     const cleanPath = pathname.replace(/^\/api/, '');
 
@@ -362,7 +205,7 @@ function buildValidatedApiUpstream(pathname, searchParams) {
             safeParams.set('year', yearParam);
         }
         const sortField = searchParams.get('sort_field');
-        if (sortField && VALID_SORT_FIELDS.has(sortField)) {
+        if (sortField && VALID_SORTS.has(sortField)) {
             safeParams.set('sort_field', sortField);
         }
         const sortType = searchParams.get('sort_type');
@@ -370,7 +213,7 @@ function buildValidatedApiUpstream(pathname, searchParams) {
             safeParams.set('sort_type', sortType);
         }
         const sortLang = searchParams.get('sort_lang');
-        if (sortLang && VALID_SORT_LANGS.has(sortLang)) {
+        if (sortLang && VALID_LANGS.has(sortLang)) {
             safeParams.set('sort_lang', sortLang);
         }
 
@@ -625,15 +468,6 @@ async function renderNotFoundPage(request, env, message = 'Trang không tồn t�
     return renderErrorPage(request, env, 404, '404 - Không tìm thấy trang | FreeFilm', message);
 }
 
-function isPhimImgUrl(rawUrl) {
-    try {
-        const host = new URL(rawUrl).hostname;
-        return host === 'phimimg.com' || host.endsWith('.phimimg.com');
-    } catch {
-        return false;
-    }
-}
-
 async function fetchUpstreamMovie(encodedSlug) {
     let rawMovieJson = null;
     let movie = null;
@@ -778,10 +612,10 @@ async function handleMovieRoute(request, env, rawSlug, ctx) {
         : `Xem phim ${movie.name} online miễn phí chất lượng cao tại FreeFilm.`;
     const pageTitle = `${movie.name}${movie.year ? ` (${movie.year})` : ''} - Thông Tin Phim | FreeFilm`;
     const rawImg = movie.thumb_url || movie.poster_url || '';
-    const resolvedPoster = resolveMovieImage(movie.poster_url || movie.thumb_url || '', imgDomain);
-    const resolvedBackdrop = resolveMovieImage(rawImg, imgDomain);
+    const resolvedPoster = resolveThumbUrl(movie.poster_url || movie.thumb_url || '', imgDomain);
+    const resolvedBackdrop = resolveThumbUrl(rawImg, imgDomain);
     const ogImageUrl = resolvedBackdrop
-        ? (isPhimImgUrl(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
+        ? (isBlockedByImageProxy(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
         : DEFAULT_OG_IMAGE;
 
     const jsonLdString = serializeJsonLd(buildMovieJsonLd(movie, canonicalUrl, resolvedPoster || ogImageUrl, shortDesc));
@@ -818,7 +652,7 @@ async function handleMovieRoute(request, env, rawSlug, ctx) {
         .on('img#movieDetailThumb', {
             element(el) {
                 if (resolvedPoster) {
-                    const useDirect = isPhimImgUrl(resolvedPoster);
+                    const useDirect = isBlockedByImageProxy(resolvedPoster);
                     const encodedPoster = encodeURIComponent(resolvedPoster);
                     el.setAttribute('src', useDirect ? resolvedPoster : `https://wsrv.nl/?url=${encodedPoster}&w=320&h=480&fit=cover&output=webp&q=80`);
                     if (!useDirect) {
@@ -933,9 +767,9 @@ async function handleWatchRoute(request, env, rawSlug, ctx) {
         : `Xem phim ${movie.name} online miễn phí chất lượng cao tại FreeFilm.`;
     const pageTitle = `Xem phim ${movie.name}${movie.year ? ` (${movie.year})` : ''} | FreeFilm`;
     const rawImg = movie.thumb_url || movie.poster_url || '';
-    const resolvedBackdrop = resolveMovieImage(rawImg, imgDomain);
+    const resolvedBackdrop = resolveThumbUrl(rawImg, imgDomain);
     const ogImageUrl = resolvedBackdrop
-        ? (isPhimImgUrl(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
+        ? (isBlockedByImageProxy(resolvedBackdrop) ? resolvedBackdrop : `https://wsrv.nl/?url=${encodeURIComponent(resolvedBackdrop)}&w=1200&h=630&fit=cover&output=jpg`)
         : DEFAULT_OG_IMAGE;
 
     const jsonLdString = serializeJsonLd(buildWatchBreadcrumbJsonLd(movie, slug, infoUrl, canonicalUrl));

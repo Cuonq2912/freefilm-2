@@ -8,7 +8,8 @@ import {
     escapeHTML,
     isSafeHttpsUrl,
     isImageProxyDown,
-    isBlockedByImageProxy
+    isBlockedByImageProxy,
+    buildMovieJsonLd
 } from './constants.js';
 import { fetchApiJson } from './api.js';
 import {
@@ -126,61 +127,6 @@ if (btnFav) {
 
 bindShareButton(btnShare, () => currentMovieName);
 
-function buildMovieSchemaPayload(movie, canonicalUrl, posterUrl, shortDesc, extraActors = []) {
-    const movieSchema = {
-        '@context': 'https://schema.org',
-        '@type': 'Movie',
-        'url': canonicalUrl,
-        'name': movie.name
-    };
-    if (movie.origin_name) movieSchema.alternateName = movie.origin_name;
-    if (posterUrl) movieSchema.image = posterUrl;
-    if (shortDesc) movieSchema.description = shortDesc;
-    if (movie.year && /^\d{4}$/.test(String(movie.year))) movieSchema.datePublished = String(movie.year);
-    if (Array.isArray(movie.category)) {
-        const genres = movie.category.map(c => c && c.name ? String(c.name).trim() : '').filter(Boolean);
-        if (genres.length > 0) movieSchema.genre = genres;
-    }
-    if (Array.isArray(movie.director)) {
-        const realDirectors = movie.director
-            .map(d => String(d || '').trim())
-            .filter(d => d && d.toLowerCase() !== 'đang cập nhật');
-        if (realDirectors.length > 0) {
-            movieSchema.director = realDirectors.map(name => ({ '@type': 'Person', name }));
-        }
-    }
-    const rawActors = (Array.isArray(extraActors) && extraActors.length > 0)
-        ? extraActors
-        : (Array.isArray(movie.actor) ? movie.actor : []);
-    const realActors = rawActors
-        .map(a => String(a || '').trim())
-        .filter(a => a && a.toLowerCase() !== 'đang cập nhật');
-    if (realActors.length > 0) {
-        movieSchema.actor = realActors.slice(0, 20).map(name => ({ '@type': 'Person', name }));
-    }
-
-    const breadcrumbSchema = {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        'itemListElement': [
-            {
-                '@type': 'ListItem',
-                'position': 1,
-                'name': 'Trang chủ',
-                'item': `${SITE_ORIGIN}/`
-            },
-            {
-                '@type': 'ListItem',
-                'position': 2,
-                'name': movie.name,
-                'item': canonicalUrl
-            }
-        ]
-    };
-
-    return [movieSchema, breadcrumbSchema];
-}
-
 async function fetchDetail() {
     const encodedSlug = encodeURIComponent(slug);
     const canonicalUrl = `${SITE_ORIGIN}/phim/${encodedSlug}`;
@@ -259,7 +205,7 @@ async function fetchDetail() {
             if (btnTrailer && !movieTrailerUrl) {
                 btnTrailer.classList.add('is-hidden');
             }
-            injectJsonLdSchema(buildMovieSchemaPayload(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc));
+            injectJsonLdSchema(buildMovieJsonLd(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc));
 
             const quickMetaEl = document.getElementById('movieQuickMeta');
             if (quickMetaEl) {
@@ -339,7 +285,7 @@ async function fetchDetail() {
                             actorsList.innerHTML = actorsHtml;
                             bindFallbackImages(actorsList);
                             if (fetchedActorNames.length > 0) {
-                                injectJsonLdSchema(buildMovieSchemaPayload(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc, fetchedActorNames));
+                                injectJsonLdSchema(buildMovieJsonLd(movie, canonicalUrl, detailThumb || ogImage1200, shortDesc, fetchedActorNames));
                             }
                         } else if (Array.isArray(movie?.actor) && movie.actor.length > 0) {
                             let actorsHtml = '';

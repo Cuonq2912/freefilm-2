@@ -323,11 +323,7 @@ export function buildTmdbLandscape(filePath, width = 480) {
     return {
         url: `https://wsrv.nl/?url=${encoded}&w=${width}&h=${height}&fit=cover&output=webp&q=75`,
         raw: rawSrc,
-        srcset: [
-            `https://wsrv.nl/?url=${encoded}&w=320&h=180&fit=cover&output=webp&q=74 320w`,
-            `https://wsrv.nl/?url=${encoded}&w=480&h=270&fit=cover&output=webp&q=76 480w`,
-            `https://wsrv.nl/?url=${encoded}&w=640&h=360&fit=cover&output=webp&q=78 640w`
-        ].join(', ')
+        srcset: buildLandscapeSrcset(rawSrc)
     };
 }
 
@@ -396,4 +392,61 @@ export function getProgressDetails(item) {
         }
     }
     return { percent, time, duration, label };
+}
+
+export function buildMovieJsonLd(movie, canonicalUrl, posterUrl, shortDesc, extraActors = []) {
+    const movieSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'Movie',
+        'url': canonicalUrl,
+        'name': movie.name
+    };
+    if (movie.origin_name) movieSchema.alternateName = movie.origin_name;
+    if (posterUrl) movieSchema.image = posterUrl;
+    if (shortDesc) movieSchema.description = shortDesc;
+    if (movie.year && /^\d{4}$/.test(String(movie.year))) {
+        movieSchema.datePublished = String(movie.year);
+    }
+    if (Array.isArray(movie.category)) {
+        const genres = movie.category.map(c => c && c.name ? String(c.name).trim() : '').filter(Boolean);
+        if (genres.length > 0) movieSchema.genre = genres;
+    }
+    if (Array.isArray(movie.director)) {
+        const realDirectors = movie.director
+            .map(d => String(d || '').trim())
+            .filter(d => d && d.toLowerCase() !== 'đang cập nhật');
+        if (realDirectors.length > 0) {
+            movieSchema.director = realDirectors.map(name => ({ '@type': 'Person', name }));
+        }
+    }
+    const rawActors = (Array.isArray(extraActors) && extraActors.length > 0)
+        ? extraActors
+        : (Array.isArray(movie.actor) ? movie.actor : []);
+    const realActors = rawActors
+        .map(a => String(a || '').trim())
+        .filter(a => a && a.toLowerCase() !== 'đang cập nhật');
+    if (realActors.length > 0) {
+        movieSchema.actor = realActors.slice(0, 20).map(name => ({ '@type': 'Person', name }));
+    }
+
+    const breadcrumbSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+            {
+                '@type': 'ListItem',
+                'position': 1,
+                'name': 'Trang chủ',
+                'item': `${SITE_ORIGIN}/`
+            },
+            {
+                '@type': 'ListItem',
+                'position': 2,
+                'name': movie.name,
+                'item': canonicalUrl
+            }
+        ]
+    };
+
+    return [movieSchema, breadcrumbSchema];
 }

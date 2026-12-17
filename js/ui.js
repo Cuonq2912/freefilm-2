@@ -87,22 +87,30 @@ function hydrateInitialLocalFavorites() {
 }
 hydrateInitialLocalFavorites();
 
+function applyFavBadgeState(btn, isFav) {
+    btn.classList.toggle('is-fav', isFav);
+    btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+    btn.setAttribute('aria-label', isFav ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích');
+    btn.innerHTML = isFav
+        ? '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="" class="btn-icon">'
+        : '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="" class="btn-icon">';
+}
+
+function applyHeroFavState(btn, isFav) {
+    btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+    btn.innerHTML = isFav
+        ? '<img src="/assets/icons/heart_minus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Bỏ thích</span>'
+        : '<img src="/assets/icons/heart_plus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Yêu thích</span>';
+}
+
 export function syncFavoriteButtonsForSlug(slug, isFav, animate = false) {
     if (!slug) return;
     const escapedSlug = CSS.escape(slug);
     document.querySelectorAll(`.fav-badge[data-slug="${escapedSlug}"]`).forEach(btn => {
-        btn.classList.toggle('is-fav', isFav);
-        btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-        btn.setAttribute('aria-label', isFav ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích');
-        btn.innerHTML = isFav
-            ? '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="" class="btn-icon">'
-            : '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="" class="btn-icon">';
+        applyFavBadgeState(btn, isFav);
     });
     document.querySelectorAll(`.btn-hero-fav[data-slug="${escapedSlug}"]`).forEach(btn => {
-        btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-        btn.innerHTML = isFav
-            ? '<img src="/assets/icons/heart_minus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Bỏ thích</span>'
-            : '<img src="/assets/icons/heart_plus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Yêu thích</span>';
+        applyHeroFavState(btn, isFav);
     });
     const detailFavBtn = document.getElementById('btnFavorite');
     if (detailFavBtn && detailFavBtn.dataset.slug === slug) {
@@ -181,20 +189,10 @@ function playFavFeedback(btn, isFav) {
 
 function syncAllFavoriteButtons() {
     document.querySelectorAll('.fav-badge[data-slug]').forEach(btn => {
-        const isFav = hasFavorite(btn.dataset.slug);
-        btn.classList.toggle('is-fav', isFav);
-        btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-        btn.setAttribute('aria-label', isFav ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích');
-        btn.innerHTML = isFav
-            ? '<img src="/assets/icons/heart_minus.svg" width="16" height="16" alt="" class="btn-icon">'
-            : '<img src="/assets/icons/heart_plus.svg" width="16" height="16" alt="" class="btn-icon">';
+        applyFavBadgeState(btn, hasFavorite(btn.dataset.slug));
     });
     document.querySelectorAll('.btn-hero-fav[data-slug]').forEach(btn => {
-        const isFav = hasFavorite(btn.dataset.slug);
-        btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-        btn.innerHTML = isFav
-            ? '<img src="/assets/icons/heart_minus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Bỏ thích</span>'
-            : '<img src="/assets/icons/heart_plus.svg" width="18" height="18" alt="" class="btn-icon"> <span>Yêu thích</span>';
+        applyHeroFavState(btn, hasFavorite(btn.dataset.slug));
     });
 }
 
@@ -1657,18 +1655,23 @@ export function initSearch(onEnterCallback) {
         bindSuggestChips();
     };
 
+    const buildQuickMatchesHtml = (query) => {
+        const quickMatches = getQuickCategoryMatches(query);
+        let nextIdx = 0;
+        if (quickMatches.length === 0) return { html: '', nextIdx };
+        let html = '<div class="search-quick-matches">';
+        quickMatches.forEach(m => {
+            html += `<a id="searchOpt${nextIdx++}" role="option" aria-selected="false" href="${m.href}" class="search-quick-chip"><span class="search-quick-kind">${escapeHTML(m.kind)}</span><span>${highlightSearchMatch(m.label, query)}</span></a>`;
+        });
+        html += '</div>';
+        return { html, nextIdx };
+    };
+
     const renderLiveSearchPayload = (query, items, imgDomain) => {
         if (!liveSearchResults) return;
-        const quickMatches = getQuickCategoryMatches(query);
-        let optIdx = 0;
-        let quickHtml = '';
-        if (quickMatches.length > 0) {
-            quickHtml = '<div class="search-quick-matches">';
-            quickMatches.forEach(m => {
-                quickHtml += `<a id="searchOpt${optIdx++}" role="option" aria-selected="false" href="${m.href}" class="search-quick-chip"><span class="search-quick-kind">${escapeHTML(m.kind)}</span><span>${highlightSearchMatch(m.label, query)}</span></a>`;
-            });
-            quickHtml += '</div>';
-        }
+        const quick = buildQuickMatchesHtml(query);
+        let optIdx = quick.nextIdx;
+        const quickHtml = quick.html;
 
         if (items.length === 0) {
             let emptyHtml = `${quickHtml}<div class="search-empty-box"><div class="search-status-msg">Không tìm thấy phim phù hợp cho "${escapeHTML(query)}".</div><div class="search-section-label"><span>Thử tìm xu hướng</span></div><div class="search-chips-row">`;
@@ -1732,16 +1735,7 @@ export function initSearch(onEnterCallback) {
         const controller = new AbortController();
         searchController = controller;
         if (liveSearchResults) {
-            const quickMatches = getQuickCategoryMatches(query);
-            let quickHtml = '';
-            if (quickMatches.length > 0) {
-                let optIdx = 0;
-                quickHtml = '<div class="search-quick-matches">';
-                quickMatches.forEach(m => {
-                    quickHtml += `<a id="searchOpt${optIdx++}" role="option" aria-selected="false" href="${m.href}" class="search-quick-chip"><span class="search-quick-kind">${escapeHTML(m.kind)}</span><span>${highlightSearchMatch(m.label, query)}</span></a>`;
-                });
-                quickHtml += '</div>';
-            }
+            const { html: quickHtml } = buildQuickMatchesHtml(query);
             liveSearchResults.innerHTML = `${quickHtml}${renderSearchSkeletonHtml()}`;
             showDropdown();
         }
