@@ -9,8 +9,6 @@ import {
     STORAGE_LOCAL_HISTORY_LIST,
     STORAGE_CW_CACHE,
     MAX_HISTORY_ITEMS,
-    STORAGE_PREFERRED_AUDIO,
-    STORAGE_PREFERRED_SERVER,
     STORAGE_WATCHED_GENRES,
     STORAGE_WATCHED_EPS_PREFIX,
     STORAGE_LANDSCAPE_CACHE,
@@ -42,6 +40,9 @@ import {
     renderMovieNotFound,
     readMovieProgress,
     writeMovieProgress,
+    readWatchedEpisodesSet,
+    markEpisodeWatched,
+    savePreferredServer,
     hydrateCloudProgressForMovie,
     consumeSsrMovieData,
     parseMovieServers,
@@ -112,26 +113,6 @@ let activeMetadataCleanup = null;
 let playRequestToken = 0;
 let attemptedServersForEp = new Set();
 let nextUpTimer = null;
-
-function readWatchedEpisodesSet(movieSlug) {
-    if (!movieSlug) return new Set();
-    try {
-        const raw = localStorage.getItem(`${STORAGE_WATCHED_EPS_PREFIX}${movieSlug}`);
-        const arr = raw ? JSON.parse(raw) : [];
-        return new Set(Array.isArray(arr) ? arr.filter(n => Number.isInteger(n) && n >= 0) : []);
-    } catch {
-        return new Set();
-    }
-}
-
-function markEpisodeWatched(movieSlug, epIndex) {
-    if (!movieSlug || !Number.isInteger(epIndex) || epIndex < 0) return;
-    try {
-        const set = readWatchedEpisodesSet(movieSlug);
-        set.add(epIndex);
-        localStorage.setItem(`${STORAGE_WATCHED_EPS_PREFIX}${movieSlug}`, JSON.stringify(Array.from(set).slice(-200)));
-    } catch { }
-}
 
 let playerHudTimer = null;
 
@@ -921,14 +902,6 @@ async function saveLastWatched(options = {}) {
     }
 }
 
-function savePreferredServer(server) {
-    if (!server) return;
-    try {
-        if (server.audio_type) localStorage.setItem(STORAGE_PREFERRED_AUDIO, server.audio_type);
-        if (server.server_kind) localStorage.setItem(STORAGE_PREFERRED_SERVER, server.server_kind);
-    } catch { }
-}
-
 function renderEpisodeButtons(indicesToRender) {
     if (!episodeListDiv) return;
     episodeListDiv.innerHTML = '';
@@ -1420,14 +1393,19 @@ async function fetchDetail() {
                 if (serverListDiv) serverListDiv.innerHTML = '';
                 if (btnReportBroken) btnReportBroken.disabled = false;
 
-                const preferredServerIdx = findInitialPreferredServerIndex(serversList);
-                const preferredServerEps = Array.isArray(serversList[preferredServerIdx]?.server_data)
-                    ? serversList[preferredServerIdx].server_data
+                const searchParams = new URLSearchParams(window.location.search);
+                const svParamRaw = searchParams.get('sv');
+                const svParamNum = svParamRaw !== null && /^\d+$/.test(svParamRaw.trim()) ? parseInt(svParamRaw.trim(), 10) : -1;
+                const initialServerIdx = (svParamNum >= 0 && svParamNum < serversList.length)
+                    ? svParamNum
+                    : findInitialPreferredServerIndex(serversList);
+                const initialServerEps = Array.isArray(serversList[initialServerIdx]?.server_data)
+                    ? serversList[initialServerIdx].server_data
                     : [];
-                const epParamRaw = new URLSearchParams(window.location.search).get('ep');
+                const epParamRaw = searchParams.get('ep');
                 const epParamNum = epParamRaw && /^\d+$/.test(epParamRaw.trim()) ? parseInt(epParamRaw.trim(), 10) : 0;
                 const savedProgress = readMovieProgress(slug);
-                const initialEpIndex = (epParamNum >= 1 && epParamNum <= preferredServerEps.length)
+                const initialEpIndex = (epParamNum >= 1 && epParamNum <= initialServerEps.length)
                     ? epParamNum - 1
                     : ((savedProgress && savedProgress.ep >= 0) ? savedProgress.ep : 0);
 
@@ -1444,7 +1422,7 @@ async function fetchDetail() {
                     if (serverListDiv) serverListDiv.appendChild(btn);
                 });
 
-                selectServer(preferredServerIdx, initialEpIndex, { shouldPlay: true });
+                selectServer(initialServerIdx, initialEpIndex, { shouldPlay: true });
             }
 
             setTimeout(() => {

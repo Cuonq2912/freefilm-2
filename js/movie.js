@@ -1,11 +1,13 @@
 import {
     SITE_ORIGIN,
+    EP_CHUNK_SIZE,
     resolveThumbUrl,
     buildProxiedThumbUrl,
     buildPosterSrcset,
     buildTmdbLandscape,
     sanitizeCdnDomain,
     escapeHTML,
+    stripDiacritics,
     isSafeHttpsUrl,
     isImageProxyDown,
     isBlockedByImageProxy,
@@ -32,6 +34,8 @@ import {
     renderMovieNotFound,
     formatTimeShort,
     readMovieProgress,
+    readWatchedEpisodesSet,
+    savePreferredServer,
     hydrateCloudProgressForMovie,
     consumeSsrMovieData,
     parseMovieServers,
@@ -61,6 +65,11 @@ const btnStartWatch = document.getElementById('btnStartWatch');
 const btnStartWatchLabel = document.getElementById('btnStartWatchLabel');
 const btnTrailer = document.getElementById('btnTrailer');
 const btnShare = document.getElementById('btnShare');
+const quickEpisodesBox = document.getElementById('movieQuickEpisodes');
+const infoServerListDiv = document.getElementById('infoServerList');
+const infoRangeSelectorDiv = document.getElementById('infoRangeSelector');
+const infoEpisodeListDiv = document.getElementById('infoEpisodeList');
+const infoEpSearchInput = document.getElementById('infoEpSearchInput');
 
 if (btnFav) {
     btnFav.disabled = true;
@@ -72,10 +81,158 @@ if (!slug && !isRedirectingToWatch) {
 }
 
 let serversList = [];
+let currentServerIndex = 0;
 let primaryEpList = [];
 let movieTrailerUrl = '';
 let currentMovieName = '';
 let currentMovieThumb = '';
+
+function buildWatchUrl(epOneBased = null) {
+    const base = `/xem-phim/${encodeURIComponent(slug)}`;
+    const params = new URLSearchParams();
+    if (Number.isInteger(epOneBased) && epOneBased >= 1) {
+        params.set('ep', String(epOneBased));
+    }
+    if (serversList.length > 0 && currentServerIndex >= 0 && currentServerIndex < serversList.length) {
+        params.set('sv', String(currentServerIndex));
+    }
+    const qs = params.toString();
+    return qs ? `${base}?${qs}` : base;
+}
+
+function renderInfoEpisodeLinks(indicesToRender, resumeEpIndex = -1) {
+    if (!infoEpisodeListDiv) return;
+    infoEpisodeListDiv.innerHTML = '';
+    const watchedSet = readWatchedEpisodesSet(slug);
+    if (indicesToRender.length === 0) {
+        infoEpisodeListDiv.innerHTML = '<p class="muted-note">Không tìm thấy tập phù hợp.</p>';
+        return;
+    }
+    const frag = document.createDocumentFragment();
+    indicesToRender.forEach(i => {
+        const tap = primaryEpList[i];
+        const link = document.createElement('a');
+        link.href = buildWatchUrl(i + 1);
+        const isResume = i === resumeEpIndex;
+        const isWatched = watchedSet.has(i);
+        link.className = `ep-btn${isResume ? ' active' : ''}${isWatched ? ' watched' : ''}`;
+        link.dataset.epIndex = String(i);
+        link.textContent = tap?.name || `Tập ${i + 1}`;
+        frag.appendChild(link);
+    });
+    infoEpisodeListDiv.appendChild(frag);
+}
+
+function selectInfoServer(serverIndex, { save = true } = {}) {
+    if (!serversList[serverIndex]) return;
+    currentServerIndex = serverIndex;
+    if (save) {
+        savePreferredServer(serversList[serverIndex]);
+    }
+    primaryEpList = Array.isArray(serversList[serverIndex]?.server_data)
+        ? serversList[serverIndex].server_data
+        : [];
+
+    if (infoServerListDiv) {
+        Array.from(infoServerListDiv.children).forEach((btn, idx) => {
+            btn.classList.toggle('active', idx === serverIndex);
+            btn.setAttribute('aria-pressed', idx === serverIndex ? 'true' : 'false');
+        });
+    }
+
+    if (infoEpSearchInput) {
+        infoEpSearchInput.value = '';
+        infoEpSearchInput.classList.toggle('is-hidden', primaryEpList.length <= 20);
+    }
+
+    if (infoRangeSelectorDiv) {
+        infoRangeSelectorDiv.innerHTML = '';
+        infoRangeSelectorDiv.classList.add('is-hidden');
+    }
+
+    if (primaryEpList.length === 0) {
+        if (infoEpisodeListDiv) infoEpisodeListDiv.innerHTML = '<p class="muted-note">Chưa cập nhật link xem.</p>';
+        updateStartWatchCta();
+        return;
+    }
+
+    const saved = readMovieProgress(slug);
+    const resumeEpIndex = (saved && saved.ep >= 0 && saved.ep < primaryEpList.length && (saved.t > 10 || saved.ep > 0))
+        ? saved.ep
+        : 0;
+
+    const renderChunk = (startIndex) => {
+        const endIndex = Math.min(startIndex + EP_CHUNK_SIZE, primaryEpList.length);
+        const indices = [];
+        for (let i = startIndex; i < endIndex; i++) indices.push(i);
+        renderInfoEpisodeLinks(indices, resumeEpIndex);
+    };
+
+    if (primaryEpList.length > EP_CHUNK_SIZE && infoRangeSelectorDiv) {
+        infoRangeSelectorDiv.classList.remove('is-hidden');
+        for (let i = 0; i < primaryEpList.length; i += EP_CHUNK_SIZE) {
+            const end = Math.min(i + EP_CHUNK_SIZE, primaryEpList.length);
+            const btnRange = document.createElement('button');
+            btnRange.type = 'button';
+            btnRange.className = 'ep-btn';
+            const firstEpName = primaryEpList[i]?.name || (i + 1);
+            const lastEpName = primaryEpList[end - 1]?.name || end;
+            btnRange.textContent = `${firstEpName} - ${lastEpName}`;
+            btnRange.addEventListener('click', () => {
+                if (infoEpSearchInput) infoEpSearchInput.value = '';
+                infoRangeSelectorDiv.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+                btnRange.classList.add('active');
+                renderChunk(i);
+                infoRangeSelectorDiv.scrollTo({ left: btnRange.offsetLeft, behavior: 'smooth' });
+            });
+            infoRangeSelectorDiv.appendChild(btnRange);
+            if (resumeEpIndex >= i && resumeEpIndex < end) {
+                btnRange.classList.add('active');
+            }
+        }
+        makeDraggable(infoRangeSelectorDiv);
+        const activeRangeBtn = infoRangeSelectorDiv.querySelector('.active');
+        if (activeRangeBtn) {
+            setTimeout(() => {
+                infoRangeSelectorDiv.scrollTo({ left: activeRangeBtn.offsetLeft, behavior: 'smooth' });
+            }, 50);
+        }
+    }
+
+    const initialStart = Math.floor(resumeEpIndex / EP_CHUNK_SIZE) * EP_CHUNK_SIZE;
+    renderChunk(initialStart);
+    updateStartWatchCta();
+}
+
+if (infoEpSearchInput) {
+    infoEpSearchInput.addEventListener('input', () => {
+        const q = stripDiacritics(infoEpSearchInput.value);
+        const saved = readMovieProgress(slug);
+        const resumeEpIndex = (saved && saved.ep >= 0 && saved.ep < primaryEpList.length && (saved.t > 10 || saved.ep > 0))
+            ? saved.ep
+            : 0;
+        if (!q) {
+            if (infoRangeSelectorDiv && primaryEpList.length > EP_CHUNK_SIZE) {
+                infoRangeSelectorDiv.classList.remove('is-hidden');
+            }
+            const chunkStart = Math.floor(resumeEpIndex / EP_CHUNK_SIZE) * EP_CHUNK_SIZE;
+            const endIndex = Math.min(chunkStart + EP_CHUNK_SIZE, primaryEpList.length);
+            const indices = [];
+            for (let i = chunkStart; i < endIndex; i++) indices.push(i);
+            renderInfoEpisodeLinks(indices, resumeEpIndex);
+            return;
+        }
+        if (infoRangeSelectorDiv) infoRangeSelectorDiv.classList.add('is-hidden');
+        const matchedIndices = [];
+        primaryEpList.forEach((ep, idx) => {
+            const label = stripDiacritics(ep?.name || `Tập ${idx + 1}`);
+            if (label.includes(q) || String(idx + 1).includes(q)) {
+                matchedIndices.push(idx);
+            }
+        });
+        renderInfoEpisodeLinks(matchedIndices.slice(0, 60), resumeEpIndex);
+    });
+}
 
 function updateStartWatchCta() {
     if (!btnStartWatch || !btnStartWatchLabel) return;
@@ -83,20 +240,26 @@ function updateStartWatchCta() {
         btnStartWatch.classList.add('is-disabled');
         btnStartWatch.setAttribute('aria-disabled', 'true');
         btnStartWatch.removeAttribute('href');
+        btnStartWatch.removeAttribute('title');
         btnStartWatchLabel.textContent = 'Chưa có link xem';
         return;
     }
     btnStartWatch.classList.remove('is-disabled');
     btnStartWatch.removeAttribute('aria-disabled');
-    btnStartWatch.href = `/xem-phim/${encodeURIComponent(slug)}`;
     const saved = readMovieProgress(slug);
     if (saved && saved.ep >= 0 && saved.ep < primaryEpList.length && (saved.t > 10 || saved.ep > 0)) {
         const epName = primaryEpList[saved.ep]?.name || `Tập ${saved.ep + 1}`;
         const timePart = saved.t > 10 ? ` (${formatTimeShort(saved.t)})` : '';
-        btnStartWatchLabel.textContent = `Tiếp tục · ${epName}${timePart}`;
+        const label = `Tiếp tục · ${epName}${timePart}`;
+        btnStartWatch.href = buildWatchUrl(saved.ep + 1);
+        btnStartWatch.title = label;
+        btnStartWatchLabel.textContent = label;
     } else {
         const firstEp = primaryEpList[0]?.name || 'Tập 1';
-        btnStartWatchLabel.textContent = primaryEpList.length > 1 ? `Xem phim · ${firstEp}` : 'Xem phim';
+        const label = primaryEpList.length > 1 ? `Xem phim · ${firstEp}` : 'Xem phim';
+        btnStartWatch.href = buildWatchUrl(null);
+        btnStartWatch.title = label;
+        btnStartWatchLabel.textContent = label;
     }
 }
 
@@ -238,10 +401,32 @@ async function fetchDetail() {
 
             serversList = parseMovieServers(movie, resPhim);
             const preferredIdx = findInitialPreferredServerIndex(serversList);
-            primaryEpList = Array.isArray(serversList[preferredIdx]?.server_data)
-                ? serversList[preferredIdx].server_data
-                : [];
-            updateStartWatchCta();
+            currentServerIndex = preferredIdx;
+            if (serversList.length === 0) {
+                if (quickEpisodesBox) quickEpisodesBox.classList.add('is-hidden');
+                primaryEpList = [];
+                updateStartWatchCta();
+            } else {
+                if (quickEpisodesBox) quickEpisodesBox.classList.remove('is-hidden');
+                if (infoServerListDiv) {
+                    infoServerListDiv.innerHTML = '';
+                    infoServerListDiv.classList.toggle('is-hidden', serversList.length <= 1);
+                    if (serversList.length > 1) {
+                        serversList.forEach((server, i) => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'ep-btn';
+                            btn.setAttribute('aria-pressed', 'false');
+                            btn.innerHTML = `<img src="/assets/icons/dns.svg" width="16" height="16" alt="" class="btn-icon"> <span>${escapeHTML(server?.server_name || `Server ${i + 1}`)}</span>`;
+                            btn.addEventListener('click', () => {
+                                selectInfoServer(i, { save: true });
+                            });
+                            infoServerListDiv.appendChild(btn);
+                        });
+                    }
+                }
+                selectInfoServer(preferredIdx, { save: false });
+            }
 
             const isTrailerOnly = typeof movie?.episode_current === 'string' && movie.episode_current.toLowerCase().includes('trailer');
             if (isTrailerOnly) {
@@ -407,7 +592,7 @@ async function fetchDetail() {
 window.addEventListener('auth-changed', () => {
     syncFavoriteButtonsForSlug(slug, hasFavorite(slug));
     if (serversList.length > 0) {
-        hydrateCloudProgressForMovie(slug).then(updateStartWatchCta);
+        hydrateCloudProgressForMovie(slug).then(() => selectInfoServer(currentServerIndex, { save: false }));
     }
 });
 

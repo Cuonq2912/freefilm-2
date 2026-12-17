@@ -7,6 +7,7 @@ import {
     STORAGE_HISTORY_PREFIX,
     STORAGE_PREFERRED_AUDIO,
     STORAGE_PREFERRED_SERVER,
+    STORAGE_WATCHED_EPS_PREFIX,
     VALID_GENRES,
     sanitizeCdnDomain,
     escapeHTML,
@@ -124,6 +125,26 @@ export function writeMovieProgress(movieSlug, epIndex, timeSeconds, durationSeco
     } catch { }
 }
 
+export function readWatchedEpisodesSet(movieSlug) {
+    if (!movieSlug) return new Set();
+    try {
+        const raw = localStorage.getItem(`${STORAGE_WATCHED_EPS_PREFIX}${movieSlug}`);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr.filter(n => Number.isInteger(n) && n >= 0) : []);
+    } catch {
+        return new Set();
+    }
+}
+
+export function markEpisodeWatched(movieSlug, epIndex) {
+    if (!movieSlug || !Number.isInteger(epIndex) || epIndex < 0) return;
+    try {
+        const set = readWatchedEpisodesSet(movieSlug);
+        set.add(epIndex);
+        localStorage.setItem(`${STORAGE_WATCHED_EPS_PREFIX}${movieSlug}`, JSON.stringify(Array.from(set).slice(-200)));
+    } catch { }
+}
+
 export async function hydrateCloudProgressForMovie(movieSlug) {
     const user = getActiveUser();
     if (!user || !movieSlug) return;
@@ -222,6 +243,14 @@ export function findInitialPreferredServerIndex(list) {
         }
     } catch { }
     return 0;
+}
+
+export function savePreferredServer(server) {
+    if (!server) return;
+    try {
+        if (server.audio_type) localStorage.setItem(STORAGE_PREFERRED_AUDIO, server.audio_type);
+        if (server.server_kind) localStorage.setItem(STORAGE_PREFERRED_SERVER, server.server_kind);
+    } catch { }
 }
 
 export async function fetchRelatedMovies(target, currentSlug) {

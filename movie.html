@@ -55,10 +55,6 @@
                         <img src="/assets/icons/play_arrow.svg" width="20" height="20" alt="" class="btn-icon">
                         <span id="btnStartWatchLabel">Xem phim</span>
                     </a>
-                    <button type="button" id="btnTrailer" class="btn-favorite">
-                        <img src="/assets/icons/video.svg" width="20" height="20" alt="" class="btn-icon">
-                        <span>Trailer</span>
-                    </button>
                     <button type="button" id="btnFavorite" class="btn-favorite" disabled aria-pressed="false">
                         <img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon">
                         <span>Thêm vào yêu thích</span>
@@ -67,13 +63,31 @@
                         <img src="/assets/icons/share.svg" width="20" height="20" alt="" class="btn-icon">
                         <span>Chia sẻ</span>
                     </button>
+                    <button type="button" id="btnTrailer" class="btn-favorite">
+                        <img src="/assets/icons/video.svg" width="20" height="20" alt="" class="btn-icon">
+                        <span>Trailer</span>
+                    </button>
                 </div>
                 <p id="trailerOnlyMsg" class="trailer-only-msg is-hidden"></p>
+                <div id="movieQuickEpisodes" class="movie-episodes-box" aria-label="Chọn tập phim">
+                    <div class="movie-episodes-header">
+                        <h2 class="movie-episodes-heading">Danh sách tập</h2>
+                        <input type="search" id="infoEpSearchInput" class="ep-search-input is-hidden" placeholder="Tìm tập..." aria-label="Tìm nhanh tập phim">
+                    </div>
+                    <div id="infoServerList" class="movie-info-servers is-hidden" role="group" aria-label="Chọn máy chủ phát"></div>
+                    <div id="infoRangeSelector" class="movie-info-ranges is-hidden"></div>
+                    <div id="infoEpisodeList" class="episodes-grid movie-info-episodes-grid">
+                        <div class="ep-skel-chip" aria-hidden="true"></div>
+                        <div class="ep-skel-chip" aria-hidden="true"></div>
+                        <div class="ep-skel-chip" aria-hidden="true"></div>
+                        <div class="ep-skel-chip" aria-hidden="true"></div>
+                    </div>
+                </div>
                 <div id="movieDesc" class="movie-desc"></div>
-                <details class="movie-extra-details">
-                    <summary class="movie-extra-summary">Chi tiết sản xuất</summary>
+                <div class="movie-production-block">
+                    <h2 class="movie-production-heading">Chi tiết sản xuất</h2>
                     <div class="movie-meta-info" id="movieMetaInfo"></div>
-                </details>
+                </div>
             </div>
         </section>
         <section class="glass-panel" aria-label="Diễn viên">
