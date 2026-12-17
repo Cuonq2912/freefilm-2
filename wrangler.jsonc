@@ -40,8 +40,5 @@
       "/404",
       "/404.html"
     ]
-  },
-  "compatibility_flags": [
-    "nodejs_compat"
-  ]
+  }
 }
