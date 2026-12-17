@@ -866,7 +866,7 @@ export function renderHero(movies, containerId) {
 
         card.innerHTML = `
             <div class="hero-bg-container">
-                <img class="hero-bg-image" src="${safeBackdrop}"${backdropSrcsetAttr}${origBackdropAttr} data-fallback="1" width="1280" height="720" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy"'}>
+                <img class="hero-bg-image" src="${safeBackdrop}"${backdropSrcsetAttr}${origBackdropAttr} data-fallback="1" width="1280" height="720" alt="" decoding="async" ${isFirstSlide ? 'fetchpriority="high"' : 'loading="lazy" fetchpriority="low"'}>
                 <div class="hero-overlay"></div>
             </div>
             <div class="hero-stars" aria-hidden="true"></div>

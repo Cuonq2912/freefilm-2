@@ -115,6 +115,13 @@ html {
     max-width: 100%;
     scrollbar-color: #362a33 #040406;
     scrollbar-width: thin;
+    scroll-padding-top: calc(var(--header-h) + 16px);
+}
+
+h1,
+h2,
+h3 {
+    text-wrap: balance;
 }
 
 body {
@@ -1678,6 +1685,7 @@ a.ep-btn {
     line-height: 1.65;
     color: var(--text-muted);
     max-width: 580px;
+    text-wrap: pretty;
 }
 
 .nf-path-row {
@@ -2002,6 +2010,10 @@ a.ep-btn {
 @media (max-width: 767px) {
     :root {
         --header-h: 64px;
+    }
+
+    html {
+        scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     }
 
     body {

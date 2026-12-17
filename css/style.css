@@ -3336,6 +3336,7 @@ a.ep-btn {
     font-size: 15px;
     font-weight: 400;
     min-height: 54px;
+    text-wrap: pretty;
 }
 
 .movie-production-block {
@@ -3481,6 +3482,8 @@ a.ep-btn {
 
 .recommended-section {
     margin-top: 32px;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
 }
 
 .muted-note {
@@ -3696,6 +3699,7 @@ a.ep-btn {
     font-weight: 400;
     line-height: 1.75;
     margin-bottom: 10px;
+    text-wrap: pretty;
 }
 
 .legal-section a {
@@ -3794,6 +3798,8 @@ app-footer {
     margin-top: 56px;
     background: linear-gradient(180deg, rgba(8, 6, 9, 0.92) 0%, rgba(4, 4, 6, 0.98) 100%);
     border-top: 1px solid var(--hairline);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
 }
 
 .footer-container {

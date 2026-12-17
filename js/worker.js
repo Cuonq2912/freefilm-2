@@ -64,6 +64,15 @@ function checkRateLimit(request, bucket, maxRequests, windowMs) {
     return { limited: false, retryAfter: 0 };
 }
 
+function logWorkerError(event, err, meta = {}) {
+    console.error(JSON.stringify({
+        level: 'error',
+        event,
+        error: err instanceof Error ? err.message : String(err),
+        ...meta
+    }));
+}
+
 function getEdgeCache() {
     return (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
 }
@@ -359,7 +368,9 @@ async function handleApiProxy(request, url, ctx) {
             }
             return freshRes;
         }
-    } catch { }
+    } catch (err) {
+        logWorkerError('api_proxy_upstream_error', err, { upstreamUrl: spec.upstreamUrl });
+    }
 
     if (cache) {
         const staleHit = await cache.match(staleCacheKey);
@@ -503,7 +514,9 @@ async function fetchUpstreamMovie(encodedSlug) {
                 }
             }
         }
-    } catch { }
+    } catch (err) {
+        logWorkerError('movie_upstream_fetch_error', err, { slug: encodedSlug });
+    }
 
     return { rawMovieJson, movie, imgDomain, upstreamNotFound };
 }
@@ -677,6 +690,20 @@ async function handleMovieRoute(request, env, rawSlug, ctx) {
         })
         .on('head', {
             element(el) {
+                if (resolvedPoster) {
+                    const useDirect = isBlockedByImageProxy(resolvedPoster);
+                    const encodedPoster = encodeURIComponent(resolvedPoster);
+                    const preloadHref = useDirect
+                        ? resolvedPoster
+                        : `https://wsrv.nl/?url=${encodedPoster}&w=320&h=480&fit=cover&output=webp&q=80`;
+                    const preloadSrcset = !useDirect
+                        ? `https://wsrv.nl/?url=${encodedPoster}&w=200&h=300&fit=cover&output=webp&q=78 200w, https://wsrv.nl/?url=${encodedPoster}&w=400&h=600&fit=cover&output=webp&q=80 400w, https://wsrv.nl/?url=${encodedPoster}&w=600&h=900&fit=cover&output=webp&q=82 600w`
+                        : '';
+                    const preloadAttrs = preloadSrcset
+                        ? `href="${escapeXml(preloadHref)}" imagesrcset="${escapeXml(preloadSrcset)}" imagesizes="(max-width: 768px) 180px, 250px"`
+                        : `href="${escapeXml(preloadHref)}"`;
+                    el.append(`<link rel="preload" as="image" ${preloadAttrs} fetchpriority="high">`, { html: true });
+                }
                 el.append(`<script id="seo-schema" type="application/ld+json">${jsonLdString}</script>`, { html: true });
                 if (ssrMovieJson) {
                     el.append(`<script id="ssr-movie-data" type="application/json">${ssrMovieJson}</script>`, { html: true });
@@ -850,7 +877,8 @@ async function fetchEdgeCachedList(ssrApiPath) {
         const json = await res.json();
         if (!json || json.status === false) return null;
         return { path: ssrApiPath, url: upstreamUrl, payload: json };
-    } catch {
+    } catch (err) {
+        logWorkerError('ssr_list_upstream_error', err, { upstreamUrl });
         return null;
     }
 }
@@ -983,7 +1011,18 @@ async function handleIndexRoute(request, env, options, ctx) {
     return response;
 }
 
-async function handleSitemap() {
+async function handleSitemap(ctx) {
+    const cache = getEdgeCache();
+    const cacheKey = cache ? new Request(`${SITE_ORIGIN}/__edge_sitemap`, { method: 'GET' }) : null;
+    if (cacheKey) {
+        const hit = await cache.match(cacheKey);
+        if (hit) {
+            const headers = new Headers(hit.headers);
+            headers.set('X-Edge-Cache', 'HIT');
+            return withSecurityHeaders(new Response(hit.body, { status: hit.status, headers }));
+        }
+    }
+
     const today = new Date().toISOString().split('T')[0];
     const entries = [];
     const seen = new Set();
@@ -1017,17 +1056,22 @@ async function handleSitemap() {
     addUrl(`${SITE_ORIGIN}/contact`, today, 'monthly', '0.3');
     addUrl(`${SITE_ORIGIN}/disclaimer`, today, 'monthly', '0.3');
 
+    let hasUpstreamMovies = false;
     try {
         const pages = await Promise.all([1, 2, 3, 4, 5].map(p =>
             fetch(`${API_BASE}/danh-sach/phim-moi-cap-nhat?page=${p}`, {
                 headers: { accept: 'application/json' },
                 signal: AbortSignal.timeout(2500),
                 cf: { cacheTtl: 3600, cacheEverything: true }
-            }).then(r => r.ok ? r.json() : null).catch(() => null)
+            }).then(r => r.ok ? r.json() : null).catch(err => {
+                logWorkerError('sitemap_page_fetch_error', err, { page: p });
+                return null;
+            })
         ));
 
         for (const data of pages) {
             const items = data?.items || data?.data?.items || [];
+            if (items.length > 0) hasUpstreamMovies = true;
             for (const item of items) {
                 if (!item || !item.slug || !/^[a-zA-Z0-9_-]+$/.test(item.slug)) continue;
                 let modDate = today;
@@ -1040,20 +1084,29 @@ async function handleSitemap() {
                 addUrl(`${SITE_ORIGIN}/phim/${encodeURIComponent(item.slug)}`, modDate, 'weekly', '0.8');
             }
         }
-    } catch { }
+    } catch (err) {
+        logWorkerError('sitemap_upstream_error', err);
+    }
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
         `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
         `${entries.join('\n')}\n` +
         `</urlset>`;
 
-    return withSecurityHeaders(new Response(xml, {
+    const maxAge = hasUpstreamMovies ? 3600 : 60;
+    const response = withSecurityHeaders(new Response(xml, {
         status: 200,
         headers: {
             'Content-Type': 'application/xml; charset=utf-8',
-            'Cache-Control': 'public, max-age=3600, s-maxage=3600'
+            'Cache-Control': `public, max-age=${maxAge}, s-maxage=${maxAge}`,
+            'X-Edge-Cache': 'MISS'
         }
     }));
+
+    if (cacheKey && ctx && hasUpstreamMovies) {
+        ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+    return response;
 }
 
 function withAdsHeaders(res) {
@@ -1140,7 +1193,7 @@ async function routeRequest(request, env, ctx) {
     }
 
     if (pathname === '/sitemap.xml') {
-        return handleSitemap();
+        return handleSitemap(ctx);
     }
 
     if (pathname === '/contact.html') {
@@ -1338,7 +1391,8 @@ export default {
     async fetch(request, env, ctx) {
         try {
             return await routeRequest(request, env, ctx);
-        } catch {
+        } catch (err) {
+            logWorkerError('worker_unhandled_error', err, { url: request.url, method: request.method });
             return renderErrorPage(
                 request,
                 env,
