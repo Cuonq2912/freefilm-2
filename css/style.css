@@ -2063,7 +2063,6 @@
     text-decoration: none;
 }
 
-.genre-pill.active,
 .genre-pill.selected {
     background: var(--accent);
     color: var(--accent-ink);
@@ -2071,7 +2070,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .genre-pill:hover:not(.active):not(.selected) {
+    .genre-pill:hover:not(.selected) {
         background: var(--accent-soft);
         color: var(--accent);
         transform: translateY(-2px);
@@ -6007,7 +6006,6 @@ summary:focus-visible,
     }
 }
 
-.genre-pill.active,
 .genre-pill.selected {
     animation: pill-pop 0.35s var(--ease);
 }

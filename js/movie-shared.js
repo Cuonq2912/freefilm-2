@@ -8,7 +8,6 @@ import {
     STORAGE_PREFERRED_AUDIO,
     STORAGE_PREFERRED_SERVER,
     VALID_GENRES,
-    VALID_TYPES,
     sanitizeCdnDomain,
     escapeHTML,
     isSafeHttpsUrl,
@@ -228,52 +227,33 @@ export function findInitialPreferredServerIndex(list) {
 export async function fetchRelatedMovies(target, currentSlug) {
     const relGrid = document.getElementById('relatedMoviesGrid');
     const recSection = document.querySelector('.recommended-section');
-    if (!target) {
+    if (!target || typeof target !== 'object') {
         if (relGrid) relGrid.innerHTML = '';
         if (recSection) recSection.style.display = 'none';
         return;
     }
 
     let reqPath = '';
-    if (typeof target === 'object') {
-        const isAnime = target.type === 'hoathinh' ||
-            (Array.isArray(target.category) && target.category.some(c => c?.slug === 'hoat-hinh'));
+    const isAnime = target.type === 'hoathinh' ||
+        (Array.isArray(target.category) && target.category.some(c => c?.slug === 'hoat-hinh'));
 
-        if (isAnime) {
-            reqPath = '/v1/api/danh-sach/hoat-hinh?page=1&limit=24';
-        } else {
-            const validGenre = Array.isArray(target.category)
-                ? target.category.find(c => c?.slug && VALID_GENRES.has(c.slug))?.slug
-                : null;
-            if (validGenre) {
-                reqPath = `/v1/api/the-loai/${encodeURIComponent(validGenre)}?page=1&limit=24`;
-            } else if (target.type === 'tvshows') {
-                reqPath = '/v1/api/danh-sach/tv-shows?page=1&limit=24';
-            } else if (target.type === 'series') {
-                reqPath = '/v1/api/danh-sach/phim-bo?page=1&limit=24';
-            } else if (target.type === 'single') {
-                reqPath = '/v1/api/danh-sach/phim-le?page=1&limit=24';
-            } else {
-                reqPath = '/v1/api/danh-sach/phim-moi?page=1&limit=24';
-            }
-        }
-    } else if (typeof target === 'string') {
-        const cleanSlug = target.trim();
-        if (cleanSlug === 'hoat-hinh') {
-            reqPath = '/v1/api/danh-sach/hoat-hinh?page=1&limit=24';
-        } else if (VALID_GENRES.has(cleanSlug)) {
-            reqPath = `/v1/api/the-loai/${encodeURIComponent(cleanSlug)}?page=1&limit=24`;
-        } else if (VALID_TYPES.has(cleanSlug)) {
-            reqPath = `/v1/api/danh-sach/${encodeURIComponent(cleanSlug)}?page=1&limit=24`;
+    if (isAnime) {
+        reqPath = '/v1/api/danh-sach/hoat-hinh?page=1&limit=24';
+    } else {
+        const validGenre = Array.isArray(target.category)
+            ? target.category.find(c => c?.slug && VALID_GENRES.has(c.slug))?.slug
+            : null;
+        if (validGenre) {
+            reqPath = `/v1/api/the-loai/${encodeURIComponent(validGenre)}?page=1&limit=24`;
+        } else if (target.type === 'tvshows') {
+            reqPath = '/v1/api/danh-sach/tv-shows?page=1&limit=24';
+        } else if (target.type === 'series') {
+            reqPath = '/v1/api/danh-sach/phim-bo?page=1&limit=24';
+        } else if (target.type === 'single') {
+            reqPath = '/v1/api/danh-sach/phim-le?page=1&limit=24';
         } else {
             reqPath = '/v1/api/danh-sach/phim-moi?page=1&limit=24';
         }
-    }
-
-    if (!reqPath) {
-        if (relGrid) relGrid.innerHTML = '';
-        if (recSection) recSection.style.display = 'none';
-        return;
     }
 
     try {
