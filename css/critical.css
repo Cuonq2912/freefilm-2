@@ -858,6 +858,28 @@ html.auto-low-fx body::after {
     margin-bottom: 16px;
 }
 
+.btn-play.is-disabled,
+.btn-play[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+    transform: none;
+}
+
+.btn-watch-primary {
+    background: var(--accent);
+    border: none;
+    color: var(--accent-ink);
+    font-weight: 800;
+    font-size: 15px;
+    padding: 12px 26px;
+    box-shadow: 0 10px 28px rgba(252, 203, 224, 0.28);
+}
+
+.btn-watch-primary .btn-icon {
+    filter: brightness(0);
+}
+
 .btn-favorite {
     display: inline-flex;
     align-items: center;
@@ -870,6 +892,145 @@ html.auto-low-fx body::after {
     font-weight: 700;
     font-size: 14px;
     cursor: pointer;
+}
+
+.player-stage {
+    scroll-margin-top: calc(var(--header-h) + 14px);
+    margin-bottom: 0;
+}
+
+.watch-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.watch-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--text-color);
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: var(--btn-shadow);
+}
+
+.watch-title-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+    text-align: center;
+}
+
+.watch-player-title {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--text-color);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.watch-ep-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.watch-top-fav {
+    flex-shrink: 0;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    white-space: nowrap;
+}
+
+.player-wrapper {
+    aspect-ratio: 16/9;
+    background: #000000;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 28px 72px -12px rgba(0, 0, 0, 0.9);
+    margin-bottom: 18px;
+    position: relative;
+}
+
+.player-wrapper video {
+    width: 100%;
+    height: 100%;
+}
+
+.player-wrapper iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    position: relative;
+    z-index: 2;
+    background: #000000;
+}
+
+.iframe-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: 15px;
+    z-index: 1;
+    padding: 16px;
+    text-align: center;
+}
+
+.controls-bar {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 0;
+    flex-wrap: wrap;
+    background: rgba(14, 11, 14, 0.94);
+    padding: 12px 18px;
+    border-radius: 14px;
+    border: none;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.control-btn {
+    background: var(--surface-2);
+    border: none;
+    color: var(--text-color);
+    padding: 10px 18px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
 }
 
 .movie-desc {
@@ -1896,6 +2057,52 @@ html.auto-low-fx body::after {
     .episodes-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 8px;
+    }
+
+    .watch-top-bar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .watch-back-btn {
+        justify-self: start;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .watch-top-fav {
+        justify-self: end;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .watch-title-group {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .watch-player-title {
+        font-size: 18px;
+        white-space: normal;
+    }
+
+    .controls-bar {
+        gap: 8px;
+        padding: 10px;
+    }
+
+    .control-btn {
+        padding: 9px 12px;
+        font-size: 13px;
+        flex: 1 1 calc(50% - 8px);
+    }
+
+    .control-btn-shortcuts {
+        display: none;
     }
 
     .profile-header {

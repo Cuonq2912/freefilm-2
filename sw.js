@@ -14,6 +14,8 @@ const PRECACHE_URLS = [
     '/js/auth.js',
     '/js/firebase-config.js',
     '/js/hero-select.js',
+    '/js/movie.js',
+    '/js/movie-shared.js',
     '/js/not-found.js',
     '/js/watch.js',
     '/js/profile.js',

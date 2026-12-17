@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#040406">
+    <meta name="description" content="FreeFilm - Huyền Thoại Phim Miễn Phí. Thông tin chi tiết và xem phim online miễn phí chất lượng cao.">
+    <meta property="og:title" content="FreeFilm - Thông Tin Phim">
+    <meta property="og:description" content="Xem thông tin chi tiết và phát phim online miễn phí chất lượng cao tại FreeFilm.">
+    <meta property="og:image" content="https://freefilm.pp.ua/assets/logos/og-image.webp">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:url" content="https://freefilm.pp.ua/">
+    <meta property="og:type" content="video.movie">
+    <title>FreeFilm - Thông Tin Phim</title>
+    <link rel="canonical" href="https://freefilm.pp.ua/">
+    <link rel="icon" type="image/webp" href="/assets/logos/icon.webp">
+    <link rel="apple-touch-icon" href="/assets/logos/icon.webp">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="preconnect" href="https://phimimg.com">
+    <link rel="preconnect" href="https://wsrv.nl" crossorigin>
+    <link rel="preload" href="/assets/font/Nunito-Variable-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/font/Nunito-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/css/critical.css">
+    <link rel="preload" href="/css/style.css" as="style">
+    <link rel="stylesheet" href="/css/style.css" media="print" id="deferredStylesheet">
+    <noscript><link rel="stylesheet" href="/css/style.css"></noscript>
+    <link rel="modulepreload" href="/js/movie.js">
+    <link rel="modulepreload" href="/js/movie-shared.js">
+    <link rel="modulepreload" href="/js/ui.js">
+    <link rel="modulepreload" href="/js/api.js">
+    <link rel="modulepreload" href="/js/constants.js">
+    <link rel="modulepreload" href="/js/auth.js">
+    <link rel="modulepreload" href="/js/firebase-config.js">
+    <script src="/js/components.js" defer></script>
+</head>
+
+<body>
+    <app-header></app-header>
+    <div id="watchBackdrop" class="watch-backdrop-bg" aria-hidden="true"></div>
+    <main id="mainContent" class="watch-container">
+        <section class="glass-panel info-layout watch-detail-hero" aria-label="Thông tin phim">
+            <div class="info-poster">
+                <img id="movieDetailThumb" src="/assets/logos/icon.webp" data-fallback="1" width="250" height="375" alt="Poster Phim" fetchpriority="high" decoding="async">
+            </div>
+            <div class="info-text">
+                <h1 id="movieTitle" class="movie-title-large">Đang tải thông tin phim...</h1>
+                <div id="movieQuickMeta" class="watch-quick-meta"></div>
+                <p id="movieTmdbScore"></p>
+                <div class="movie-action-row">
+                    <a id="btnStartWatch" class="btn-play btn-watch-primary is-disabled" aria-disabled="true">
+                        <img src="/assets/icons/play_arrow.svg" width="20" height="20" alt="" class="btn-icon">
+                        <span id="btnStartWatchLabel">Xem phim</span>
+                    </a>
+                    <button type="button" id="btnTrailer" class="btn-favorite">
+                        <img src="/assets/icons/video.svg" width="20" height="20" alt="" class="btn-icon">
+                        <span>Trailer</span>
+                    </button>
+                    <button type="button" id="btnFavorite" class="btn-favorite" disabled aria-pressed="false">
+                        <img src="/assets/icons/heart_plus.svg" width="20" height="20" alt="" class="btn-icon">
+                        <span>Thêm vào yêu thích</span>
+                    </button>
+                    <button type="button" id="btnShare" class="btn-favorite btn-share" aria-label="Chia sẻ phim">
+                        <img src="/assets/icons/share.svg" width="20" height="20" alt="" class="btn-icon">
+                        <span>Chia sẻ</span>
+                    </button>
+                </div>
+                <p id="trailerOnlyMsg" class="trailer-only-msg is-hidden"></p>
+                <div id="movieDesc" class="movie-desc"></div>
+                <details class="movie-extra-details">
+                    <summary class="movie-extra-summary">Chi tiết sản xuất</summary>
+                    <div class="movie-meta-info" id="movieMetaInfo"></div>
+                </details>
+            </div>
+        </section>
+        <section class="glass-panel" aria-label="Diễn viên">
+            <h2 class="section-heading"><img src="/assets/icons/group.svg" width="22" height="22" alt="" class="section-title-icon"> Diễn viên</h2>
+            <div id="actorsList" class="actors-list">
+                <div class="actor-skel-card" aria-hidden="true"><div class="actor-skel-avatar"></div><div class="actor-skel-name"></div></div>
+                <div class="actor-skel-card" aria-hidden="true"><div class="actor-skel-avatar"></div><div class="actor-skel-name"></div></div>
+                <div class="actor-skel-card" aria-hidden="true"><div class="actor-skel-avatar"></div><div class="actor-skel-name"></div></div>
+                <div class="actor-skel-card" aria-hidden="true"><div class="actor-skel-avatar"></div><div class="actor-skel-name"></div></div>
+                <div class="actor-skel-card" aria-hidden="true"><div class="actor-skel-avatar"></div><div class="actor-skel-name"></div></div>
+                <div class="actor-skel-card" aria-hidden="true"><div class="actor-skel-avatar"></div><div class="actor-skel-name"></div></div>
+            </div>
+        </section>
+        <div class="ads-responsive-container">
+            <div class="ads-pc">
+                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
+            </div>
+            <div class="ads-mobile">
+                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
+            </div>
+        </div>
+        <section class="glass-panel" id="movieImagesPanel" aria-label="Hình ảnh phim">
+            <h2 class="section-heading"><img src="/assets/icons/photo_library.svg" width="22" height="22" alt="" class="section-title-icon"> Hình ảnh (Nhấn để xem ảnh gốc)</h2>
+            <div id="movieImagesList" class="movie-images-grid"></div>
+        </section>
+        <section class="recommended-section" aria-label="Phim gợi ý">
+            <h2 class="section-heading"><img src="/assets/icons/local_fire_department.svg" width="22" height="22" alt="" class="section-title-icon"> Có thể bạn sẽ thích</h2>
+            <div id="relatedMoviesGrid" class="movies-grid">
+                <div class="movie-card skeleton-card" aria-hidden="true"><div class="thumb-wrapper skeleton-thumb"></div><div class="skeleton-title"></div><div class="skeleton-sub"></div></div>
+                <div class="movie-card skeleton-card" aria-hidden="true"><div class="thumb-wrapper skeleton-thumb"></div><div class="skeleton-title"></div><div class="skeleton-sub"></div></div>
+                <div class="movie-card skeleton-card" aria-hidden="true"><div class="thumb-wrapper skeleton-thumb"></div><div class="skeleton-title"></div><div class="skeleton-sub"></div></div>
+                <div class="movie-card skeleton-card" aria-hidden="true"><div class="thumb-wrapper skeleton-thumb"></div><div class="skeleton-title"></div><div class="skeleton-sub"></div></div>
+                <div class="movie-card skeleton-card" aria-hidden="true"><div class="thumb-wrapper skeleton-thumb"></div><div class="skeleton-title"></div><div class="skeleton-sub"></div></div>
+                <div class="movie-card skeleton-card" aria-hidden="true"><div class="thumb-wrapper skeleton-thumb"></div><div class="skeleton-title"></div><div class="skeleton-sub"></div></div>
+            </div>
+        </section>
+        <div class="ads-responsive-container">
+            <div class="ads-pc">
+                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/pc.html" width="728" height="90"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
+            </div>
+            <div class="ads-mobile">
+                <iframe class="ad-sandbox-frame" allowtransparency="true" data-ad-src="/ads/mobile.html" width="320" height="50"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+                    scrolling="no" referrerpolicy="strict-origin-when-cross-origin" title="Quảng cáo"></iframe>
+            </div>
+        </div>
+    </main>
+    <app-footer></app-footer>
+    <script type="module" src="/js/auth.js"></script>
+    <script type="module" src="/js/movie.js"></script>
+    <iframe class="ad-sandbox-frame ad-sandbox-pop" allowtransparency="true" data-ad-src="/ads/pop.html" width="360" height="140"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
+        scrolling="no" referrerpolicy="strict-origin-when-cross-origin" aria-hidden="true" tabindex="-1"
+        title="Quảng cáo"></iframe>
+</body>
+
+</html>

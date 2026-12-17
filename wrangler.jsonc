@@ -16,9 +16,12 @@
     "run_worker_first": [
       "/",
       "/index.html",
+      "/movie.html",
+      "/movie",
       "/watch.html",
       "/watch",
       "/phim/*",
+      "/xem-phim/*",
       "/danh-sach/*",
       "/the-loai/*",
       "/quoc-gia/*",

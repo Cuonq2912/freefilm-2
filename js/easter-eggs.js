@@ -310,7 +310,7 @@ function bindClickEggs() {
 }
 
 function bindTypedEggs() {
-    if (location.pathname.startsWith('/phim/')) return;
+    if (location.pathname.startsWith('/xem-phim/') || location.pathname === '/watch' || location.pathname === '/watch.html') return;
     let buffer = '';
     document.addEventListener('keydown', (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;

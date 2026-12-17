@@ -2755,7 +2755,7 @@
     gap: 12px;
     justify-content: center;
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: 0;
     flex-wrap: wrap;
     background: rgba(14, 11, 14, 0.94);
     padding: 12px 18px;
@@ -2805,7 +2805,7 @@
     background: rgba(14, 11, 14, 0.96);
     border-radius: 14px;
     padding: 16px 20px;
-    margin: -12px 0 24px 0;
+    margin: 12px 0 0 0;
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -2949,12 +2949,99 @@
 
 .player-stage {
     scroll-margin-top: calc(var(--header-h) + 14px);
-    margin-bottom: 24px;
+    margin-bottom: 0;
+}
+
+.watch-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.watch-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--text-color);
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: var(--btn-shadow);
+    transition: var(--btn-transition);
+}
+
+.watch-back-btn:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+    transform: translateY(-2px);
+}
+
+.watch-back-btn:hover .btn-icon {
+    filter: brightness(0);
+}
+
+.watch-title-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+    text-align: center;
+}
+
+.watch-player-title {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--text-color);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.watch-ep-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.watch-top-fav {
+    flex-shrink: 0;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    white-space: nowrap;
 }
 
 .watch-detail-hero {
     background: linear-gradient(135deg, rgba(22, 16, 22, 0.95) 0%, rgba(12, 9, 12, 0.94) 100%);
     padding: 28px;
+}
+
+.btn-play.is-disabled,
+.btn-play[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+    transform: none;
 }
 
 .btn-watch-primary {
@@ -2971,7 +3058,7 @@
     filter: brightness(0);
 }
 
-.btn-watch-primary:hover:not(:disabled) {
+.btn-watch-primary:hover:not(:disabled):not(.is-disabled) {
     background: var(--accent-hover);
     color: var(--accent-ink);
 }
@@ -5381,6 +5468,37 @@ summary:focus-visible,
         text-align: left;
     }
 
+    .watch-top-bar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .watch-back-btn {
+        justify-self: start;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .watch-top-fav {
+        justify-self: end;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .watch-title-group {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .watch-player-title {
+        font-size: 18px;
+        white-space: normal;
+    }
+
     .controls-bar {
         gap: 8px;
         padding: 10px;
@@ -5637,9 +5755,10 @@ summary:focus-visible,
     }
 }
 
-.btn-play:active:not(:disabled),
+.btn-play:active:not(:disabled):not(.is-disabled),
 .btn-hero-fav:active,
 .btn-favorite:active:not(:disabled),
+.watch-back-btn:active,
 .page-btn:active:not(:disabled),
 .ep-btn:active,
 .genre-pill:active,
@@ -5670,7 +5789,7 @@ summary:focus-visible,
     }
 
     .hero-play-btn:hover .btn-icon,
-    .btn-watch-primary:hover:not(:disabled) .btn-icon {
+    .btn-watch-primary:hover:not(:disabled):not(.is-disabled) .btn-icon {
         transform: translateX(3px) scale(1.14);
     }
 
@@ -5702,7 +5821,7 @@ summary:focus-visible,
 }
 
 .hero-play-btn,
-.btn-watch-primary:not(:disabled) {
+.btn-watch-primary:not(:disabled):not(.is-disabled) {
     animation: cta-pulse 3.2s ease-in-out 1.2s infinite;
 }
 
@@ -5941,6 +6060,7 @@ summary:focus-visible,
     .search-toggle-btn,
     .close-search,
     .close-modal-btn,
+    .watch-back-btn,
     .footer-col ul li a {
         position: relative;
     }
@@ -5982,6 +6102,7 @@ summary:focus-visible,
     .plyr-next-btn::after,
     .user-profile-btn::after,
     .btn-favorite::after,
+    .watch-back-btn::after,
     .footer-heart::after,
     .ep-btn::after,
     .movie-extra-summary::after,
@@ -6020,8 +6141,9 @@ summary:focus-visible,
         animation: none;
     }
 
-    .btn-play:active:not(:disabled),
+    .btn-play:active:not(:disabled):not(.is-disabled),
     .btn-hero-fav:active,
+    .watch-back-btn:active,
     .fav-badge:active {
         scale: 1;
     }

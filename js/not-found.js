@@ -282,7 +282,7 @@ export function initNotFoundPage(options = {}) {
 
     const rawPath = window.location.pathname;
     const decodedPath = safeDecodePath(rawPath);
-    const fullDisplayPath = rawPath === '/watch.html' && window.location.search
+    const fullDisplayPath = (rawPath === '/watch.html' || rawPath === '/movie.html') && window.location.search
         ? `${decodedPath}${window.location.search}`
         : decodedPath;
 
