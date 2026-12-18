@@ -48,14 +48,21 @@ await build({
     logLevel: 'warning'
 });
 
+const criticalResult = await build({
+    entryPoints: ['css/critical.css'],
+    minify: true,
+    write: false,
+    logLevel: 'warning'
+});
+
 await build({
-    entryPoints: STYLES.map((name) => `css/${name}.css`),
+    entryPoints: STYLES.filter((name) => name !== 'critical').map((name) => `css/${name}.css`),
     outdir: `${OUT_DIR}/css`,
     minify: true,
     logLevel: 'warning'
 });
 
-const criticalCss = (await readFile(`${OUT_DIR}/css/critical.css`, 'utf8')).trim();
+const criticalCss = criticalResult.outputFiles[0].text.trim();
 
 function compactJson(text) {
     try {
@@ -104,9 +111,6 @@ await build({
     outfile: `${OUT_DIR}/sw.js`,
     minify: true,
     target: 'es2022',
-    define: {
-        __SW_CACHE_VERSION__: JSON.stringify(swVersion)
-    },
     logLevel: 'warning'
 });
 

@@ -21,7 +21,6 @@ export function loadFirebase() {
       const db = fsMod.getFirestore(app);
       const googleProvider = new authMod.GoogleAuthProvider();
       return {
-        app,
         auth,
         db,
         googleProvider,

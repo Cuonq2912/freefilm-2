@@ -94,8 +94,8 @@
             el.style.viewTransitionName = '';
             delete el.dataset.vtActive;
         });
-        const container = link.closest('.movie-card, .hero-slide, .cw-card, .search-result-item') || link;
-        const posterImg = container.querySelector('.movie-thumb, .hero-poster-img, .cw-card-img, .search-result-thumb');
+        const container = link.closest('.movie-card, .cw-card, .search-result-item') || link;
+        const posterImg = container.querySelector('.movie-thumb, .cw-card-img, .search-result-thumb');
         if (posterImg) {
             posterImg.style.viewTransitionName = 'movie-poster';
             posterImg.dataset.vtActive = '1';

@@ -59,7 +59,7 @@ function makeStreak(needed, onDone) {
     };
 }
 
-export function showCatPopup(message) {
+function showCatPopup(message) {
     document.querySelector('.egg-popup')?.remove();
     clearTimeout(popupTimer);
     const popup = document.createElement('div');

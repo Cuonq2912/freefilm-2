@@ -89,16 +89,16 @@ export const COUNTRIES = [
     { name: 'Ấn Độ', slug: 'an-do' }
 ];
 export const TYPES = [
-    { name: 'Phim Mới', slug: 'phim-moi', mode: 'category' },
-    { name: 'Phim Bộ', slug: 'phim-bo', mode: 'category' },
-    { name: 'Phim Lẻ', slug: 'phim-le', mode: 'category' },
-    { name: 'TV Shows', slug: 'tv-shows', mode: 'category' },
-    { name: 'Hoạt Hình', slug: 'hoat-hinh', mode: 'category' },
-    { name: 'Phim Vietsub', slug: 'phim-vietsub', mode: 'category' },
-    { name: 'Phim Thuyết Minh', slug: 'phim-thuyet-minh', mode: 'category' },
-    { name: 'Phim Lồng Tiếng', slug: 'phim-long-tieng', mode: 'category' },
-    { name: 'Subteam', slug: 'subteam', mode: 'category' },
-    { name: 'Phim Chiếu Rạp', slug: 'phim-chieu-rap', mode: 'category' }
+    { name: 'Phim Mới', slug: 'phim-moi' },
+    { name: 'Phim Bộ', slug: 'phim-bo' },
+    { name: 'Phim Lẻ', slug: 'phim-le' },
+    { name: 'TV Shows', slug: 'tv-shows' },
+    { name: 'Hoạt Hình', slug: 'hoat-hinh' },
+    { name: 'Phim Vietsub', slug: 'phim-vietsub' },
+    { name: 'Phim Thuyết Minh', slug: 'phim-thuyet-minh' },
+    { name: 'Phim Lồng Tiếng', slug: 'phim-long-tieng' },
+    { name: 'Subteam', slug: 'subteam' },
+    { name: 'Phim Chiếu Rạp', slug: 'phim-chieu-rap' }
 ];
 const CURRENT_YEAR = new Date().getFullYear();
 export const YEARS = Array.from({ length: CURRENT_YEAR - 1970 + 1 }, (_, i) => {
@@ -134,7 +134,6 @@ export const STORAGE_PREFERRED_SERVER = 'ff_preferred_server';
 export const STORAGE_WATCHED_GENRES = 'ff_watched_genres';
 export const STORAGE_WATCHED_EPS_PREFIX = 'ff_watched_eps_';
 export const STORAGE_LANDSCAPE_CACHE = 'ff_landscape_cache';
-export const STORAGE_LOW_FX = 'ff_low_fx';
 
 let activeAuthUser = null;
 export function getActiveUser() {
@@ -324,11 +323,7 @@ export function buildTmdbLandscape(filePath, width = 480) {
     return {
         url: `https://wsrv.nl/?url=${encoded}&w=${width}&h=${height}&fit=cover&output=webp&q=75`,
         raw: rawSrc,
-        srcset: [
-            `https://wsrv.nl/?url=${encoded}&w=320&h=180&fit=cover&output=webp&q=74 320w`,
-            `https://wsrv.nl/?url=${encoded}&w=480&h=270&fit=cover&output=webp&q=76 480w`,
-            `https://wsrv.nl/?url=${encoded}&w=640&h=360&fit=cover&output=webp&q=78 640w`
-        ].join(', ')
+        srcset: buildLandscapeSrcset(rawSrc)
     };
 }
 
@@ -397,4 +392,61 @@ export function getProgressDetails(item) {
         }
     }
     return { percent, time, duration, label };
+}
+
+export function buildMovieJsonLd(movie, canonicalUrl, posterUrl, shortDesc, extraActors = []) {
+    const movieSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'Movie',
+        'url': canonicalUrl,
+        'name': movie.name
+    };
+    if (movie.origin_name) movieSchema.alternateName = movie.origin_name;
+    if (posterUrl) movieSchema.image = posterUrl;
+    if (shortDesc) movieSchema.description = shortDesc;
+    if (movie.year && /^\d{4}$/.test(String(movie.year))) {
+        movieSchema.datePublished = String(movie.year);
+    }
+    if (Array.isArray(movie.category)) {
+        const genres = movie.category.map(c => c && c.name ? String(c.name).trim() : '').filter(Boolean);
+        if (genres.length > 0) movieSchema.genre = genres;
+    }
+    if (Array.isArray(movie.director)) {
+        const realDirectors = movie.director
+            .map(d => String(d || '').trim())
+            .filter(d => d && d.toLowerCase() !== 'đang cập nhật');
+        if (realDirectors.length > 0) {
+            movieSchema.director = realDirectors.map(name => ({ '@type': 'Person', name }));
+        }
+    }
+    const rawActors = (Array.isArray(extraActors) && extraActors.length > 0)
+        ? extraActors
+        : (Array.isArray(movie.actor) ? movie.actor : []);
+    const realActors = rawActors
+        .map(a => String(a || '').trim())
+        .filter(a => a && a.toLowerCase() !== 'đang cập nhật');
+    if (realActors.length > 0) {
+        movieSchema.actor = realActors.slice(0, 20).map(name => ({ '@type': 'Person', name }));
+    }
+
+    const breadcrumbSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+            {
+                '@type': 'ListItem',
+                'position': 1,
+                'name': 'Trang chủ',
+                'item': `${SITE_ORIGIN}/`
+            },
+            {
+                '@type': 'ListItem',
+                'position': 2,
+                'name': movie.name,
+                'item': canonicalUrl
+            }
+        ]
+    };
+
+    return [movieSchema, breadcrumbSchema];
 }

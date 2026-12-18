@@ -60,10 +60,6 @@ function buildThumbImgHtml(item, safeName) {
     return `<img src="${src}"${srcsetAttr}${origAttr} data-fallback="1" class="movie-thumb loaded" width="200" height="300" alt="${safeName}" loading="lazy" decoding="async">`;
 }
 
-function bindCardFallbacks(container) {
-    bindFallbackImages(container);
-}
-
 function readLocalHistoryList() {
     try {
         const raw = localStorage.getItem(STORAGE_LOCAL_HISTORY_LIST);
@@ -224,7 +220,7 @@ function renderLocalProfile() {
             favoritesGrid.innerHTML = EMPTY_FAVORITES_HTML;
         } else {
             favoritesGrid.innerHTML = localFavList.map(buildFavoriteCardHtml).join('');
-            bindCardFallbacks(favoritesGrid);
+            bindFallbackImages(favoritesGrid);
         }
     }
 
@@ -235,7 +231,7 @@ function renderLocalProfile() {
             if (btnClearHistory) btnClearHistory.classList.add('is-hidden');
         } else {
             historyGrid.innerHTML = localHist.map(item => buildHistoryCardHtml(item, hasFavorite(item.slug))).join('');
-            bindCardFallbacks(historyGrid);
+            bindFallbackImages(historyGrid);
             bindHistoryRemoveHandlers(historyGrid, null);
             if (btnClearHistory) {
                 btnClearHistory.classList.remove('is-hidden');
@@ -302,7 +298,7 @@ async function fetchProfileData() {
             });
             if (favoritesGrid) {
                 favoritesGrid.innerHTML = favList.map(buildFavoriteCardHtml).join('');
-                bindCardFallbacks(favoritesGrid);
+                bindFallbackImages(favoritesGrid);
             }
         }
     } catch (error) {
@@ -342,7 +338,7 @@ async function fetchProfileData() {
                 historyGrid.innerHTML = historyList.map(item =>
                     buildHistoryCardHtml(item, favSlugSet.has(item.id) || hasFavorite(item.id))
                 ).join('');
-                bindCardFallbacks(historyGrid);
+                bindFallbackImages(historyGrid);
                 bindHistoryRemoveHandlers(historyGrid, user);
             }
 
